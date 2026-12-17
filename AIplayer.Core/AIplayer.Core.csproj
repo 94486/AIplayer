@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Features>$(Features);runtime-async=on</Features>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\AIplayer\Subtitle\**\*.cs"
+             Exclude="..\AIplayer\Subtitle\SubtitleOverlayController.cs;..\AIplayer\Subtitle\Editing\SubtitleEditorController.cs"
+             Link="Subtitle\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Timeline\**\*.cs" Link="Timeline\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Settings\**\*.cs" Link="Settings\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\History\**\*.cs" Link="History\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Media\**\*.cs" Link="Media\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Network\**\*.cs" Link="Network\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Playback\MediaTrack.cs" Link="Playback\MediaTrack.cs" />
+    <Compile Include="..\AIplayer\Asr\**\*.cs"
+             Exclude="..\AIplayer\Asr\AiWorkflowController.cs"
+             Link="Asr\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Waveform\**\*.cs" Link="Waveform\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Llm\**\*.cs" Link="Llm\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AIplayer\Capture\OcrTextPostProcessor.cs" Link="Capture\OcrTextPostProcessor.cs" />
+    <Compile Include="..\AIplayer\Capture\OcrImagePreprocessor.cs" Link="Capture\OcrImagePreprocessor.cs" />
+    <Compile Include="..\AIplayer\Capture\OcrClipboardFormatter.cs" Link="Capture\OcrClipboardFormatter.cs" />
+    <Compile Include="..\AIplayer\Capture\ScrollingCaptureService.cs" Link="Capture\ScrollingCaptureService.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AIplayer.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+</Project>

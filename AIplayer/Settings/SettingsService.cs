@@ -1,0 +1,230 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AIplayer.Asr;
+
+namespace AIplayer.Settings;
+
+public sealed class SettingsService
+{
+    // SettingsWindow and the main window each own a SettingsService instance.
+    // Serialize writes process-wide and use a unique temporary file so two
+    // overlapping saves (for example closing while the preferences dialog
+    // saves) cannot collide on the same .tmp path.
+    private static readonly SemaphoreSlim SaveGate = new(1, 1);
+    private readonly string _path;
+    private readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public SettingsService(string path) => _path = Path.GetFullPath(path);
+
+    public static SettingsService CreateDefault()
+    {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer");
+        return new SettingsService(Path.Combine(folder, "settings.json"));
+    }
+
+    public AppLanguage LoadLanguage()
+    {
+        if (!File.Exists(_path)) return AppLanguage.Default;
+        try
+        {
+            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Language ?? AppLanguage.Default;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return AppLanguage.Default;
+        }
+    }
+
+    public AppTheme LoadTheme()
+    {
+        if (!File.Exists(_path)) return GeneralSettings.DefaultTheme;
+        try
+        {
+            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Theme ?? GeneralSettings.DefaultTheme;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return GeneralSettings.DefaultTheme;
+        }
+    }
+
+    public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(_path)) return Normalize(new AppSettings());
+        try
+        {
+            await using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read, 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            return Normalize(await JsonSerializer.DeserializeAsync<AppSettings>(stream, _jsonOptions, cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            TryPreserveCorruptFile();
+            return new AppSettings();
+        }
+    }
+
+    public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var directory = Path.GetDirectoryName(_path)!;
+        Directory.CreateDirectory(directory);
+        var temporaryPath = $"{_path}.{Guid.NewGuid():N}.tmp";
+        await SaveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await JsonSerializer.SerializeAsync(stream, settings, _jsonOptions, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            }
+            File.Move(temporaryPath, _path, true);
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            SaveGate.Release();
+        }
+    }
+
+    private static bool IsCloudProvider(string? provider)
+    {
+        var value = provider?.Trim();
+        if (string.IsNullOrEmpty(value)) return false;
+        return value.Equals("Google", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("Gemini", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("OllamaCloud", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("Ollama Cloud", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("OpenCodeGo", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("OpenCode Go", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("OpenCodeZen", StringComparison.OrdinalIgnoreCase) ||
+               value.Equals("OpenCode Zen", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void TryPreserveCorruptFile()
+    {
+        try
+        {
+            var backup = $"{_path}.corrupt-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}";
+            File.Move(_path, backup, false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static AppSettings Normalize(AppSettings? settings)
+    {
+        settings ??= new AppSettings();
+        var loadedSchemaVersion = settings.SchemaVersion;
+        settings.Playback ??= new PlaybackSettings();
+        settings.Subtitle ??= new SubtitleSettings();
+        if (loadedSchemaVersion < 3 && string.Equals(settings.Subtitle.FontFamily?.Trim(), "Segoe UI", StringComparison.OrdinalIgnoreCase))
+            settings.Subtitle.FontFamily = SubtitleSettings.DefaultFontFamily;
+        settings.Subtitle.FontFamily = string.IsNullOrWhiteSpace(settings.Subtitle.FontFamily) ? SubtitleSettings.DefaultFontFamily : settings.Subtitle.FontFamily.Trim();
+        settings.Subtitle.SyncOffsetMs = Math.Clamp(settings.Subtitle.SyncOffsetMs, SubtitleSettings.MinimumSyncOffsetMs, SubtitleSettings.MaximumSyncOffsetMs);
+        settings.Subtitle.Segmentation ??= new SegmentationSettings();
+        settings.Asr ??= new AsrSettings();
+        // The session ABI supports CPU, CUDA, or GPU-when-available; precision comes from GGUF.
+        if (!Enum.IsDefined(settings.Asr.Device)) settings.Asr.Device = AsrDevice.Auto;
+        settings.Asr.Precision = AsrPrecision.Auto;
+        settings.Asr.ChunkDurationSeconds = double.IsFinite(settings.Asr.ChunkDurationSeconds)
+            ? Math.Clamp(settings.Asr.ChunkDurationSeconds, 5, 30) : 30;
+        if (!Enum.IsDefined(settings.Asr.Model)) settings.Asr.Model = AsrModelChoice.Qwen3Asr17B;
+        // Schema 9 and older only persisted the file name (Qwen3-ASR Q8_0).
+        // Derive the selected model from that name once, then pin both fields
+        // to the Q4 catalog so an old install upgrades to Qwen3 Q4 or Parakeet Q4.
+        if (loadedSchemaVersion < 10)
+            settings.Asr.Model = AsrModels.FromFileName(settings.Asr.ModelPath);
+        settings.Asr.ModelPath = AsrModels.FileNameFor(settings.Asr.Model);
+        settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
+        settings.Asr.WorkerDirectory = string.IsNullOrWhiteSpace(settings.Asr.WorkerDirectory) ? null : settings.Asr.WorkerDirectory.Trim();
+        var workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
+        try { workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory); }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.Security.SecurityException or IOException)
+        {
+            settings.Asr.WorkerDirectory = null;
+            workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
+        }
+        settings.Asr.CrispAsrRuntimeDirectory = Path.Combine(workerDirectory, "crispasr");
+        settings.Network ??= new NetworkSettings();
+        settings.Network.WebDavServers ??= [];
+        settings.Capture ??= new CaptureSettings();
+        if (loadedSchemaVersion < 6)
+            settings.Capture.WindowsCaptionPreviousSentenceCount = 1;
+        settings.Capture.CaptionFontSize = Math.Clamp(settings.Capture.CaptionFontSize, 16, 72);
+        settings.Capture.WindowsCaptionFontSize = Math.Clamp(settings.Capture.WindowsCaptionFontSize, 16, 72);
+        settings.Capture.WindowsCaptionPreviousSentenceCount = Math.Clamp(settings.Capture.WindowsCaptionPreviousSentenceCount, 1, 2);
+        settings.Capture.CaptureFolder = string.IsNullOrWhiteSpace(settings.Capture.CaptureFolder) ? null : settings.Capture.CaptureFolder.Trim();
+        settings.Llm ??= new LlmSettings();
+        // Pure local build: cloud providers and Gemini Live Translate are no
+        // longer selectable. Existing cloud settings migrate to VoxNexus.
+        var wasCloudProvider = IsCloudProvider(settings.Llm.Provider);
+        if (wasCloudProvider || string.IsNullOrWhiteSpace(settings.Llm.Provider))
+        {
+            settings.Llm.Provider = LlmSettings.DefaultLocalProvider;
+            settings.Llm.Model = null;
+        }
+        if (string.Equals(settings.Llm.Provider, "Unsloth", StringComparison.OrdinalIgnoreCase)) settings.Llm.Provider = "Unsloth Desktop";
+        settings.Llm.LiveTranslate = LiveTranslateMode.LocalLlm;
+        if (settings.Llm.Provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrWhiteSpace(settings.Llm.Model))
+            settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
+        settings.Llm.GeminiLiveModel = string.IsNullOrWhiteSpace(settings.Llm.GeminiLiveModel)
+            ? LlmSettings.DefaultGeminiLiveModel
+            : settings.Llm.GeminiLiveModel.Trim();
+        settings.Llm.VoxNexusRuntimeDirectory = string.IsNullOrWhiteSpace(settings.Llm.VoxNexusRuntimeDirectory)
+            ? null
+            : settings.Llm.VoxNexusRuntimeDirectory.Trim();
+        settings.Llm.VoxNexusModelPath = string.IsNullOrWhiteSpace(settings.Llm.VoxNexusModelPath)
+            ? null
+            : settings.Llm.VoxNexusModelPath.Trim();
+        if (!Enum.IsDefined(settings.Llm.VoxNexusAcceleration)) settings.Llm.VoxNexusAcceleration = VoxNexusAcceleration.Auto;
+        if (string.Equals(settings.Llm.Provider, "VoxNexus", StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrWhiteSpace(settings.Llm.Model))
+            settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
+        settings.Llm.CachedModels ??= [];
+        settings.General ??= new GeneralSettings();
+        settings.General.UiFontFamily = string.IsNullOrWhiteSpace(settings.General.UiFontFamily)
+            ? GeneralSettings.DefaultUiFontFamily
+            : settings.General.UiFontFamily.Trim();
+        settings.General.DefaultFolder = string.IsNullOrWhiteSpace(settings.General.DefaultFolder) ? null : settings.General.DefaultFolder.Trim();
+        if (loadedSchemaVersion < 7 && settings.Capture.CaptureFolder is null)
+            settings.Capture.CaptureFolder = settings.General.DefaultFolder;
+        settings.Window ??= new WindowLayoutSettings();
+        settings.General.Shortcuts ??= [];
+        if (loadedSchemaVersion < 8 &&
+            settings.General.Shortcuts.TryGetValue(ShortcutActions.ToggleSidePanel, out var sidePanelShortcut) &&
+            string.Equals(sidePanelShortcut, "Ctrl+2", StringComparison.OrdinalIgnoreCase) &&
+            (!settings.General.Shortcuts.TryGetValue(ShortcutActions.ToggleStatusPanel, out var statusPanelShortcut) ||
+             string.Equals(statusPanelShortcut, "Ctrl+3", StringComparison.OrdinalIgnoreCase)))
+        {
+            settings.General.Shortcuts[ShortcutActions.ToggleSidePanel] = "Ctrl+3";
+            settings.General.Shortcuts[ShortcutActions.ToggleStatusPanel] = "Ctrl+2";
+        }
+        if (settings.General.Shortcuts.TryGetValue(ShortcutActions.PreviousMedia, out var previousMedia) &&
+            settings.General.Shortcuts.TryGetValue(ShortcutActions.NextMedia, out var nextMedia) &&
+            string.Equals(previousMedia, "Ctrl+F", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(nextMedia, "Ctrl+B", StringComparison.OrdinalIgnoreCase))
+        {
+            settings.General.Shortcuts[ShortcutActions.PreviousMedia] = "Ctrl+B";
+            settings.General.Shortcuts[ShortcutActions.NextMedia] = "Ctrl+F";
+        }
+        foreach (var item in ShortcutActions.CreateDefaults()) settings.General.Shortcuts.TryAdd(item.Key, item.Value);
+        settings.General.RecentMediaCount = Math.Clamp(settings.General.RecentMediaCount, 1, 20);
+        settings.Network.TimeoutSeconds = Math.Clamp(settings.Network.TimeoutSeconds, 5, 300);
+        settings.Playback.SeekIntervalSeconds = Math.Clamp(settings.Playback.SeekIntervalSeconds, 1, 60);
+        settings.Window.Width = Math.Clamp(settings.Window.Width, 640, 7680);
+        settings.Window.Height = Math.Clamp(settings.Window.Height, 420, 4320);
+        settings.Window.RightPanelWidth = Math.Clamp(settings.Window.RightPanelWidth, 240, 1200);
+        settings.Window.BottomPanelHeight = Math.Clamp(settings.Window.BottomPanelHeight, WindowLayoutSettings.MinimumBottomPanelHeight, 800);
+        settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
+        return settings;
+    }
+}

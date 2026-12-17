@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="AIplayer.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AIplayer">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Light theme palette: porcelain surfaces with an indigo brand accent. -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F1F3F9" />
+                    <SolidColorBrush x:Key="TitleBarBrush" Color="#FBFCFE" />
+                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#FBFCFE" />
+                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#180B1226" />
+                    <SolidColorBrush x:Key="RightPanelSurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#F5F6FB" />
+                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#F3F5FB" />
+                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#170B1226" />
+                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#7F869B" />
+                    <SolidColorBrush x:Key="BottomPanelSurfaceBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#F7F8FC" />
+                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#EEF0F7" />
+                    <SolidColorBrush x:Key="TimelineGridLineBrush" Color="#120B1226" />
+                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#E0E7FF" />
+                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#C7D2FE" />
+                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#6366F1" />
+                    <SolidColorBrush x:Key="TimelinePlayheadBrush" Color="#F43F5E" />
+                    <SolidColorBrush x:Key="BrandAccentBrush" Color="#5B5BF0" />
+                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#165B5BF0" />
+                    <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#0EA5E9" />
+                    <SolidColorBrush x:Key="ChipBrush" Color="#0D0B1226" />
+                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#140B1226" />
+                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+                <!-- Default/dark theme palette: deep ink surfaces with luminous accents. -->
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0B0E15" />
+                    <SolidColorBrush x:Key="TitleBarBrush" Color="#10141D" />
+                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#10141D" />
+                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#141926" />
+                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="RightPanelSurfaceBrush" Color="#121722" />
+                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#171C29" />
+                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#1B2130" />
+                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#8F98B0" />
+                    <SolidColorBrush x:Key="BottomPanelSurfaceBrush" Color="#121722" />
+                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#0F131D" />
+                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#171D2B" />
+                    <SolidColorBrush x:Key="TimelineGridLineBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#28345A" />
+                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#3452B8" />
+                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#8B95FF" />
+                    <SolidColorBrush x:Key="TimelinePlayheadBrush" Color="#FF667D" />
+                    <SolidColorBrush x:Key="BrandAccentBrush" Color="#7C86FF" />
+                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#297C86FF" />
+                    <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#0B0E15" />
+                    <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#38BDF8" />
+                    <SolidColorBrush x:Key="ChipBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#151A26" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <FontFamily x:Key="ContentControlThemeFontFamily">Noto Sans CJK JP</FontFamily>
+            <!--
+                FontFamily is inherited. Keep icon glyphs on the platform symbol
+                font when the application-wide UI font is changed.
+            -->
+            <Style TargetType="FontIcon">
+                <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
+            </Style>
+            <Style x:Key="RightPanelTitleTextStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+            <Style x:Key="RightPanelSubtitleTextStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="Foreground" Value="{ThemeResource RightPanelMutedTextBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+            <Style x:Key="RightPanelSectionLabelTextStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource RightPanelMutedTextBrush}" />
+                <Setter Property="CharacterSpacing" Value="30" />
+            </Style>
+            <Style x:Key="RightPanelCommandBarStyle" TargetType="CommandBar">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="MinHeight" Value="40" />
+                <Setter Property="DefaultLabelPosition" Value="Collapsed" />
+            </Style>
+            <Style x:Key="RightPanelAppBarButtonStyle" TargetType="AppBarButton" BasedOn="{StaticResource DefaultAppBarButtonStyle}">
+                <Setter Property="Width" Value="40" />
+                <Setter Property="MinWidth" Value="40" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="MinHeight" Value="40" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="1,0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="RightPanelListStyle" TargetType="ListView">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+            <Style x:Key="RightPanelListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="42" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="Margin" Value="0,1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="RightPanelTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="FontSize" Value="13" />
+            </Style>
+            <Style x:Key="RightPanelButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="FontSize" Value="13" />
+            </Style>
+            <Style x:Key="RightPanelIconButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Width" Value="32" />
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

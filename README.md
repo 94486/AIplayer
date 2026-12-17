@@ -1,0 +1,111 @@
+# AIplayer
+
+![AIplayer](screenshot.png)
+
+**AIplayer** 是一个本地优先（local-first）的 Windows AI 影音播放器与字幕工作站：基于 WinUI 3 / .NET 11、libmpv、FFmpeg 与 CrispASR 原生运行时构建。全部语音识别、强制对齐与字幕翻译都可以在本机离线完成，不依赖任何云端 API。
+
+- 开发者 / 维护者：**略懂的大龙猫**
+- 移植自：AIMediaWorker（原作者 kirinonakar，GPL-2.0）
+- 许可证：GNU GPL v2.0 或更高版本（见 [LICENSE](LICENSE)）
+
+## 功能概览
+
+### 播放与媒体库
+- 支持本地文件、HTTP/HTTPS 直链、HLS/DASH、WebDAV 媒体；文件选择、拖放、播放列表、最近记录、收藏夹、资源管理器浏览。
+- libmpv `gpu-next` 渲染（D3D11）、硬件解码（`auto-safe`）、HDR 输出、RTX Video Super Resolution、A-B 循环、逐帧、截图、音量/倍速记忆。
+- SRT / WebVTT / ASS / SAMI 字幕导入、时间轴编辑、字幕样式设置与**仅显示用字幕同步偏移**（±3000 ms，不改写字幕时间戳）。
+
+### 本地 AI 能力
+- **语音识别**：默认 `Qwen3-ASR 1.7B Q4_K_M`（30 种语言 + 22 种中文方言，配套 Qwen3 强制对齐模型输出词级时间戳）；可切换 `Parakeet TDT 0.6B v3 Q4_K_M`（25 种欧洲语言，TDT 原生词级时间戳，无需对齐模型）。
+- **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。
+- **实时字幕与同声翻译**：Windows 实时字幕、摄像头实时字幕、播放中实时字幕；支持语音活动检测（VAD）和自适应解码节流。
+- **批量字幕 / OCR / 摘要**：批量生成并翻译字幕；VLM OCR 与字幕摘要需在设置中配置本地通用 LLM 服务（VoxNexus 为专用翻译模型，不承担这些任务）。
+- **纯本地策略**：设置页只提供本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio）；旧配置中的云端 Provider 与 Gemini Live 会在加载时自动迁移为本地默认项。
+
+### 硬件加速与性能
+- CrispASR 使用 Windows CUDA 运行时：`Device = Auto / Cuda` 在 GPU 上推理；`Auto` 打开 GPU 会话失败时透明回退 CPU 并记住结果，`Cuda` 保持严格，`Cpu` 强制 CPU。
+- VoxNexus 使用 `--n-gpu-layers -1` 启用 GPU（需 CUDA 版 CLI）；当前绿色包内置 CPU 版 CLI，`Auto` 检测到 CUDA 驱动时会尝试 GPU 启动并在失败时回退 CPU。
+- `ThreadBudget` 统一协调 ASR 与翻译线程，为 mpv 解码/渲染和 UI 保留 CPU 余量。
+- `InferenceMetrics` 以 EWMA 统计 ASR 延迟、RTF（实时因子）、翻译字符/秒，并驱动自适应实时解码间隔（600 ms / 1.2 s 起步，上限 3 s）。
+- 实测数据（RTF、显存/内存占用、推荐配置）见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)；本次绿色包的完整验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
+
+| 本机示例（i7-14650HX + Tesla T10 16 GB） | 结果 |
+|---|---:|
+| Parakeet Q4 / CUDA | 44 s 音频 0.40 s，RTF ≈ 0.009（≈109× 实时） |
+| Qwen3-ASR 1.7B Q8 / CUDA（旧模型参考） | 22.2 s 音频 0.68 s，RTF ≈ 0.031（≈33× 实时） |
+| VoxNexus 0.6B Q4 / CPU（4 线程） | 普通字幕句 0.1–0.3 s/句，~100 tokens/s |
+
+### 2.0 界面重做
+- **主窗口**：全新墨黑/瓷白双主题色板；品牌化自定义标题栏（图标、`AIplayer`、本地 AI 徽标、媒体名、`by 略懂的大龙猫`）；空状态引导。
+- **侧栏**：顶部信息区 + 图标/文字胶囊标签页（资源管理器 / 播放列表 / WebDAV / 收藏 / 字幕）；命令栏、列表、分割线重新设计样式。
+- **播放控制**：悬浮圆角播放栏、品牌紫强调播放大按钮、进度/音量/倍速布局优化。
+- **状态栏**：统一圆角状态条，内嵌音轨/字幕轨选择与实时性能读数（RTF / ASR / MT）。
+- **设置页**：品牌侧边导航（图标 + 文字 + 当前选中高亮）、分组卡片、统一圆角控件、底部固定操作栏、响应式宽度、署名页脚。
+- **关于对话框**：展示图标、版本、开发者 **略懂的大龙猫**、上游 `AIMediaWorker` 致谢、技术栈与第三方许可。
+- **高 DPI 修复**：初始窗口与设置窗口按显示器 DPI 缩放，在 150%–300% 缩放的 4K 屏幕上不再被压缩重叠。
+- **全新应用图标**：靛蓝→紫→青渐变圆角方块 + 播放/声波/星芒图形，同步生成全部 Windows 磁贴、启动画面与 `.ico`。
+
+## 绿色版结构（portable / green）
+
+发布包解压即用，无需安装，不写注册表（文件关联需在设置中手动登记）。模型、语音运行时与 FFmpeg 全部随包提供：
+
+```text
+AIplayer/
+├─ AIplayer.exe
+├─ Assets/                          # 图标、播放与面板 SVG、启动画面
+├─ asr-worker/
+│  ├─ crispasr/                     # CrispASR v0.8.29 + CUDA / ggml 运行时 DLL
+│  ├─ ffmpeg/                       # ffmpeg.exe / ffprobe.exe
+│  ├─ voxnexus/                     # voxnexus-mt-cli.exe + DLL（CPU 版）
+│  └─ models/
+│     ├─ Qwen3-ASR-1.7B-Q4_K_M.gguf              # 默认 ASR（~1.53 GB）
+│     ├─ qwen3-forced-aligner-0.6b-q8_0.gguf     # Qwen3 强制对齐（~985 MB）
+│     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 可选 ASR（~418 MB）
+│     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
+├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
+├─ LICENSE                          # GNU GPL v2.0
+├─ THIRD_PARTY_NOTICES.md           # 第三方组件与模型许可/来源
+└─ README.md
+```
+
+使用说明：
+1. 解压到任意目录，双击 `AIplayer.exe`。首次启动默认使用 **Qwen3-ASR Q4 + VoxNexus-MT Q4**，设置页「自动语音识别」或「AI」可切换。
+2. 用户设置保存在 `%LOCALAPPDATA%\AIplayer\settings.json`（删除即可恢复默认）；日志在 `%LOCALAPPDATA%\AIplayer\Logs`。
+3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
+4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
+5. `asr-worker\ffmpeg` 内为 Gyan FFmpeg 9 essentials 构建；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。
+
+## 隐私与数据
+- 纯本地模式不会上传媒体、音频或字幕；网络访问仅发生在用户主动打开的媒体/WebDAV 地址，以及设置页「安装」按钮下载运行时与模型时。
+- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与「关于 → 第三方许可」。
+
+## 从源码构建
+
+要求：Windows 10 1809+ / Windows 11 x64、.NET 11 SDK（11.0.100+）、Windows App SDK 2.6.5（NuGet 还原）、`Libs\mpv-2.dll`（来自 [shinchiro 的 libmpv dev 构建](https://github.com/shinchiro/mpv-winbuild-cmake/releases)，重命名为 `mpv-2.dll`）。
+
+```text
+dotnet restore AIplayer.slnx
+dotnet build AIplayer.slnx -c Debug
+dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
+dotnet publish AIplayer/AIplayer.csproj -c Release -r win-x64 --self-contained true -o publish\win-x64
+```
+
+构建产物中 `asr-worker` 默认位于 exe 旁；制作完整绿色包时把 `asr-worker/`（运行时 + 模型）复制到发布目录，并把 `docs/`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`README.md` 一并复制。仓库内 `scripts/package-portable.ps1` 可自动化这一过程（需准备本机 `asr-worker` 素材或在脚本参数中指定路径）。
+
+测试覆盖：设置迁移与并发保存、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
+
+## 字体与界面
+- 默认界面字体 `Noto Sans CJK JP`（可在设置页更换）；默认字幕字体同为 `Noto Sans CJK JP`。
+- 主题：`系统 / 浅色 / 深色`，默认深色。界面语言：跟随系统 / English / 日本語 / 한국어 / 简体中文。
+
+## 快捷键
+- 空格：播放/暂停；`Ctrl+B` / `Ctrl+F`：上一个/下一个媒体；`Ctrl+1/2/3`：切换时间轴/状态栏/侧栏显示。
+- `Left` / `Right`：按设置间隔后退/前进；`Up` / `Down`：音量 ±5；`M`：静音；`V`：显示/隐藏字幕。
+- `Ctrl+Left/Right`：上一条/下一条字幕；`Ctrl+S` / `Ctrl+Shift+S`：保存/另存字幕；`Ctrl+Z` / `Ctrl+Y`：撤销/重做；`Delete`：删除选中字幕。
+- `Ctrl+W`：关闭应用；`Enter` / `F` / `F11`：切换全屏；`Esc`：退出全屏；`Home` / `End`：跳到开头/结尾。
+- `[` / `]`：设置 A/B 循环起止点；`\`：清除 A/B 循环；`Backspace`：从 A 点（未设置则从头）播放；`Ctrl+Shift+N`：从头播放当前媒体。
+
+## 致谢与许可
+- 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0。
+- 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，遵循 GNU GPL v2.0 或更高版本发布。完整许可文本见 [`LICENSE`](LICENSE)。
+- 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms）、libmpv / mpv（GPLv2+）、FFmpeg（LGPL/GPL）、Silero VAD（MIT）、NAudio（MIT）、TagLibSharp、Microsoft Windows App SDK / WinUI 3。详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于 → 第三方许可」。

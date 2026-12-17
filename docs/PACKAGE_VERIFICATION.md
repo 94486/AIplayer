@@ -1,0 +1,103 @@
+# AIplayer 2.0.0 绿色版打包与验证记录
+
+- 打包日期：2026-12-17
+- 打包主机：Windows x64、Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用）
+- 发布路径：
+  - 目录：`dist/AIplayer-2.0.0-portable-win-x64/`
+  - 压缩包：`dist/AIplayer-2.0.0-portable-win-x64.zip`
+- 发布方式：`dotnet publish AIplayer/AIplayer.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true`（ReadyToRun，自包含 Windows App SDK）
+
+## 1. 包内清单
+
+```text
+AIplayer-2.0.0-portable-win-x64/
+├─ AIplayer.exe, AIplayer.dll, *.dll, *.pri          # 自包含 .NET 11 / WinUI 3 发布文件
+├─ mpv-2.dll                                          # libmpv（123 MB）
+├─ Assets/                                            # 新品牌图标、徽标、播放/面板 SVG
+├─ asr-worker/
+│  ├─ crispasr/   (crispasr.dll, ggml*.dll, cudart/cublas DLL, LICENSE, THIRD_PARTY_NOTICES.txt)
+│  ├─ ffmpeg/     (ffmpeg.exe, ffprobe.exe)
+│  ├─ voxnexus/   (voxnexus-mt-cli.exe, voxnexus-mt.dll, llama.dll, ggml*.dll, LICENSE)
+│  └─ models/     (Qwen3 Q4_K_M、Qwen3 forced aligner Q8_0、Parakeet Q4_K_M、VoxNexus-MT Q4_0)
+├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
+├─ README.md, LICENSE, THIRD_PARTY_NOTICES.md, screenshot.png
+```
+
+大小：解压后约 4.7 GB（其中模型 3.37 GB / 3.14 GiB）。
+
+### 模型文件校验
+
+| 文件 | 字节 | SHA-256 | GGUF `general.architecture` |
+|---|---:|---|---|
+| `Qwen3-ASR-1.7B-Q4_K_M.gguf` | 1,607,208,832 | `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` | `qwen3asr` |
+| `qwen3-forced-aligner-0.6b-q8_0.gguf` | 985,594,624 | `539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636` | `qwen3asr` |
+| `parakeet-tdt-0.6b-v3-Q4_K_M.gguf` | 417,894,912 | `addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1` | `parakeet` |
+| `VoxNexus-MT-0.6B-Q4_0.gguf` | 362,850,848 | `8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97` | `t5gemma2` |
+
+## 2. 自动化检查
+
+- Debug 构建：`AIplayer.slnx` **0 警告 / 0 错误**。
+- Release 发布：**0 警告 / 0 错误**。
+- 单元测试：**315 通过 / 0 失败 / 0 跳过**（C# 测试项目，含本次新增：
+  - 并发写入设置文件（8 个并发 `SaveAsync`，无临时文件残留）；
+  - VoxNexus worker 池在 4 个语言对并发时不驱逐使用中的 worker；
+  - `InferenceMetrics` RTF/吞吐/自适应间隔；
+  - `AiProgressTracker.IsActive` 与独立翻译完成状态修复相关逻辑；
+  - 四语言资源键集合完全一致。
+- 自定义静态扫描：
+  - 所有 XAML `Grid.Row/Column` 不越界（修复 SettingsWindow 原第 12 行越界）；
+  - XAML `x:Uid` 全部存在对应 `.property` 资源键（修复 `LocalOnlyDescription` 资源键后缀）；
+  - `x:Name` 无重复（模板内部除外）。
+
+## 3. 运行时验证（使用打包目录内文件）
+
+### 3.1 CrispASR + 打包模型
+
+测试音频：`speech_zh_long.wav`（22.20 s，16 kHz 单声道）；FFmpeg 为包内 `asr-worker\ffmpeg\ffmpeg.exe`，CrispASR 为包内 `asr-worker\crispasr\crispasr.dll`。
+
+| 模型 / 模式 | 模型加载 | 热态解码 | RTF | 实时倍速 | 文本 |
+|---|---:|---:|---:|---:|---|
+| Qwen3-ASR 1.7B Q4 / CUDA（4 线程） | 1.53 s | 0.645 s（首次 1.838 s 含预热） | **0.029** | ≈34.4× | 正确、无重复 |
+| Qwen3-ASR 1.7B Q4 / CPU 4 线程 | 0.93 s | 8.529 s | **0.384** | ≈2.6× | 正确、无重复 |
+| Parakeet TDT 0.6B v3 Q4 / CUDA（4 线程，44 s 音频） | 0.40 s | 0.404 s | **0.009** | ≈109× | 正确 |
+| Parakeet TDT 0.6B v3 Q4 / CPU 4 线程（44 s 音频） | 0.04 s | 4.342 s | **0.099** | ≈10.1× | 正确 |
+
+Parakeet 使用包内兼容的 `cstr` Q4_K_M 文件（部署名 `parakeet-tdt-0.6b-v3-Q4_K_M.gguf`）；本机旧 HYMP `transcribe.cpp` 导出版已被 CrispASR 拒绝加载，未纳入绿色包。
+
+### 3.2 VoxNexus-MT（包内 CPU CLI + 包内模型）
+
+- 通过 stdin/stdout 行协议调用 `asr-worker\voxnexus\voxnexus-mt-cli.exe`，`-s zh-Hans -t en --threads 4 --threads-batch 4`。
+- 22 字中文句子输出：
+  > “Artificial intelligence is changing the way we watch videos, as purely local players can perform subtitle recognition and translation without an internet connection.”
+- 单句稳态 0.1–0.3 s、长句约 99.8 tokens/s、RSS 峰值约 828 MB（详见 `PERFORMANCE.md` §2）。
+
+### 3.3 最终绿色包端到端（应用内）
+
+从 `dist\AIplayer-2.0.0-portable-win-x64\AIplayer.exe` 直接启动（未安装）：
+
+1. 主窗口正常创建并加载 libmpv，深色新主题/新标题栏/新侧栏/新播放栏显示正常（`screenshot.png` 即该次实测截图）。
+2. 命令行传入 `resources\test\speech_zh_long.wav`：应用播放 WAV（状态“正在播放”），时间轴/进度/音量/倍速正常；播放结束后状态显示 **“播放结束”**（修复了原先回退为“未初始化”的状态映射缺陷）。
+3. 设置页实测：
+   - 「自动语音识别」默认 `Qwen3-ASR 1.7B Q4`、对齐模型 `qwen3-forced-aligner-0.6b-q8_0.gguf`、CrispASR 路径解析到包内 `...\asr-worker\crispasr`；
+   - 「AI」默认 Provider `VoxNexus`、模型 `VoxNexus-MT-0.6B-Q4_0`、本地加速 `Auto`；
+   - 窗口 1360×900 DIP 在 200% 缩放屏幕上正确按 2× 物理像素打开（2720×1800），无控件重叠/截断。
+4. 通过 **AI → 生成字幕** 对 WAV 运行本地 Qwen3-ASR Q4（Auto→CUDA）：生成 2 条空档字幕；状态条显示 `已生成 2 条字幕 · RTF 0.11~0.14 · ASR 约 1.3 s`（首次含 CUDA 预热）。
+5. 通过 **AI → 翻译**（VoxNexus Auto）：字幕译为英文并写入译文轨道；实测状态条显示 **`已翻译 2 条字幕 · RTF 0.11 · MT 128 chars/s`**，覆盖层与字幕列表显示 `Artificial intelligence is changing the way we watch videos.` / `I hope you like this completely offline solution.`。
+6. 关于对话框显示版本 `2.0.0.0`、开发者 **略懂的大龙猫**、上游 AIMediaWorker 署名与第三方许可。
+
+## 4. 已知限制与提示
+
+- 包内 VoxNexus 为 **CPU** 版 CLI；`Auto` 会检测 CUDA 驱动并尝试 GPU 启动，失败时自动回退 CPU。若需要 GPU 加速翻译，请按 `docs/PERFORMANCE.md` §1.3 自行编译 CUDA 版并替换 `asr-worker\voxnexus`。
+- 未附带代码签名证书：首次运行可能触发 Windows SmartScreen，请选择“更多信息 → 仍要运行”或自行签名。
+- 在 4K 200% 缩放环境完成 UI/端到端验证；其他 DPI（100%/150%/300%）由同一 DPI 缩放逻辑覆盖，但未逐一实机跑测。
+- 字幕摘要、VLM OCR 与通用对话需本地通用 LLM 服务（如 llama.cpp/Ollama 等），绿色包未捆绑此类模型/服务；默认 VoxNexus 仅负责字幕翻译，选中时会给出明确提示。
+- 摄像头/实时字幕/录屏/WebDAV/批量字幕等原有功能保留，未在此次绿色包端到端中逐一回归。
+
+## 5. 复现打包
+
+```text
+# 1) 在仓库根目录，准备好 asr-worker 素材（crispasr / ffmpeg / voxnexus / models）
+pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Version 2.0.0
+```
+
+脚本会执行 Release 发布（`-p:Platform=x64`）、复制运行时与模型/文档、并生成 `dist\AIplayer-2.0.0-portable-win-x64.zip`。也可使用 README 中的手动命令逐项复制。

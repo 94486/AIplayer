@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "AIplayer (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "AIplayer (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

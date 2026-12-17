@@ -1,0 +1,11 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="AIplayer/AIplayer.csproj">
+    <Platform Project="x64" />
+    <Deploy />
+  </Project>
+  <Project Path="AIplayer.Core/AIplayer.Core.csproj" />
+  <Project Path="tests/AIplayer.Tests/AIplayer.Tests.csproj" />
+</Solution>

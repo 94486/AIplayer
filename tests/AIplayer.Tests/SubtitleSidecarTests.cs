@@ -1,0 +1,47 @@
+using System.Text;
+using AIplayer.Subtitle;
+
+namespace AIplayer.Tests;
+
+public sealed class SubtitleSidecarTests
+{
+    [Fact]
+    public void PrefersExactNameThenFormatRegardlessOfDirectoryOrder()
+    {
+        string[] candidates = ["movie.ko.srt", "movie.smi", "movie.srt", "movie2.srt", "movie.txt", "unrelated.ass"];
+        Assert.Equal("movie.srt", SubtitleSidecar.FindMatch("movie.mp4", candidates));
+        Assert.Equal("movie.srt", SubtitleSidecar.FindMatch("movie.mp4", candidates.Reverse()));
+        Assert.Equal("movie.smi", SubtitleSidecar.FindMatch("movie.mp4", candidates.Take(2)));
+        Assert.Null(SubtitleSidecar.FindMatch("movie.mp4", candidates.Skip(3)));
+    }
+
+    [Theory]
+    [InlineData("movie.srt", "1\n00:00:01,000 --> 00:00:02,000\nHello\n")]
+    [InlineData("movie.smi", "<SAMI><BODY><SYNC Start=1000><P>Hello<SYNC Start=2000><P>&nbsp;</BODY></SAMI>")]
+    public void LoadedSubtitlesBlockAiWithoutRequiringASavePath(string path, string text)
+    {
+        var document = new SubtitleFileService().DecodeAndParse(path, Encoding.UTF8.GetBytes(text), "utf-8");
+        Assert.Null(document.FilePath);
+        Assert.True(document.HasCompletedFileSubtitles);
+        document.ActiveTrack!.Cues[0].Text = "Edited";
+        Assert.True(document.HasCompletedFileSubtitles);
+        document.ActiveTrack.Cues.Clear();
+        Assert.False(document.HasCompletedFileSubtitles);
+    }
+
+    [Fact]
+    public void SavingGeneratedResultsDoesNotTurnThemIntoImportedSubtitles()
+    {
+        var document = new SubtitleDocument();
+        document.EnsureTrack().Cues.Add(new SubtitleCue { Text = "Generated" });
+        document.MarkSaved("generated.srt");
+        Assert.False(document.HasCompletedFileSubtitles);
+    }
+
+    [Fact]
+    public void EmptyImportedFileDoesNotBlockAi()
+    {
+        var document = new SubtitleFileService().DecodeAndParse("empty.srt", [], "utf-8");
+        Assert.False(document.HasCompletedFileSubtitles);
+    }
+}
