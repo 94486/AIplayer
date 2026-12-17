@@ -548,6 +548,10 @@ public sealed partial class MainWindow
         {
             Interlocked.Exchange(ref _generatedSubtitleUiRefreshQueued, 0);
             DrawTimeline();
+            // Captions can finish ahead of playback (or while paused after a seek);
+            // re-evaluate the overlay as soon as a new cue lands instead of waiting
+            // for the next position poll.
+            RefreshGeneratedSubtitleOsd(CurrentPlaybackPositionMicroseconds);
             // The native ASS track is refreshed once when generation/translation
             // completes. Keeping this UI refresh local prevents every incoming cue
             // from asking mpv to rebuild its subtitle renderer.

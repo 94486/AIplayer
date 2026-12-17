@@ -201,6 +201,6 @@ public sealed class WindowLayoutSettings
     public bool IsRightPanelVisible { get; set; } = true;
     public bool IsBottomPanelVisible { get; set; } = true;
     public bool IsStatusPanelVisible { get; set; } = true;
-    public double RightPanelWidth { get; set; } = 360;
-    public double BottomPanelHeight { get; set; } = 160;
+    public double RightPanelWidth { get; set; } = 350;
+    public double BottomPanelHeight { get; set; } = 140;
 }

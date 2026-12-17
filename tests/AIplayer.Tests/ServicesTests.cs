@@ -120,6 +120,34 @@ public sealed class ServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task HistoryFallsBackWhenPortableDirectoryIsNotWritable()
+    {
+        var blocker = Path.Combine(_folder, "not-a-directory");
+        Directory.CreateDirectory(_folder);
+        await File.WriteAllTextAsync(blocker, "x");
+        var portableRecent = Path.Combine(blocker, "recent.json");
+        var portableFavorites = Path.Combine(blocker, "favorites.json");
+        var fallbackRecent = Path.Combine(_folder, "fallback", "recent.json");
+        var fallbackFavorites = Path.Combine(_folder, "fallback", "favorites.json");
+        var history = new MediaHistoryService(
+            [portableRecent, fallbackRecent],
+            [portableFavorites, fallbackFavorites]);
+        await history.LoadRecentAsync();
+        history.AddRecent(new HttpMediaSource(new Uri("https://example.test/portable.mp4")), 123, 10);
+
+        await history.SaveRecentAsync();
+
+        Assert.False(File.Exists(portableRecent));
+        Assert.True(File.Exists(fallbackRecent));
+        var loaded = new MediaHistoryService(
+            [portableRecent, fallbackRecent],
+            [portableFavorites, fallbackFavorites]);
+        await loaded.LoadRecentAsync();
+        Assert.Single(loaded.Recent);
+        Assert.Equal("https://example.test/portable.mp4", loaded.Recent[0].Location);
+    }
+
+    [Fact]
     public async Task RecentMediaNeverExceedsTwentyItems()
     {
         var recentPath = Path.Combine(_folder, "recent-limit.json");

@@ -1,3 +1,4 @@
+using AIplayer.Diagnostics;
 using AIplayer.Playback;
 using AIplayer.Settings;
 using Microsoft.UI.Windowing;
@@ -47,10 +48,15 @@ internal sealed class WindowChromeController
         if (_appWindow is null || !layout.HasPlacement) return;
         var display = DisplayArea.GetFromWindowId(_appWindow.Id, DisplayAreaFallback.Primary);
         var workArea = display.WorkArea;
+        var handle = Microsoft.UI.Win32Interop.GetWindowFromWindowId(_appWindow.Id);
+        var scale = GetWindowScale(handle);
         var maxWidth = Math.Max(1, workArea.Width - 32);
         var maxHeight = Math.Max(1, workArea.Height - 32);
-        var minWidth = Math.Min(640, maxWidth);
-        var minHeight = Math.Min(420, maxHeight);
+        // Saved bounds are physical pixels. Enforce a useful minimum in DIPs so a
+        // placement captured on a 100% display cannot reopen as a tiny window on a
+        // 150-200% laptop panel.
+        var minWidth = Math.Min((int)Math.Round(900 * scale), maxWidth);
+        var minHeight = Math.Min((int)Math.Round(560 * scale), maxHeight);
         var width = Math.Clamp(layout.Width, minWidth, maxWidth);
         var height = Math.Clamp(layout.Height, minHeight, maxHeight);
         var x = Math.Clamp(layout.X, workArea.X, workArea.X + workArea.Width - width);
@@ -71,6 +77,8 @@ internal sealed class WindowChromeController
         var width = (int)Math.Min(Math.Round(preferredWidth * scale), Math.Max(1, workArea.Width - 32));
         var height = (int)Math.Min(Math.Round(preferredHeight * scale), Math.Max(1, workArea.Height - 32));
         _appWindow.Resize(new SizeInt32(width, height));
+        _ = AppLog.WriteAsync("info", "window", "WINDOW_SIZE_APPLIED",
+            $"preferred={preferredWidth}x{preferredHeight} scale={scale:0.##} workArea={workArea.Width}x{workArea.Height} applied={width}x{height}");
     }
 
     internal static double GetWindowScale(nint windowHandle)
@@ -78,6 +86,9 @@ internal sealed class WindowChromeController
         try
         {
             var dpi = GetDpiForWindow(windowHandle);
+            // Before the first activation WinUI can report no monitor DPI yet; fall
+            // back to the system DPI instead of silently treating 200% as 100%.
+            if (dpi < 96) dpi = GetDpiForSystem();
             if (dpi >= 96) return dpi / 96.0;
         }
         catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException) { }
@@ -86,6 +97,9 @@ internal sealed class WindowChromeController
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint windowHandle);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForSystem();
 
     public static void CaptureWindowPlacement(AppWindow window, OverlappedPresenter presenter, WindowLayoutSettings layout)
     {

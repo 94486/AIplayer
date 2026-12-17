@@ -15,49 +15,49 @@
         <Grid.Resources>
             <local:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <Style x:Key="PlaybackControlButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Width" Value="40" />
-                <Setter Property="MinWidth" Value="40" />
-                <Setter Property="Height" Value="38" />
+                <Setter Property="Width" Value="42" />
+                <Setter Property="MinWidth" Value="42" />
+                <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderBrush" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-            </Style>
-            <Style x:Key="PrimaryPlaybackButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Width" Value="40" />
-                <Setter Property="MinWidth" Value="40" />
-                <Setter Property="Height" Value="38" />
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Background" Value="{ThemeResource BrandAccentBrush}" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
+            <Style x:Key="PrimaryPlaybackButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Width" Value="46" />
+                <Setter Property="MinWidth" Value="46" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="{ThemeResource BrandAccentBrush}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="20" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
             <Style x:Key="PlaybackControlToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
-                <Setter Property="Width" Value="40" />
-                <Setter Property="MinWidth" Value="40" />
-                <Setter Property="Height" Value="38" />
+                <Setter Property="Width" Value="42" />
+                <Setter Property="MinWidth" Value="42" />
+                <Setter Property="Height" Value="36" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
             <Style x:Key="PanelToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
-                <Setter Property="Width" Value="34" />
-                <Setter Property="MinWidth" Value="34" />
-                <Setter Property="Height" Value="34" />
+                <Setter Property="Width" Value="32" />
+                <Setter Property="MinWidth" Value="32" />
+                <Setter Property="Height" Value="32" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
@@ -126,12 +126,12 @@
                 </Setter>
             </Style>
             <Style x:Key="RightPanelTabStyle" TargetType="ListViewItem">
-                <Setter Property="Width" Value="64" />
-                <Setter Property="Height" Value="52" />
+                <Setter Property="Width" Value="62" />
+                <Setter Property="Height" Value="46" />
                 <Setter Property="MinWidth" Value="0" />
                 <Setter Property="Padding" Value="4,4" />
                 <Setter Property="Margin" Value="1,0" />
-                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="VerticalContentAlignment" Value="Stretch" />
             </Style>
@@ -141,44 +141,52 @@
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                 <Setter Property="MaxLines" Value="1" />
             </Style>
+            <Style x:Key="SubtitleListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,3" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
         </Grid.Resources>
         <Grid.RowDefinitions>
-            <RowDefinition Height="42" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="40" />
+            <RowDefinition Height="36" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition x:Name="BottomPanelSplitterRow" Height="6" />
-            <RowDefinition x:Name="BottomPanelRow" Height="160" />
+            <RowDefinition x:Name="BottomPanelSplitterRow" Height="5" />
+            <RowDefinition x:Name="BottomPanelRow" Height="140" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Custom title bar: brand mark, live media title and attribution. -->
-        <Grid x:Name="AppTitleBarArea" Grid.Row="0" Height="42" Background="Transparent">
-            <Grid ColumnSpacing="10" VerticalAlignment="Center" Margin="14,0,150,0">
+        <Grid x:Name="AppTitleBarArea" Grid.Row="0" Height="40" Background="Transparent">
+            <Grid ColumnSpacing="10" VerticalAlignment="Center" Margin="16,0,150,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="24" Height="24" CornerRadius="7" Background="{ThemeResource BrandAccentSoftBrush}">
+                <Border Width="26" Height="26" CornerRadius="8" Background="{ThemeResource BrandAccentSoftBrush}">
                     <Image Width="18" Height="18">
                         <Image.Source><BitmapImage UriSource="ms-appx:///Assets/app.png" /></Image.Source>
                     </Image>
                 </Border>
-                <TextBlock x:Name="AppTitleText" Grid.Column="1" Text="AIplayer" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="AppTitleText" Grid.Column="1" Text="AIplayer" FontSize="14" FontWeight="SemiBold" CharacterSpacing="20" VerticalAlignment="Center" />
                 <Border Grid.Column="2" Padding="7,2" CornerRadius="6" Background="{ThemeResource BrandAccentSoftBrush}" VerticalAlignment="Center">
-                    <TextBlock x:Uid="TitleBarBadge" Text="LOCAL AI" FontSize="9.5" FontWeight="SemiBold" CharacterSpacing="60" Foreground="{ThemeResource BrandAccentBrush}" />
+                    <TextBlock x:Uid="TitleBarBadge" Text="LOCAL AI" FontSize="9" FontWeight="SemiBold" CharacterSpacing="60" Foreground="{ThemeResource BrandAccentBrush}" />
                 </Border>
                 <TextBlock x:Name="WindowMediaTitleText" Grid.Column="3" FontSize="12" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </Grid>
-            <TextBlock Text="by 略懂的大龙猫" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
+            <TextBlock Text="by 略懂的大龙猫" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" Opacity="0.8" />
         </Grid>
 
         <!-- Menu strip with panel toggles. -->
-        <Border x:Name="MainMenuBarHost" Grid.Row="1" Background="{ThemeResource HeaderSurfaceBrush}" BorderBrush="{ThemeResource RightPanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,0,8,2">
+        <Border x:Name="MainMenuBarHost" Grid.Row="1" Background="Transparent" Padding="10,0,10,2">
             <Grid>
-                <MenuBar x:Name="MainMenuBar" Background="Transparent" HorizontalAlignment="Left">
+                <MenuBar x:Name="MainMenuBar" Background="Transparent" FontSize="13" HorizontalAlignment="Left">
                     <MenuBarItem x:Uid="FileMenu" Title="File">
                         <MenuFlyoutItem x:Uid="OpenMedia" Text="Open media…" Click="OnOpenMediaClick" /><MenuFlyoutItem x:Uid="OpenUrl" Text="Open URL…" Click="OnOpenUrlClick" />
                         <MenuFlyoutSubItem x:Uid="RecentMedia" x:Name="RecentMenu" Text="Recent media" />
@@ -282,38 +290,40 @@
 
         <!-- Video surface and AI workspace side panel. -->
         <Grid x:Name="MainContentGrid" Grid.Row="2" MinHeight="260">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="320" /><ColumnDefinition x:Name="RightPanelSplitterColumn" Width="6" /><ColumnDefinition x:Name="RightPanelColumn" Width="360" MinWidth="0" /></Grid.ColumnDefinitions>
-            <Border x:Name="VideoPlaceholder" Grid.Column="0" Background="#05070C" BorderBrush="{ThemeResource RightPanelBorderBrush}" BorderThickness="1" CornerRadius="14" Margin="12,6,4,6" DoubleTapped="OnVideoDoubleTapped">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="320" /><ColumnDefinition x:Name="RightPanelSplitterColumn" Width="5" /><ColumnDefinition x:Name="RightPanelColumn" Width="350" MinWidth="0" /></Grid.ColumnDefinitions>
+            <Border x:Name="VideoPlaceholder" Grid.Column="0" Background="#03050A" BorderBrush="{ThemeResource RightPanelBorderBrush}" BorderThickness="1" CornerRadius="16" Margin="12,4,4,4" DoubleTapped="OnVideoDoubleTapped">
                 <Grid>
                     <Grid x:Name="AudioArtworkSurface" Visibility="Collapsed" IsHitTestVisible="False">
-                        <Border Background="#0B0E15" CornerRadius="13" />
-                        <Image x:Name="AlbumArtImage" Stretch="Uniform" Margin="36" />
+                        <Border Background="#080B12" CornerRadius="15" />
+                        <Image x:Name="AlbumArtImage" Stretch="Uniform" Margin="40" />
                         <StackPanel x:Name="AudioArtworkFallback" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-                            <TextBlock Text="♫" FontSize="72" Foreground="White" Opacity="0.28" HorizontalAlignment="Center" />
+                            <Border Width="112" Height="112" CornerRadius="56" Background="{ThemeResource RightPanelSubtleFillBrush}" HorizontalAlignment="Center">
+                                <TextBlock Text="♫" FontSize="52" Foreground="White" Opacity="0.42" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
                         </StackPanel>
                         <Border x:Name="AudioCaptionPanel" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                                MaxWidth="900" Margin="32,24,32,48" Padding="16,8" CornerRadius="8" Background="#80000000">
+                                MaxWidth="900" Margin="32,24,32,56" Padding="18,10" CornerRadius="12" Background="#99000000">
                             <TextBlock x:Name="AudioCaptionText" TextWrapping="Wrap" TextAlignment="Center" Foreground="White" FontSize="32" />
                         </Border>
                     </Grid>
                     <Grid x:Name="EmptyStateOverlay" IsHitTestVisible="False">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="440" Margin="24">
-                            <Border Width="64" Height="64" CornerRadius="20" Background="{ThemeResource BrandAccentSoftBrush}" HorizontalAlignment="Center">
-                                <FontIcon Glyph="&#xE768;" FontSize="28" Foreground="{ThemeResource BrandAccentBrush}" />
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" MaxWidth="460" Margin="24">
+                            <Border Width="72" Height="72" CornerRadius="24" Background="{ThemeResource BrandAccentSoftBrush}" HorizontalAlignment="Center">
+                                <FontIcon Glyph="&#xE768;" FontSize="30" Foreground="{ThemeResource BrandAccentBrush}" />
                             </Border>
-                            <TextBlock x:Uid="EmptyStateTitle" Text="Drop media here to start playing" FontSize="20" FontWeight="SemiBold" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" />
-                            <TextBlock x:Uid="EmptyStateHint" Text="Local files, streams and subtitles are supported. Open the menu, drag files in, or pick something from the side panel." FontSize="12.5" Foreground="#A8FFFFFF" TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock x:Uid="EmptyStateTitle" Text="Drop media here to start playing" FontSize="21" FontWeight="SemiBold" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock x:Uid="EmptyStateHint" Text="Local files, streams and subtitles are supported. Open the menu, drag files in, or pick something from the side panel." FontSize="12.5" Foreground="#A8FFFFFF" TextAlignment="Center" TextWrapping="Wrap" LineHeight="19" />
                         </StackPanel>
                     </Grid>
                     <Button x:Name="VideoFocusTarget" Width="1" Height="1" Opacity="0" IsTabStop="True" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" />
                 </Grid>
             </Border>
             <primitives:Thumb x:Name="RightPanelSplitter" Grid.Column="1" Style="{StaticResource VerticalPanelSplitterStyle}" DragDelta="OnRightPanelSplitterDragDelta" />
-            <Grid x:Name="SubtitlePanel" Grid.Column="2" Margin="2,6,12,6">
+            <Grid x:Name="SubtitlePanel" Grid.Column="2" Margin="2,4,12,4">
                 <Border Background="{ThemeResource RightPanelSurfaceBrush}"
                         BorderBrush="{ThemeResource RightPanelBorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="14">
+                        CornerRadius="16">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -321,18 +331,18 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Border Grid.Row="0" Padding="16,12,12,10">
-                            <Grid ColumnSpacing="8">
+                            <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <StackPanel Spacing="1">
+                                <StackPanel Spacing="2">
                                     <TextBlock x:Name="RightPanelTitleText" Text="Explorer" Style="{StaticResource RightPanelTitleTextStyle}" />
                                     <TextBlock x:Uid="RightPanelSubtitle" Text="Local library and AI workspace" Style="{StaticResource RightPanelSubtitleTextStyle}" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Width="32" Height="32" CornerRadius="10" Background="{ThemeResource BrandAccentSoftBrush}" VerticalAlignment="Center">
+                                <Border Grid.Column="1" Width="34" Height="34" CornerRadius="11" Background="{ThemeResource BrandAccentSoftBrush}" VerticalAlignment="Center">
                                     <FontIcon Glyph="&#xE721;" FontSize="15" Foreground="{ThemeResource BrandAccentBrush}" />
                                 </Border>
                             </Grid>
                         </Border>
-                        <Border Grid.Row="1" Background="{ThemeResource RightPanelRailBrush}" BorderBrush="{ThemeResource RightPanelBorderBrush}" BorderThickness="0,1,0,1" Padding="8,6">
+                        <Border Grid.Row="1" Background="{ThemeResource RightPanelRailBrush}" BorderBrush="{ThemeResource RightPanelBorderBrush}" BorderThickness="0,1,0,1" Padding="8,5">
                             <ListView x:Name="RightPanelSectionList"
                                       SelectionMode="Single"
                                       Style="{StaticResource RightPanelListStyle}"
@@ -349,8 +359,8 @@
                                 </ListView.ItemContainerStyle>
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
-                                            <FontIcon Glyph="{Binding IconGlyph}" FontSize="16" HorizontalAlignment="Center" />
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="3">
+                                            <FontIcon Glyph="{Binding IconGlyph}" FontSize="15" HorizontalAlignment="Center" />
                                             <TextBlock Text="{Binding Label}" Style="{StaticResource RightPanelTabTextStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -411,22 +421,24 @@
                             <Grid x:Name="SubtitlesSection" Visibility="Collapsed" Padding="12,10,12,12">
                                 <Grid RowSpacing="8">
                                     <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                    <ListView x:Name="SubtitleList" Grid.Row="0" Style="{StaticResource RightPanelListStyle}" SelectionMode="Multiple" IsItemClickEnabled="True" ItemClick="OnSubtitleItemClick">
+                                    <ListView x:Name="SubtitleList" Grid.Row="0" Style="{StaticResource RightPanelListStyle}" ItemContainerStyle="{StaticResource SubtitleListItemStyle}" SelectionMode="Multiple" IsItemClickEnabled="True" ItemClick="OnSubtitleItemClick">
                                         <ListView.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid Padding="6" MinWidth="280">
-                                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                                    <Grid ColumnSpacing="4">
-                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                        <TextBox x:Uid="CueStart" Header="Start (µs)" Text="{Binding StartMicroseconds, Mode=OneWay}" Tag="Start" FontFamily="Consolas" FontSize="11" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
-                                                        <TextBox x:Uid="CueEnd" Grid.Column="1" Header="End (µs)" Text="{Binding EndMicroseconds, Mode=OneWay}" Tag="End" FontFamily="Consolas" FontSize="11" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
-                                                        <TextBox x:Uid="CueDuration" Grid.Column="2" Header="Duration (µs)" Text="{Binding DurationMicroseconds, Mode=OneWay}" Tag="Duration" FontFamily="Consolas" FontSize="11" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
+                                                <Border Background="{ThemeResource RightPanelSubtleFillBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="11" Padding="10,8">
+                                                    <Grid RowSpacing="6">
+                                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                        <Grid ColumnSpacing="6">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                            <TextBox x:Uid="CueStart" Header="Start (µs)" Text="{Binding StartMicroseconds, Mode=OneWay}" Tag="Start" FontFamily="Consolas" FontSize="10.5" MinHeight="30" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
+                                                            <TextBox x:Uid="CueEnd" Grid.Column="1" Header="End (µs)" Text="{Binding EndMicroseconds, Mode=OneWay}" Tag="End" FontFamily="Consolas" FontSize="10.5" MinHeight="30" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
+                                                            <TextBox x:Uid="CueDuration" Grid.Column="2" Header="Duration (µs)" Text="{Binding DurationMicroseconds, Mode=OneWay}" Tag="Duration" FontFamily="Consolas" FontSize="10.5" MinHeight="30" GotFocus="OnCueTimeGotFocus" LostFocus="OnCueTimeLostFocus" />
+                                                        </Grid>
+                                                        <StackPanel Grid.Row="1" Spacing="3">
+                                                            <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="54" CornerRadius="8" FontSize="12.5" GotFocus="OnCueTextGotFocus" LostFocus="OnCueTextLostFocus" />
+                                                            <TextBlock Text="{Binding TranslatedText, Mode=OneWay}" Visibility="{Binding HasDistinctTranslation, Converter={StaticResource BooleanToVisibilityConverter}}" TextWrapping="Wrap" Opacity="0.72" FontSize="12" Margin="2,0" />
+                                                        </StackPanel>
                                                     </Grid>
-                                                    <StackPanel Grid.Row="1" Spacing="2">
-                                                        <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52" GotFocus="OnCueTextGotFocus" LostFocus="OnCueTextLostFocus" />
-                                                        <TextBlock Text="{Binding TranslatedText, Mode=OneWay}" Visibility="{Binding HasDistinctTranslation, Converter={StaticResource BooleanToVisibilityConverter}}" TextWrapping="Wrap" Opacity="0.72" />
-                                                    </StackPanel>
-                                                </Grid>
+                                                </Border>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
                                     </ListView>
@@ -451,30 +463,39 @@
         </Grid>
 
         <!-- Compact status strip with audio/subtitle pickers and live AI telemetry. -->
-        <Border x:Name="StatusPanel" Grid.Row="3" MinHeight="40" Margin="12,2,12,0" Padding="12,4"
+        <Border x:Name="StatusPanel" Grid.Row="3" MinHeight="38" Margin="12,4,12,0" Padding="14,4"
                 Background="{ThemeResource PlaybackBarBrush}"
                 BorderBrush="{ThemeResource PlaybackBarBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="12">
-            <Grid ColumnSpacing="10">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="160" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="160" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                CornerRadius="14">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <Grid VerticalAlignment="Center" ColumnSpacing="8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Ellipse Width="7" Height="7" Fill="{ThemeResource BrandSecondaryBrush}" VerticalAlignment="Center" />
                     <TextBlock x:Name="StatusText" Grid.Column="1" VerticalAlignment="Center" FontSize="12.5" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="AiStatusText" Grid.Column="2" VerticalAlignment="Center" FontSize="12.5" TextTrimming="CharacterEllipsis" Visibility="Collapsed" ToolTipService.ToolTip="{Binding Text, ElementName=AiStatusText}" Foreground="{ThemeResource BrandAccentBrush}" />
                 </Grid>
-                <TextBlock x:Uid="AudioLabel" Grid.Column="1" Text="Audio" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
-                <ComboBox x:Name="AudioTrackCombo" Grid.Column="2" MinHeight="30" CornerRadius="8" FontSize="12.5" VerticalAlignment="Center" DisplayMemberPath="DisplayName" SelectionChanged="OnAudioTrackChanged" />
-                <TextBlock x:Uid="SubtitlesLabel" Grid.Column="3" Text="Subtitles" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
-                <ComboBox x:Name="SubtitleTrackCombo" Grid.Column="4" MinHeight="30" CornerRadius="8" FontSize="12.5" VerticalAlignment="Center" DisplayMemberPath="DisplayName" />
-                <Grid Grid.Column="5" ColumnSpacing="10" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="ResolutionText" FontSize="11.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="DecoderText" Grid.Column="1" FontSize="11.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" LineHeight="14" />
-                    <TextBlock x:Name="AudioCodecText" Grid.Column="2" FontSize="11.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="InferencePerfText" Grid.Column="3" FontSize="11.5" FontFamily="Consolas" Foreground="{ThemeResource BrandSecondaryBrush}" VerticalAlignment="Center" Visibility="Collapsed" ToolTipService.ToolTip="Smoothed ASR real-time factor (RTF), ASR latency and translation throughput" />
+                <Grid Grid.Column="1" ColumnSpacing="6" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="148" /></Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="AudioLabel" Text="Audio" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="AudioTrackCombo" Grid.Column="1" MinHeight="28" CornerRadius="8" FontSize="12" VerticalAlignment="Center" DisplayMemberPath="DisplayName" SelectionChanged="OnAudioTrackChanged" />
                 </Grid>
+                <Grid Grid.Column="2" ColumnSpacing="6" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="158" /></Grid.ColumnDefinitions>
+                    <TextBlock x:Uid="SubtitlesLabel" Text="Subtitles" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SubtitleTrackCombo" Grid.Column="1" MinHeight="28" CornerRadius="8" FontSize="12" VerticalAlignment="Center" DisplayMemberPath="DisplayName" />
+                </Grid>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock x:Name="ResolutionText" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="DecoderText" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, ElementName=DecoderText}" />
+                    <TextBlock x:Name="AudioCodecText" FontSize="11" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, ElementName=AudioCodecText}" />
+                    <TextBlock x:Name="InferencePerfText" FontSize="11" FontFamily="Consolas" Foreground="{ThemeResource BrandSecondaryBrush}" VerticalAlignment="Center" Visibility="Collapsed" ToolTipService.ToolTip="Smoothed ASR real-time factor (RTF), ASR latency and translation throughput" />
+                </StackPanel>
             </Grid>
         </Border>
         <primitives:Thumb x:Name="BottomPanelSplitter" Grid.Row="4" Style="{StaticResource HorizontalPanelSplitterStyle}" DragDelta="OnBottomPanelSplitterDragDelta" />
@@ -482,19 +503,19 @@
                 Background="{ThemeResource BottomPanelSurfaceBrush}"
                 BorderBrush="{ThemeResource RightPanelBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="14">
+                CornerRadius="16">
             <Grid>
                 <Canvas x:Name="TimelineCanvas" Background="{ThemeResource TimelineCanvasBrush}" SizeChanged="OnVisualizationSizeChanged" PointerPressed="OnTimelinePointerPressed" PointerMoved="OnTimelinePointerMoved" PointerReleased="OnTimelinePointerReleased" PointerCanceled="OnTimelinePointerReleased" PointerWheelChanged="OnTimelinePointerWheelChanged" />
             </Grid>
         </Border>
 
-        <!-- Floating transport bar. -->
+        <!-- Floating transport bar: full-width seek row above a clean control row. -->
         <Border Grid.Row="6" Margin="12,4,12,10" Padding="0"
                 Background="{ThemeResource PlaybackBarBrush}"
                 BorderBrush="{ThemeResource PlaybackBarBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="14">
-            <Grid x:Name="PlaybackControls" Padding="8,4" ColumnSpacing="4">
+                CornerRadius="18">
+            <Grid x:Name="PlaybackControls">
                 <Grid.Resources>
                     <ResourceDictionary>
                         <ResourceDictionary.ThemeDictionaries>
@@ -513,41 +534,69 @@
                         </ResourceDictionary.ThemeDictionaries>
                     </ResourceDictionary>
                 </Grid.Resources>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="108" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="86" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <Button x:Name="BeginningButton" Grid.Column="0" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnGoToBeginningClick" ToolTipService.ToolTip="Go to beginning (Home / Backspace / Ctrl+Shift+N)"><Image x:Name="BeginningIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/beginning.svg" /></Image.Source></Image></Button>
-                <Button x:Name="PreviousButton" Grid.Column="1" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnPreviousMediaClick" ToolTipService.ToolTip="Previous media (Ctrl+B)"><Image x:Name="PreviousIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/previous.svg" /></Image.Source></Image></Button>
-                <Button x:Name="SeekBackButton" Grid.Column="2" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSeekBackClick" ToolTipService.ToolTip="Seek backward"><Image x:Name="SeekBackIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/seek-back.svg" /></Image.Source></Image></Button>
-                <Button x:Name="PlayPauseButton" Grid.Column="3" Style="{StaticResource PrimaryPlaybackButtonStyle}" Click="OnPlayPauseClick" ToolTipService.ToolTip="Play / Pause (Space)"><Image x:Name="PlayPauseIcon" Width="20" Height="20"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/play.svg" /></Image.Source></Image></Button>
-                <Button x:Name="StopButton" Grid.Column="4" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="Stop"><Image x:Name="StopIcon" Width="17" Height="17"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/stop.svg" /></Image.Source></Image></Button>
-                <Button x:Name="SeekForwardButton" Grid.Column="5" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSeekForwardClick" ToolTipService.ToolTip="Seek forward"><Image x:Name="SeekForwardIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/seek-forward.svg" /></Image.Source></Image></Button>
-                <Button x:Name="NextButton" Grid.Column="6" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnNextMediaClick" ToolTipService.ToolTip="Next media (Ctrl+F)"><Image x:Name="NextIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/next.svg" /></Image.Source></Image></Button>
-                <Button x:Uid="ScreenshotButton" x:Name="ScreenshotButton" Grid.Column="7" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSaveScreenshotClick" ToolTipService.ToolTip="Save current frame"><FontIcon x:Name="ScreenshotButtonIcon" Glyph="&#xE722;" FontSize="18" /></Button>
-                <Grid Grid.Column="8" Margin="6,0">
-                    <Slider x:Name="PositionSlider" VerticalAlignment="Center" Minimum="0" Maximum="1" IsThumbToolTipEnabled="True" ValueChanged="OnPositionSliderChanged" PointerPressed="OnPositionSliderPointerPressed" PointerReleased="OnPositionSliderPointerReleased" PointerCanceled="OnPositionSliderPointerReleased" />
-                    <Canvas x:Name="AbMarkerCanvas" Margin="8,0" IsHitTestVisible="False">
-                        <Grid x:Name="AbStartMarker" Width="14" Height="30" Visibility="Collapsed">
-                            <Rectangle Width="2" Height="20" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#FF16A34A" />
-                            <Border Width="14" Height="14" VerticalAlignment="Top" Background="#FF16A34A" CornerRadius="7">
-                                <TextBlock Text="A" Foreground="White" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
-                        <Grid x:Name="AbEndMarker" Width="14" Height="30" Visibility="Collapsed">
-                            <Rectangle Width="2" Height="20" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#FFDC2626" />
-                            <Border Width="14" Height="14" VerticalAlignment="Top" Background="#FFDC2626" CornerRadius="7">
-                                <TextBlock Text="B" Foreground="White" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Grid>
-                    </Canvas>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="16,10,16,2" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" VerticalAlignment="Center">
+                        <Slider x:Name="PositionSlider" VerticalAlignment="Center" Minimum="0" Maximum="1" IsThumbToolTipEnabled="True" ValueChanged="OnPositionSliderChanged" PointerPressed="OnPositionSliderPointerPressed" PointerReleased="OnPositionSliderPointerReleased" PointerCanceled="OnPositionSliderPointerReleased" />
+                        <Canvas x:Name="AbMarkerCanvas" Margin="8,0" IsHitTestVisible="False">
+                            <Grid x:Name="AbStartMarker" Width="14" Height="30" Visibility="Collapsed">
+                                <Rectangle Width="2" Height="20" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#FF16A34A" />
+                                <Border Width="14" Height="14" VerticalAlignment="Top" Background="#FF16A34A" CornerRadius="7">
+                                    <TextBlock Text="A" Foreground="White" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                            <Grid x:Name="AbEndMarker" Width="14" Height="30" Visibility="Collapsed">
+                                <Rectangle Width="2" Height="20" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#FFDC2626" />
+                                <Border Width="14" Height="14" VerticalAlignment="Top" Background="#FFDC2626" CornerRadius="7">
+                                    <TextBlock Text="B" Foreground="White" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Canvas>
+                    </Grid>
+                    <TextBlock x:Name="PositionText" Grid.Column="1" Text="00:00:00 / 00:00:00" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
                 </Grid>
-                <TextBlock x:Name="PositionText" Grid.Column="9" Text="00:00:00 / 00:00:00" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12" Margin="0,0,4,0" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
-                <Slider x:Name="VolumeSlider" Grid.Column="10" VerticalAlignment="Center" Minimum="0" Maximum="130" SmallChange="5" Value="100" ValueChanged="OnVolumeChanged" />
-                <Button x:Name="MuteButton" Grid.Column="11" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnMuteClick"><Image x:Name="MuteIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/volume.svg" /></Image.Source></Image></Button>
-                <TextBlock x:Uid="SpeedLabel" Grid.Column="12" Text="Speed" VerticalAlignment="Center" FontSize="11.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" Margin="2,0,0,0" /><ComboBox x:Name="RateCombo" Grid.Column="13" VerticalAlignment="Center" SelectionChanged="OnRateChanged" />
-                <Button x:Name="RepeatButton" Grid.Column="14" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnRepeatClick" ToolTipService.ToolTip="Repeat off"><Image x:Name="RepeatIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/repeat.svg" /></Image.Source></Image></Button>
-                <ToggleButton x:Name="FullscreenButton" Grid.Column="15" Style="{StaticResource PlaybackControlToggleButtonStyle}" Click="OnFullscreenClick" ToolTipService.ToolTip="Fullscreen (Enter / F / F11)">
-                    <FontIcon x:Name="FullscreenButtonIcon" Glyph="&#xE740;" FontSize="18" />
-                </ToggleButton>
-                <Button x:Name="CloseButton" Grid.Column="16" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnExitClick" ToolTipService.ToolTip="Close (Ctrl+W)"><FontIcon x:Name="CloseButtonIcon" Glyph="&#xE8BB;" FontSize="18" /></Button>
+                <Grid Grid.Row="1" Margin="10,0,10,6" ColumnSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="102" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="BeginningButton" Grid.Column="0" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnGoToBeginningClick" ToolTipService.ToolTip="Go to beginning (Home / Backspace / Ctrl+Shift+N)"><Image x:Name="BeginningIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/beginning.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="PreviousButton" Grid.Column="1" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnPreviousMediaClick" ToolTipService.ToolTip="Previous media (Ctrl+B)"><Image x:Name="PreviousIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/previous.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="SeekBackButton" Grid.Column="2" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSeekBackClick" ToolTipService.ToolTip="Seek backward"><Image x:Name="SeekBackIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/seek-back.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="PlayPauseButton" Grid.Column="3" Style="{StaticResource PrimaryPlaybackButtonStyle}" Click="OnPlayPauseClick" ToolTipService.ToolTip="Play / Pause (Space)"><Image x:Name="PlayPauseIcon" Width="20" Height="20"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/play.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="StopButton" Grid.Column="4" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnStopClick" ToolTipService.ToolTip="Stop"><Image x:Name="StopIcon" Width="17" Height="17"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/stop.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="SeekForwardButton" Grid.Column="5" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSeekForwardClick" ToolTipService.ToolTip="Seek forward"><Image x:Name="SeekForwardIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/seek-forward.svg" /></Image.Source></Image></Button>
+                    <Button x:Name="NextButton" Grid.Column="6" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnNextMediaClick" ToolTipService.ToolTip="Next media (Ctrl+F)"><Image x:Name="NextIcon" Width="18" Height="18"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/next.svg" /></Image.Source></Image></Button>
+                    <Button x:Uid="ScreenshotButton" x:Name="ScreenshotButton" Grid.Column="7" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSaveScreenshotClick" ToolTipService.ToolTip="Save current frame"><FontIcon x:Name="ScreenshotButtonIcon" Glyph="&#xE722;" FontSize="18" /></Button>
+                    <StackPanel Grid.Column="9" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
+                        <Button x:Name="MuteButton" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnMuteClick"><Image x:Name="MuteIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/volume.svg" /></Image.Source></Image></Button>
+                    </StackPanel>
+                    <Slider x:Name="VolumeSlider" Grid.Column="10" VerticalAlignment="Center" Minimum="0" Maximum="130" SmallChange="5" Value="100" ValueChanged="OnVolumeChanged" />
+                    <ComboBox x:Name="RateCombo" Grid.Column="12" VerticalAlignment="Center" MinHeight="30" FontSize="12" CornerRadius="8" SelectionChanged="OnRateChanged" />
+                    <Button x:Name="RepeatButton" Grid.Column="13" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnRepeatClick" ToolTipService.ToolTip="Repeat off"><Image x:Name="RepeatIcon" Width="19" Height="19"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/repeat.svg" /></Image.Source></Image></Button>
+                    <ToggleButton x:Name="FullscreenButton" Grid.Column="14" Style="{StaticResource PlaybackControlToggleButtonStyle}" Click="OnFullscreenClick" ToolTipService.ToolTip="Fullscreen (Enter / F / F11)">
+                        <FontIcon x:Name="FullscreenButtonIcon" Glyph="&#xE740;" FontSize="18" />
+                    </ToggleButton>
+                    <Button x:Name="CloseButton" Grid.Column="15" Visibility="Collapsed" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnExitClick" ToolTipService.ToolTip="Close (Ctrl+W)"><FontIcon x:Name="CloseButtonIcon" Glyph="&#xE8BB;" FontSize="18" /></Button>
+                </Grid>
             </Grid>
         </Border>
     </Grid>

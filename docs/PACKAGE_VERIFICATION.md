@@ -132,3 +132,12 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 程序包（lite）：`dist/AIplayer-2.2.2-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.2.2-portable-win-x64-lite.zip`（135.2 MB，141,773,432 字节），SHA-256 为 a6394e3778f1db5b70cb5083525b42ae2e66507a901f1f194d2bab269c86d033，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
 - `package-portable.ps1` 新增 `-NoRestore` 开关，可在无网络/离线环境跳过 NuGet restore 直接发布。
 - 离线资源包 v1.0.0 未变更，与 2.2.2 程序包直接配套使用。
+
+## 10. 2.3.0 播放体验重做与字幕续跑修复（2026-12-17）
+
+- 背景：修复转写中拖动进度条/跳转后不再生成字幕（布尔完成标记掩盖未覆盖区间），改用 `SubtitleCoverageMap` 微秒区间跟踪；seek 后 350 ms 防抖续跑、首句准备延迟 600 ms；`recent.json` / `favorites.json` 改为程序目录优先，避免写入 AppData 被拒；重做播放界面与双层控制栏。
+- 版本：Package.appxmanifest 为 2.3.0.0；发布包 `AIplayer.exe` FileVersion 2.3.0.0；`dotnet build -c Release -warnaserror` 0 警告 0 错误；单元测试 364/364 通过（新增 `SubtitleCoverageTests` 6 个用例与历史记录回退用例）。
+- 程序包（lite）：`dist/AIplayer-2.3.0-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.3.0-portable-win-x64-lite.zip`（141,818,256 字节），SHA-256 为 432f05023fdce568fe2bc96f2f3fac1fe336d97c06d36604e60f2517f4589e08，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过；`screenshot.png` 已更新为新版界面。
+- 实机验证：Debug 指定 asr-worker 测试 55 s 中文 WAV，自动字幕开启，转写中跳到 41 s 再跳回 13 s，日志依次出现 `AI_SEEK_RESTART`、`AI_PIPELINE_START`、`ASR_GENERATION_COVERAGE_ADDED`（41 s 覆盖到 EOF 3 条、13 s 覆盖到 EOF 11 条）；Release 打包程序启动 6 秒无崩溃，`WINDOW_SIZE_APPLIED preferred=1280x820 scale=2 applied=2560x1640`，未创建 `%LOCALAPPDATA%\AIplayer`。
+- 已知限制：真实 WinUI Slider 鼠标拖动未由自动化截获（PowerShell 合成鼠标坐标受 DPI 影响），但 Slider 释放与时间线跳转共用 `SeekAndRestartAi` / `ScheduleRestartAfterSeek` 路径，时间线跳转已实机验证。
+- 离线资源包 v1.0.0 未变更，与 2.3.0 程序包直接配套使用。

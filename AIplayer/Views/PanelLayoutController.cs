@@ -22,8 +22,8 @@ internal sealed class PanelLayoutController
     public bool IsRightVisible { get; set; } = true;
     public bool IsBottomVisible { get; set; } = true;
     public bool IsStatusVisible { get; set; } = true;
-    public double RightWidth { get; private set; } = 360;
-    public double BottomHeight { get; private set; } = 160;
+    public double RightWidth { get; private set; } = 350;
+    public double BottomHeight { get; private set; } = 140;
 
     public void Load(WindowLayoutSettings layout)
     {
@@ -38,8 +38,8 @@ internal sealed class PanelLayoutController
     public void Apply(bool persist)
     {
         _view.VideoSurface.Margin = IsRightVisible
-            ? new Thickness(8, 4, 2, 4)
-            : new Thickness(8, 4, 8, 4);
+            ? new Thickness(12, 4, 3, 4)
+            : new Thickness(12, 4, 12, 4);
         _view.RightPanel.Visibility = IsRightVisible ? Visibility.Visible : Visibility.Collapsed;
         _view.RightPanelSplitter.Visibility = IsRightVisible ? Visibility.Visible : Visibility.Collapsed;
         _view.RightPanelSplitterColumn.Width = IsRightVisible ? new GridLength(6) : new GridLength(0);

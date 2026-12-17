@@ -10,8 +10,8 @@ public sealed record FavoriteItem(MediaSourceKind SourceType, string DisplayName
 public sealed class MediaHistoryService
 {
     private const int MaximumRecentItems = 20;
-    private readonly string _recentPath;
-    private readonly string _favoritesPath;
+    private readonly string[] _recentPaths;
+    private readonly string[] _favoritePaths;
     private readonly SemaphoreSlim _recentLock = new(1, 1);
     private readonly SemaphoreSlim _favoritesLock = new(1, 1);
     private readonly Lazy<Task> _recentLoadTask;
@@ -23,19 +23,29 @@ public sealed class MediaHistoryService
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     public MediaHistoryService(string recentPath, string favoritesPath)
+        : this([recentPath], [favoritesPath]) { }
+
+    internal MediaHistoryService(IReadOnlyList<string> recentPaths, IReadOnlyList<string> favoritePaths)
     {
-        _recentPath = Path.GetFullPath(recentPath);
-        _favoritesPath = Path.GetFullPath(favoritesPath);
+        if (recentPaths.Count == 0 || favoritePaths.Count == 0)
+            throw new ArgumentException("At least one history path is required.");
+        _recentPaths = recentPaths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        _favoritePaths = favoritePaths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         _recentLoadTask = new Lazy<Task>(LoadRecentCoreAsync, LazyThreadSafetyMode.ExecutionAndPublication);
         _favoritesLoadTask = new Lazy<Task>(LoadFavoritesCoreAsync, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
+    /// <summary>
+    /// Portable builds keep recent/favorite history beside the executable so opening media
+    /// never touches protected AppData folders; read-only installs fall back to LocalAppData.
+    /// </summary>
     public static MediaHistoryService CreateDefault()
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer");
+        var portable = AppContext.BaseDirectory;
+        var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer");
         return new MediaHistoryService(
-            Path.Combine(folder, "recent.json"),
-            Path.Combine(folder, "favorites.json"));
+            [Path.Combine(portable, "recent.json"), Path.Combine(local, "recent.json")],
+            [Path.Combine(portable, "favorites.json"), Path.Combine(local, "favorites.json")]);
     }
 
     public List<RecentMediaItem> Recent { get; private set; } = [];
@@ -104,7 +114,7 @@ public sealed class MediaHistoryService
             var versionToSave = Volatile.Read(ref _recentChangeVersion);
             if (versionToSave == Volatile.Read(ref _recentSavedVersion)) return;
             var snapshot = new RecentHistoryData(Recent.ToList());
-            await WriteAsync(_recentPath, snapshot, cancellationToken).ConfigureAwait(false);
+            await WriteAsync(_recentPaths, snapshot, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _recentSavedVersion, versionToSave);
         }
         finally { _recentLock.Release(); }
@@ -120,7 +130,7 @@ public sealed class MediaHistoryService
             var versionToSave = Volatile.Read(ref _favoritesChangeVersion);
             if (versionToSave == Volatile.Read(ref _favoritesSavedVersion)) return;
             var snapshot = new FavoritesData(Favorites.ToList());
-            await WriteAsync(_favoritesPath, snapshot, cancellationToken).ConfigureAwait(false);
+            await WriteAsync(_favoritePaths, snapshot, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _favoritesSavedVersion, versionToSave);
         }
         finally { _favoritesLock.Release(); }
@@ -131,9 +141,9 @@ public sealed class MediaHistoryService
         await _recentLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (File.Exists(_recentPath))
+            if (SelectLoadPath(_recentPaths) is { } recentPath)
             {
-                var data = await ReadAsync<RecentHistoryData>(_recentPath).ConfigureAwait(false);
+                var data = await ReadAsync<RecentHistoryData>(recentPath).ConfigureAwait(false);
                 Recent = (data?.Recent ?? []).Take(MaximumRecentItems).ToList();
             }
             Interlocked.Exchange(ref _recentChangeVersion, 0);
@@ -151,9 +161,9 @@ public sealed class MediaHistoryService
         await _favoritesLock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (File.Exists(_favoritesPath))
+            if (SelectLoadPath(_favoritePaths) is { } favoritePath)
             {
-                var data = await ReadAsync<FavoritesData>(_favoritesPath).ConfigureAwait(false);
+                var data = await ReadAsync<FavoritesData>(favoritePath).ConfigureAwait(false);
                 Favorites = PutFoldersFirst(data?.Favorites ?? []);
             }
             Interlocked.Exchange(ref _favoritesChangeVersion, 0);
@@ -172,16 +182,47 @@ public sealed class MediaHistoryService
         return await JsonSerializer.DeserializeAsync<T>(stream, JsonOptions).ConfigureAwait(false);
     }
 
-    private static async Task WriteAsync<T>(string path, T data, CancellationToken cancellationToken)
+    private static string? SelectLoadPath(IReadOnlyList<string> paths)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporaryPath = path + ".tmp";
-        await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
+        foreach (var path in paths)
         {
-            await JsonSerializer.SerializeAsync(stream, data, JsonOptions, cancellationToken).ConfigureAwait(false);
-            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            if (File.Exists(path)) return path;
         }
-        File.Move(temporaryPath, path, true);
+        return null;
+    }
+
+    private static async Task WriteAsync<T>(IReadOnlyList<string> paths, T data, CancellationToken cancellationToken)
+    {
+        Exception? lastError = null;
+        foreach (var path in paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directory = Path.GetDirectoryName(path)!;
+            string? temporaryPath = null;
+            try
+            {
+                Directory.CreateDirectory(directory);
+                temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+                await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
+                {
+                    await JsonSerializer.SerializeAsync(stream, data, JsonOptions, cancellationToken).ConfigureAwait(false);
+                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                }
+                File.Move(temporaryPath, path, true);
+                return;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+            {
+                lastError = exception;
+            }
+            finally
+            {
+                try { if (temporaryPath is not null && File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        throw lastError ?? new IOException("No writable history path was found.");
     }
 
     private static List<FavoriteItem> PutFoldersFirst(IEnumerable<FavoriteItem> favorites)

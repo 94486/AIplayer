@@ -434,6 +434,9 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     private void CompleteFirstUiFrame()
     {
         StartupProfiler.Mark("first-ui-frame");
+        // Re-apply the preferred DIP size once the window is really attached to its
+        // monitor; the constructor-time DPI query can still return 96 on first launch.
+        if (!_settings.Window.HasPlacement) _chrome.ResizeToAvailableWorkArea(1280, 820);
         RevealStartupWindow();
         _firstUiFrameReady.TrySetResult();
     }
