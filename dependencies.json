@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "description": "AIplayer 2.0.0 绿色包内第三方运行时与模型的唯一事实来源。scripts/verify-deps.ps1 按此校验；升级运行时或模型时同步更新 version / bytes / sha256。",
+  "components": {
+    "mpv": {
+      "version": "shinchiro libmpv dev build (2026-12)",
+      "source": "https://github.com/shinchiro/mpv-winbuild-cmake/releases",
+      "note": "libmpv dev 构建重命名为 mpv-2.dll 放入 Libs/；无固定下载直链，需手动下载或从绿色包复制。"
+    },
+    "crispasr": {
+      "version": "v0.8.29",
+      "source": "https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.29",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz",
+      "note": "Windows x86_64 CUDA 预编译包。"
+    },
+    "ffmpeg": {
+      "version": "9.0.1 essentials",
+      "source": "https://www.gyan.dev/ffmpeg/builds/",
+      "archiveUrl": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip",
+      "note": "Gyan essentials zip。"
+    },
+    "voxnexus": {
+      "version": "v0.1.3 (CPU build)",
+      "source": "https://github.com/VoxNexusAI/voxnexus-mt.cpp",
+      "note": "由源码 MSVC 构建的 Windows x64 CPU 版 CLI，无官方预编译包；从源码构建或从绿色包复制。"
+    },
+    "models": {
+      "version": "2.0.0",
+      "source": "Hugging Face (cstr / voxnexusai)",
+      "note": "四个 GGUF 模型的下载 URL 见 files[].downloadUrl。"
+    }
+  },
+  "files": [
+    {
+      "component": "mpv",
+      "path": "Libs/mpv-2.dll",
+      "bytes": 123151872,
+      "sha256": "514c4f764d24c5c9633b8a90300c29da00e14aa4ecf19cce54decb2c7ff5326e",
+      "runtimePath": "mpv-2.dll"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/crispasr.dll",
+      "bytes": 15328768,
+      "sha256": "a1200d86bc43ee2609c4d7f95438bf9978876f190cdced86c0102fcf1578aa89",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cublas64_12.dll",
+      "bytes": 113712640,
+      "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cublasLt64_12.dll",
+      "bytes": 692441600,
+      "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cudart64_12.dll",
+      "bytes": 573952,
+      "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-base.dll",
+      "bytes": 655872,
+      "sha256": "b70c0f9b6cbc469e1d26fef4ab7ed170d27b5841b5be66fb14fb8f1af0579e08"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-cpu.dll",
+      "bytes": 911360,
+      "sha256": "3fabc101924a90d9328c737e6ce23afe0fb5417a3ec9b977ee8f0906fbf8df0c"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-cuda.dll",
+      "bytes": 136841216,
+      "sha256": "125856301342667d159c987508242a3480c9a85a58da31bed0f00ba44feae467"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml.dll",
+      "bytes": 67072,
+      "sha256": "2e141c542bf2d977021feaf8702d74759cbbae7695281d801adf3ab9c244c08e"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/LICENSE",
+      "bytes": 1099,
+      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/THIRD_PARTY_NOTICES.txt",
+      "bytes": 31512,
+      "sha256": "cd1ca301f8cb3ad8010bb97b817b6e88ed1d0fc84986a8a1c9c97956d2be58e6"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/whisper.dll",
+      "bytes": 15328768,
+      "sha256": "a1200d86bc43ee2609c4d7f95438bf9978876f190cdced86c0102fcf1578aa89"
+    },
+    {
+      "component": "ffmpeg",
+      "path": "asr-worker/ffmpeg/ffmpeg.exe",
+      "bytes": 140080640,
+      "sha256": "64ab517f58615500ee0d07001cda531c7cbb71db4807da8734aaf8a252f1e09a",
+      "archiveUrl": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip"
+    },
+    {
+      "component": "ffmpeg",
+      "path": "asr-worker/ffmpeg/ffprobe.exe",
+      "bytes": 139928064,
+      "sha256": "902a4c1c53860026d763b4787ea7f8eea3b18d0d707df5c14943a1819613f6fa"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
+      "bytes": 417894912,
+      "sha256": "addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1",
+      "downloadUrl": "https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q4_k.gguf?download=true"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf",
+      "bytes": 1607208832,
+      "sha256": "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626",
+      "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf?download=true"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/qwen3-forced-aligner-0.6b-q8_0.gguf",
+      "bytes": 985594624,
+      "sha256": "539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636",
+      "downloadUrl": "https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF/resolve/main/qwen3-forced-aligner-0.6b-q8_0.gguf?download=true"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/VoxNexus-MT-0.6B-Q4_0.gguf",
+      "bytes": 362850848,
+      "sha256": "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97",
+      "downloadUrl": "https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF/resolve/main/VoxNexus-MT-0.6B-Q4_0.gguf?download=true"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/ggml-base.dll",
+      "bytes": 723968,
+      "sha256": "82c9f8057bb11479db09f5fb1620f5f657297ef7a5b2d79fac65197ff86295ad"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/ggml-cpu.dll",
+      "bytes": 1141760,
+      "sha256": "ca5f0bd1ef9bec22e2d8ff315d641c075d09dd52cfacc7c134f79d6b403565e8"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/ggml.dll",
+      "bytes": 62464,
+      "sha256": "02823c1ff23c4afaee1443384b5870181fbc2cac6d9ee6876d4acca8ef8058ec"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/LICENSE",
+      "bytes": 1128,
+      "sha256": "7f7f06495cdb85f6438d492e2798a7714b96ca5d8a2183c9133c3914071772d4"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/llama.dll",
+      "bytes": 3477504,
+      "sha256": "b877249de2638fd9d4c0e44e5bd05b53dc798106db93aa2b491ae4156094a3bd"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/voxnexus-mt-cli.exe",
+      "bytes": 50176,
+      "sha256": "9b2ead00a5f65a8d7fcc1068d3b8c555395d2a980f2ecfb100d37f9bec16c5af"
+    },
+    {
+      "component": "voxnexus",
+      "path": "asr-worker/voxnexus/voxnexus-mt.dll",
+      "bytes": 74752,
+      "sha256": "7e7a7265cc97c5076a1ea1e5fdfee5c15d11dd11648da63b5d298b4eaabfd121"
+    }
+  ]
+}

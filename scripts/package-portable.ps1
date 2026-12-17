@@ -6,16 +6,21 @@ Builds AIplayer and assembles a self-contained portable ("green") folder + zip.
 1. dotnet publish AIplayer for win-x64 (self-contained, ReadyToRun).
 2. Copies the runtime bundle (asr-worker/crispasr, ffmpeg, voxnexus, models)
    from -WorkerDirectory or an existing asr-worker folder beside the project.
-3. Copies docs, README, LICENSE, THIRD_PARTY_NOTICES.md, screenshot.png.
-4. Optionally compresses the folder into dist\AIplayer-<Version>-portable-win-x64.zip.
+3. Verifies every runtime/model file against dependencies.json (size + SHA-256).
+4. Copies docs, README, LICENSE, THIRD_PARTY_NOTICES.md, screenshot.png, dependencies.json.
+5. Optionally compresses the folder into dist\AIplayer-<Version>-portable-win-x64.zip
+   and writes a <zip>.sha256 checksum file next to it.
+
+The version comes from AIplayer\Package.appxmanifest (single source of truth);
+the optional -Version parameter is only accepted when it matches the manifest.
 
 .EXAMPLE
-pwsh scripts\package-portable.ps1 -WorkerDirectory D:\build\asr-worker -Version 2.0.0
+pwsh scripts\package-portable.ps1 -WorkerDirectory D:\build\asr-worker
 #>
 [CmdletBinding()]
 param(
     [string]$Configuration = "Release",
-    [string]$Version = "2.0.0",
+    [string]$Version,
     [string]$WorkerDirectory,
     [string]$OutputDirectory,
     [switch]$SkipPublish,
@@ -26,6 +31,16 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root "AIplayer\AIplayer.csproj"
 if (-not (Test-Path $project)) { throw "AIplayer.csproj not found under $root" }
+
+# Single source of truth for the version: Package.appxmanifest -> 2.0.0.0 becomes 2.0.0.
+[xml]$manifest = Get-Content (Join-Path $root "AIplayer\Package.appxmanifest") -Raw -Encoding UTF8
+$manifestVersion = [string]$manifest.Package.Identity.Version
+$manifestShort = ($manifestVersion -replace '(\.0)+$', '')
+if (-not $Version) { $Version = $manifestShort }
+elseif ($Version -ne $manifestShort) {
+    throw "Version '$Version' does not match Package.appxmanifest ($manifestVersion). Update the manifest instead of passing -Version."
+}
+
 if (-not $WorkerDirectory) {
     $candidate = Join-Path $root "asr-worker"
     if (Test-Path $candidate) { $WorkerDirectory = $candidate }
@@ -60,13 +75,17 @@ foreach ($dir in @("crispasr", "ffmpeg", "voxnexus", "models")) {
         Copy-Item -Path $src -Destination $workerDest -Recurse -Force
     }
 }
-foreach ($file in @("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "screenshot.png")) {
+foreach ($file in @("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "screenshot.png", "dependencies.json")) {
     $src = Join-Path $root $file
     if (Test-Path $src) { Copy-Item $src (Join-Path $OutputDirectory $file) -Force }
 }
 if (Test-Path (Join-Path $root "docs")) {
     Copy-Item (Join-Path $root "docs") (Join-Path $OutputDirectory "docs") -Recurse -Force
 }
+
+Write-Host "Verifying runtime/model hashes against dependencies.json..." -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $OutputDirectory
+if ($LASTEXITCODE -ne 0) { throw "Dependency verification failed for $OutputDirectory" }
 
 if (-not $SkipZip) {
     $dist = Join-Path $root "dist"
@@ -75,5 +94,8 @@ if (-not $SkipZip) {
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Write-Host "Compressing $zip..." -ForegroundColor Cyan
     Compress-Archive -Path (Join-Path $OutputDirectory "*") -DestinationPath $zip -CompressionLevel Optimal
+    $zipHash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$zipHash *$(Split-Path -Leaf $zip)" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+    Write-Host "SHA-256: $zipHash" -ForegroundColor Cyan
 }
 Write-Host "Portable package ready: $OutputDirectory" -ForegroundColor Green
