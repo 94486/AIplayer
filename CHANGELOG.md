@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.2.1] - 2026-12-17
+
+### 修复
+
+- **离线资源包导入误报失败**：资源包文件已经导入完成后，如果保存设置（写入 `%LOCALAPPDATA%\AIplayer\settings.json`）失败，不再把整个导入标记为「导入错误」，而是保留「离线资源包导入完成」状态并用警告 InfoBar 说明设置未能保存，本次会话仍可直接使用。
+- **导入错误提示与诊断**：`EXTRACT_FAILED` / `INSTALL_FAILED` 改为本地化中文提示（保留详细原因）；所有导入失败与设置保存异常写入 `AppLog`（`offline-pack` / `settings` 类别），便于日志排查。在线安装 ASR 运行时遇到设置保存失败时同样改为成功 + 警告提示。
+
 ## [2.2.0] - 2026-12-17
 
 ### 新增

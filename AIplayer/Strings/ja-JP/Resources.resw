@@ -302,4 +302,8 @@ SHA-256: {3}
   <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>有効な AIplayer オフラインリソースパックではありません：{0}</value></data>
   <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>オフラインリソースパックがこのアプリのバージョンと一致しないか、破損しています：{0}</value></data>
   <data name="OfflinePackErrorSpace" xml:space="preserve"><value>ディスクの空き容量が不足しています：{0}</value></data>
+  <data name="RuntimeReadySettingsWarningTitle" xml:space="preserve"><value>ランタイムの準備が完了しましたが、設定を保存できませんでした</value></data>
+  <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>ランタイムとモデルは {0} にインストールされましたが、設定の保存に失敗しました：{1}。このセッションではそのまま使用できます。再起動後にインストール先が元に戻る場合は、設定ページで再度適用してください。</value></data>
+  <data name="OfflinePackErrorExtract" xml:space="preserve"><value>オフラインリソースパックの展開または検証に失敗しました：{0}</value></data>
+  <data name="OfflinePackErrorInstall" xml:space="preserve"><value>ランタイムまたはモデルファイルを書き込めませんでした（実行中の音声認識・翻訳・診断タスクを終了してから再試行してください）：{0}</value></data>
 </root>

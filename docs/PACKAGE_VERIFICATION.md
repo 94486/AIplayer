@@ -117,3 +117,10 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 离线资源包：`dist/AIplayer-resource-pack-v1.0.0-win-x64.zip`（3,890.8 MB，4,079,760,208 字节），根目录 `pack.json` 列出 24 个 `asr-worker` 文件，解压后合计 4,634,983,531 字节；SHA-256 为 e2e78773c437046a3875a01c8391cd194a38d36533662668f9b64d9e82934e90，与 `.sha256` 一致。
 - 打包命令：`pwsh scripts\package-portable.ps1 -SkipWorker`；`pwsh scripts\package-resource-pack.ps1 -WorkerDirectory <2.1.0 包内 asr-worker> -PackVersion 1.0.0`。
 - 实包验证：使用打包后的 `AIplayer.Core` 运行 `OfflinePackService` 读取 `pack.json` 成功（kind=asr-worker、version=1.0.0、24 个文件）；首次 `ImportAsync` 向空目录安装 24 个文件、4,634,983,531 字节且逐文件通过 SHA-256 校验，临时目录已清理；二次导入 24 个文件全部跳过（8.8 秒）。导入流程的 GUI 按钮尚未实机点击验证。
+
+## 8. 2.2.1 修复版程序包（2026-12-17）
+
+- 背景：2.2.0 实机导入时资源包已成功写入，但导入成功后保存设置时创建 `%LOCALAPPDATA%\AIplayer` 被拒，被兜底异常处理误报为「离线资源包导入错误」。已把设置保存与导入流程分离：导入成功始终显示完成状态，保存失败改为警告 InfoBar，并写入 `AppLog`；同时补齐 `EXTRACT_FAILED` / `INSTALL_FAILED` 的中文错误提示与日志。
+- 版本：Package.appxmanifest 为 2.2.1.0；`dotnet build -c Debug -warnaserror` 0 警告 0 错误；单元测试 351/351 通过。
+- 程序包（lite）：`dist/AIplayer-2.2.1-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.2.1-portable-win-x64-lite.zip`（135.2 MB，141,766,447 字节），SHA-256 为 f1322c5315c6ae5cb1371c5ad1c094f460f5b73715c6fbb0cec2020f1c24ee91，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
+- 离线资源包 v1.0.0 未变更，与 2.2.1 程序包直接配套使用。

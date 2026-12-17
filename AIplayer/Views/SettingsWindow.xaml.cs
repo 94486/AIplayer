@@ -519,13 +519,22 @@ public sealed partial class SettingsWindow : Window
             _settings.Asr.CrispAsrRuntimeDirectory = AsrRuntimePaths.CrispAsrRuntimeDirectory;
             _settings.Asr.ModelPath = AsrModels.FileNameFor(_settings.Asr.Model);
             _settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
-            await _service.SaveAsync(_settings);
+            var saveError = await TrySaveSettingsAsync("ASR_INSTALL_SETTINGS_SAVE_FAILED");
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallProgressBar.Value = 100;
             AsrInstallStatusText.Text = L("AsrInstallCompleteMessage");
-            StatusBar.Title = L("AsrInstallCompleteTitle");
-            StatusBar.Message = F("AsrInstallCompleteDetail", AsrRuntimePaths.WorkerDirectory);
-            StatusBar.Severity = InfoBarSeverity.Success;
+            if (saveError is null)
+            {
+                StatusBar.Title = L("AsrInstallCompleteTitle");
+                StatusBar.Message = F("AsrInstallCompleteDetail", AsrRuntimePaths.WorkerDirectory);
+                StatusBar.Severity = InfoBarSeverity.Success;
+            }
+            else
+            {
+                StatusBar.Title = L("RuntimeReadySettingsWarningTitle");
+                StatusBar.Message = F("RuntimeReadySettingsWarningDetail", AsrRuntimePaths.WorkerDirectory, saveError);
+                StatusBar.Severity = InfoBarSeverity.Warning;
+            }
             StatusBar.IsOpen = true;
         }
         catch (OperationCanceledException)
@@ -534,6 +543,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "asr-install", "INSTALL_FAILED", exception.Message, exception);
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallStatusText.Text = L("AsrInstallFailedMessage");
             StatusBar.Title = L("AsrInstallFailedTitle");
@@ -573,6 +583,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "offline-pack", "READ_INFO_FAILED", exception.Message, exception);
             StatusBar.Title = L("OfflinePackFailedTitle");
             StatusBar.Message = exception.Message;
             StatusBar.Severity = InfoBarSeverity.Error;
@@ -609,13 +620,22 @@ public sealed partial class SettingsWindow : Window
             _settings.Asr.CrispAsrRuntimeDirectory = AsrRuntimePaths.CrispAsrRuntimeDirectory;
             _settings.Asr.ModelPath = AsrModels.FileNameFor(_settings.Asr.Model);
             _settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
-            await _service.SaveAsync(_settings);
+            var saveError = await TrySaveSettingsAsync("OFFLINE_PACK_SETTINGS_SAVE_FAILED");
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallProgressBar.Value = 100;
             AsrInstallStatusText.Text = F("OfflinePackCompleteMessage", result.InstalledFiles, result.SkippedFiles);
-            StatusBar.Title = L("OfflinePackCompleteTitle");
-            StatusBar.Message = F("OfflinePackCompleteDetail", workerDirectory);
-            StatusBar.Severity = InfoBarSeverity.Success;
+            if (saveError is null)
+            {
+                StatusBar.Title = L("OfflinePackCompleteTitle");
+                StatusBar.Message = F("OfflinePackCompleteDetail", workerDirectory);
+                StatusBar.Severity = InfoBarSeverity.Success;
+            }
+            else
+            {
+                StatusBar.Title = L("RuntimeReadySettingsWarningTitle");
+                StatusBar.Message = F("RuntimeReadySettingsWarningDetail", workerDirectory, saveError);
+                StatusBar.Severity = InfoBarSeverity.Warning;
+            }
             StatusBar.IsOpen = true;
         }
         catch (OperationCanceledException)
@@ -630,6 +650,7 @@ public sealed partial class SettingsWindow : Window
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "offline-pack", "IMPORT_FAILED", exception.Message, exception);
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallStatusText.Text = L("OfflinePackFailedMessage");
             StatusBar.Title = L("OfflinePackFailedTitle");
@@ -666,8 +687,23 @@ public sealed partial class SettingsWindow : Window
         };
     }
 
+    private async Task<string?> TrySaveSettingsAsync(string logCode)
+    {
+        try
+        {
+            await _service.SaveAsync(_settings);
+            return null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+        {
+            _ = AppLog.WriteAsync("warn", "settings", logCode, exception.Message, exception);
+            return exception.Message;
+        }
+    }
+
     private void ShowOfflinePackError(OfflinePackException exception)
     {
+        _ = AppLog.WriteAsync("error", "offline-pack", exception.Code, exception.Message, exception);
         AsrInstallStatusText.Text = L("OfflinePackFailedMessage");
         StatusBar.Title = L("OfflinePackFailedTitle");
         StatusBar.Message = exception.Code switch
@@ -675,6 +711,8 @@ public sealed partial class SettingsWindow : Window
             "INSUFFICIENT_SPACE" => F("OfflinePackErrorSpace", exception.Message),
             "MANIFEST_MISMATCH" => F("OfflinePackErrorMismatch", exception.Message),
             "UNSUPPORTED_PACK" or "INVALID_PACK" => F("OfflinePackErrorInvalid", exception.Message),
+            "EXTRACT_FAILED" => F("OfflinePackErrorExtract", exception.Message),
+            "INSTALL_FAILED" => F("OfflinePackErrorInstall", exception.Message),
             _ => exception.Message
         };
         StatusBar.Severity = InfoBarSeverity.Error;

@@ -302,4 +302,8 @@ Trust this certificate and connect?</value></data>
   <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>The file is not a valid AIplayer offline resource pack: {0}</value></data>
   <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>The offline resource pack does not match this app version or is corrupted: {0}</value></data>
   <data name="OfflinePackErrorSpace" xml:space="preserve"><value>Not enough disk space: {0}</value></data>
+  <data name="RuntimeReadySettingsWarningTitle" xml:space="preserve"><value>Runtime ready, but settings could not be saved</value></data>
+  <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>The runtime and models are installed in {0}, but saving settings failed: {1}. They can be used in this session; if the install folder reverts after restarting, apply it again in Settings.</value></data>
+  <data name="OfflinePackErrorExtract" xml:space="preserve"><value>Could not extract or verify the offline resource pack: {0}</value></data>
+  <data name="OfflinePackErrorInstall" xml:space="preserve"><value>Could not write runtime or model files (close any running speech recognition, translation, or diagnostics task and retry): {0}</value></data>
 </root>

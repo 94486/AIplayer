@@ -618,4 +618,8 @@ SHA-256：{3}
   <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>文件不是有效的 AIplayer 离线资源包：{0}</value></data>
   <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>离线资源包与当前程序版本不匹配或已损坏：{0}</value></data>
   <data name="OfflinePackErrorSpace" xml:space="preserve"><value>目标磁盘空间不足：{0}</value></data>
+  <data name="RuntimeReadySettingsWarningTitle" xml:space="preserve"><value>运行时已就绪，但设置保存失败</value></data>
+  <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>运行时和模型已安装到 {0}，但设置保存失败：{1}。当前会话可直接使用；重启后如果安装目录恢复为旧值，请重新在设置页选择或应用该目录。</value></data>
+  <data name="OfflinePackErrorExtract" xml:space="preserve"><value>解压或校验离线资源包失败：{0}</value></data>
+  <data name="OfflinePackErrorInstall" xml:space="preserve"><value>写入运行时或模型文件失败（请关闭正在运行的语音识别、翻译或诊断任务后重试）：{0}</value></data>
 </root>
