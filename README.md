@@ -81,18 +81,30 @@ AIplayer/
 
 ## 从源码构建
 
-要求：Windows 10 1809+ / Windows 11 x64、.NET 11 SDK（11.0.100+）、Windows App SDK 2.6.5（NuGet 还原）、`Libs\mpv-2.dll`（来自 [shinchiro 的 libmpv dev 构建](https://github.com/shinchiro/mpv-winbuild-cmake/releases)，重命名为 `mpv-2.dll`）。
+要求：Windows 10 1809+ / Windows 11 x64、.NET 11 SDK（由仓库根 `global.json` 锁定为 11.0.100，`rollForward: latestFeature`）、Windows App SDK 2.6.5（NuGet 还原）、`Libs\mpv-2.dll`（来自 [shinchiro 的 libmpv dev 构建](https://github.com/shinchiro/mpv-winbuild-cmake/releases)，重命名为 `mpv-2.dll`，大小与 SHA-256 见 `dependencies.json`）。
 
-```text
+```powershell
+# 1. 还原与构建（Directory.Build.props + .editorconfig 统一分析器与代码风格）
 dotnet restore AIplayer.slnx
-dotnet build AIplayer.slnx -c Debug
+dotnet build AIplayer.slnx -c Debug -warnaserror
+
+# 2. 运行单元测试
 dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
-dotnet publish AIplayer/AIplayer.csproj -c Release -r win-x64 --self-contained true -o publish\win-x64
+
+# 3. 准备运行时与模型（二选一：从已有目录拷贝，或按 dependencies.json 下载）
+.\scripts\fetch-deps.ps1 -FromDirectory D:\path\to\asr-worker-parent
+# .\scripts\fetch-deps.ps1 -Download
+
+# 4. 校验依赖完整性（字节数 + SHA-256）
+.\scripts\verify-deps.ps1 -RootDirectory <包含 asr-worker 与 mpv-2.dll 的目录>
+
+# 5. 发布并打包绿色版（版本号从 Package.appxmanifest 读取，zip 旁生成 .sha256）
+.\scripts\package-portable.ps1 -WorkerDirectory <asr-worker 目录> -MpvDirectory <mpv-2.dll 所在目录>
 ```
 
-构建产物中 `asr-worker` 默认位于 exe 旁；制作完整绿色包时把 `asr-worker/`（运行时 + 模型）复制到发布目录，并把 `docs/`、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`README.md` 一并复制。仓库内 `scripts/package-portable.ps1` 可自动化这一过程（需准备本机 `asr-worker` 素材或在脚本参数中指定路径）。
+解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。详细分层、partial 拆分约定、设置迁移、依赖校验、日志与异常策略见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)。CI 配置位于 `.github/workflows/ci.yml`（Windows runner 上 `restore → build -warnaserror → test`）。
 
-测试覆盖：设置迁移与并发保存、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
+测试覆盖：设置迁移与并发保存、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
 
 ## 字体与界面
 - 默认界面字体 `Noto Sans CJK JP`（可在设置页更换）；默认字幕字体同为 `Noto Sans CJK JP`。
@@ -109,3 +121,14 @@ dotnet publish AIplayer/AIplayer.csproj -c Release -r win-x64 --self-contained t
 - 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0。
 - 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，遵循 GNU GPL v2.0 或更高版本发布。完整许可文本见 [`LICENSE`](LICENSE)。
 - 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms）、libmpv / mpv（GPLv2+）、FFmpeg（LGPL/GPL）、Silero VAD（MIT）、NAudio（MIT）、TagLibSharp、Microsoft Windows App SDK / WinUI 3。详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于 → 第三方许可」。
+
+## 源码获取（GPL-2.0 二进制分发说明）
+
+AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.0.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+
+- `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
+- `scripts/` 构建、依赖获取/校验与绿色包打包脚本；
+- `global.json`、`dependencies.json`、`Directory.Build.props`、`.editorconfig`、`.github/workflows/ci.yml` 等构建配置；
+- 生成安装包/绿色包所需的说明（见上文「从源码构建」与 `docs/ARCHITECTURE.md`）。
+
+再分发本软件二进制时，请随附本说明或提供至少三年有效的书面承诺，向任何第三方按不超过实际分发成本的价格提供对应源码。随包分发的第三方 GPL/LGPL 组件（libmpv/mpv、FFmpeg 等）的源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。

@@ -1,0 +1,271 @@
+using AIplayer.Diagnostics;
+using AIplayer.Llm;
+using AIplayer.Llm.Providers;
+using AIplayer.Media;
+using AIplayer.Network;
+using AIplayer.Playback;
+using AIplayer.Settings;
+using AIplayer.Subtitle;
+using AIplayer.Subtitle.Editing;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
+using System.Threading.Channels;
+
+namespace AIplayer.Asr;
+
+internal sealed partial class AiWorkflowController
+{
+    private async Task<int> TranslateGeneratedCuesRealtimeAsync(
+        ChannelReader<SubtitleCue> reader, SubtitleDocument targetDocument, SubtitleTrack track,
+        CancellationToken cancellationToken)
+    {
+        const int batchSize = 10;
+        var pending = new List<SubtitleCue>(batchSize);
+        DateTimeOffset? firstPendingAt = null;
+        ILlmProvider? provider = null;
+        IDisposable? disposable = null;
+        LlmService? service = null;
+        var translatedCount = 0;
+        try
+        {
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                while (reader.TryRead(out var cue))
+                {
+                    pending.Add(cue);
+                    firstPendingAt ??= DateTimeOffset.UtcNow;
+                }
+                if (pending.Count == 0)
+                {
+                    if (reader.Completion.IsCompleted) break;
+                    await Task.Delay(100, cancellationToken);
+                    continue;
+                }
+                if (!TranslateEnabled)
+                {
+                    if (reader.Completion.IsCompleted) break;
+                    await Task.Delay(100, cancellationToken);
+                    continue;
+                }
+                if (string.IsNullOrWhiteSpace(_host.Settings.Llm.Model))
+                    throw new InvalidOperationException(L("LlmModelMissingMessage"));
+
+                var waitRemaining = TimeSpan.FromMilliseconds(750) - (DateTimeOffset.UtcNow - firstPendingAt!.Value);
+                if (pending.Count < batchSize && !reader.Completion.IsCompleted && waitRemaining > TimeSpan.Zero)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(100, waitRemaining.TotalMilliseconds)), cancellationToken);
+                    continue;
+                }
+
+                provider ??= CreateLlmProvider();
+                disposable ??= provider as IDisposable;
+                service ??= new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine);
+                var batch = pending.Take(batchSize).ToArray();
+                pending.RemoveRange(0, batch.Length);
+                firstPendingAt = pending.Count > 0 ? DateTimeOffset.UtcNow : null;
+                var cuesById = batch.ToDictionary(cue => cue.Id);
+                var translatedBeforeBatch = translatedCount;
+                SetTranslationProgressStatus(translatedCount, Math.Max(translatedCount + batch.Length, track.Cues.Count));
+                var translated = await service.TranslateAsync(batch, _host.Settings.Llm.TranslationLanguage,
+                    batchCompleted: (result, token) => ApplyTranslationBatchAsync(targetDocument,
+                        new TranslationBatch(result.Items, translatedBeforeBatch + result.Completed,
+                            Math.Max(translatedBeforeBatch + result.Completed, track.Cues.Count)), cuesById, token),
+                    batchSize: batchSize, contextCues: track.Cues.ToArray(), cancellationToken: cancellationToken);
+                translatedCount += translated.Count;
+                await AppLog.WriteAsync("info", "translation", "TRANSLATION_BATCH_COMPLETED",
+                    $"Realtime translation completed {translatedCount} cues; {pending.Count} queued.");
+            }
+            return translatedCount;
+        }
+        finally { disposable?.Dispose(); }
+    }
+
+    private async Task<bool> TranslateSubtitlesAsync(long startMicroseconds, CancellationToken cancellationToken, bool includeAllMissing)
+    {
+        var targetDocument = _host.Document;
+        var track = targetDocument.ActiveTrack;
+        if (track is null || track.Cues.Count == 0)
+        {
+            _host.SetStatus(L("LoadSubtitlesFirst"));
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(_host.Settings.Llm.Model))
+        {
+            _host.SetStatus(L("LlmModelMissingMessage"));
+            return false;
+        }
+        var cues = track.Cues
+            .Where(cue => string.IsNullOrWhiteSpace(cue.TranslatedText) &&
+                          (includeAllMissing || cue.EndMicroseconds > startMicroseconds))
+            .OrderBy(cue => cue.StartMicroseconds)
+            .ToArray();
+        _host.SetSubtitleDisplayMode(SubtitleDisplayMode.Translation, refreshOverlay: false);
+        if (cues.Length == 0)
+        {
+            _host.ScheduleSubtitleOverlaySync(force: true);
+            var existingCount = track.Cues.Count(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+            if (track.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText)))
+                _combinedProgress.CompleteTranslation(existingCount, track.Cues.Count);
+            else if (!_combinedProgress.UpdateTranslation(existingCount, track.Cues.Count))
+                _host.SetStatus(F("StatusTranslated", 0));
+            return track.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        }
+
+        _host.EnableGeneratedSubtitleOverlay();
+        var translatedBefore = track.Cues.Count(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        SetTranslationProgressStatus(translatedBefore, track.Cues.Count);
+        var provider = CreateLlmProvider();
+        using var disposable = provider as IDisposable;
+        var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine);
+        var cuesById = cues.ToDictionary(cue => cue.Id);
+        var translated = await service.TranslateAsync(cues, _host.Settings.Llm.TranslationLanguage,
+            batchCompleted: (batch, token) => ApplyTranslationBatchAsync(targetDocument,
+                new TranslationBatch(batch.Items, translatedBefore + batch.Completed, track.Cues.Count), cuesById, token),
+            contextCues: track.Cues.ToArray(),
+            cancellationToken: cancellationToken);
+        if (!ReferenceEquals(_host.Document, targetDocument)) return false;
+        _host.ScheduleSubtitleOverlaySync(force: true);
+        var translatedCount = track.Cues.Count(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        var allCuesTranslated = cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        if (allCuesTranslated)
+            _combinedProgress.CompleteTranslation(translatedCount, track.Cues.Count);
+        else
+            _combinedProgress.UpdateTranslation(translatedCount, track.Cues.Count);
+        // A standalone Translate run has no combined-progress tracker, so its
+        // completion status must be written explicitly; previously the last
+        // "Translating 2/2" progress text stayed on screen after success.
+        if (!_combinedProgress.IsActive)
+            _host.SetStatus(WithInferenceSummary(F("StatusTranslated", translatedCount)));
+        var (asrMs, mtMs) = InferenceMetrics.Snapshot();
+        var backendLabel = provider is VoxNexusProvider voxProvider ? $"{provider.Id} ({voxProvider.AccelerationLabel})" : _host.Settings.Llm.Provider;
+        await AppLog.WriteAsync("info", "translation", "TRANSLATION_COMPLETED",
+            $"Translated {translated.Count} cues from {startMicroseconds} microseconds using {backendLabel}; ewma asr={asrMs}ms mt={mtMs}ms.");
+        return cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+    }
+
+    private Task ApplyTranslationBatchAsync(SubtitleDocument targetDocument, TranslationBatch batch,
+        IReadOnlyDictionary<Guid, SubtitleCue> cuesById, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(_host.Document, targetDocument)) return Task.CompletedTask;
+        if (_host.DispatcherQueue.HasThreadAccess)
+        {
+            Apply();
+            return Task.CompletedTask;
+        }
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            try { Apply(); completion.SetResult(); }
+            catch (Exception exception) { completion.SetException(exception); }
+        })) completion.SetException(new InvalidOperationException("The translation result could not be dispatched to the UI thread."));
+        return completion.Task;
+
+        void Apply()
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_host.Document, targetDocument)) return;
+            var commands = batch.Items.Where(item => cuesById.ContainsKey(item.Key))
+                .Select(item => (IUndoableSubtitleCommand)new SetSubtitleTranslationCommand(
+                    targetDocument, cuesById[item.Key], item.Value)).ToArray();
+            if (commands.Length > 0)
+                _host.ExecuteSubtitleCommand(new CompositeSubtitleCommand("Translate subtitle batch", commands));
+            _host.ScheduleSubtitleOverlaySync();
+            _host.ScheduleGeneratedSubtitleUiRefresh();
+            SetTranslationProgressStatus(batch.Completed, batch.Total);
+        }
+    }
+
+    private Task DispatchSubtitleUiAsync(Action action, SubtitleDocument targetDocument, CancellationToken cancellationToken,
+        DispatcherQueuePriority priority = DispatcherQueuePriority.Low)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_host.DispatcherQueue.TryEnqueue(priority, () =>
+        {
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (ReferenceEquals(_host.Document, targetDocument)) action();
+                completion.TrySetResult();
+            }
+            catch (OperationCanceledException) { completion.TrySetCanceled(cancellationToken); }
+            catch (Exception exception) { completion.TrySetException(exception); }
+        })) completion.TrySetException(new InvalidOperationException("The subtitle result could not be dispatched to the UI thread."));
+        return completion.Task;
+    }
+
+    private async Task RunSummaryWithTrackingAsync(SubtitleTrack track, SummaryKind summaryKind)
+    {
+        if (_operationCancellation is not null) return;
+        SetRetryableOperation(new AiRetryRequest(AiRetryOperationKind.Summary, summaryKind, _host.Document, _playback.CurrentSource));
+        _activeSummaryKind = summaryKind;
+        var operation = RunSummaryAsync(track, summaryKind);
+        _summaryTask = operation;
+        try { await operation; }
+        finally { if (ReferenceEquals(_summaryTask, operation)) _summaryTask = null; }
+    }
+
+    private async Task RunSummaryAsync(SubtitleTrack track, SummaryKind summaryKind)
+    {
+        using var cancellation = new CancellationTokenSource();
+        _operationCancellation = cancellation;
+        RefreshOperationMenus();
+        try
+        {
+            var provider = CreateLlmProvider();
+            using var disposable = provider as IDisposable;
+            var service = new LlmService(provider, _host.Settings.Llm.Model!, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine);
+            var progress = new Progress<double>(value => _host.SetStatus(F("StatusSummarizing", value)));
+            var summary = await service.SummarizeAsync(track.Cues, summaryKind,
+                _host.Settings.Llm.TranslationLanguage.Trim(), progress, cancellationToken: cancellation.Token);
+            var width = Math.Min(480, Math.Max(240, _host.ViewWidth - 96));
+            var height = Math.Clamp(_host.ViewHeight - 440, 140, 280);
+            var output = new TextBlock
+            {
+                Text = summary, TextWrapping = TextWrapping.Wrap, Width = Math.Max(200, width - 32)
+            };
+            var viewer = new ScrollViewer
+            {
+                Content = output, Width = width, MaxWidth = width, Height = height,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                HorizontalScrollMode = ScrollMode.Disabled, VerticalScrollMode = ScrollMode.Auto,
+                Padding = new Thickness(4, 0, 4, 0)
+            };
+            var copyButton = new Button
+            {
+                Content = new SymbolIcon(Symbol.Copy), Width = 40, Height = 40,
+                Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right
+            };
+            ToolTipService.SetToolTip(copyButton, L("Copy.Text"));
+            AutomationProperties.SetName(copyButton, L("Copy.Text"));
+            copyButton.Click += (_, _) =>
+            {
+                var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+                package.SetText(summary);
+                Clipboard.SetContent(package);
+            };
+            var content = new StackPanel { Width = width, Spacing = 8 };
+            content.Children.Add(viewer);
+            content.Children.Add(copyButton);
+            await _host.ShowDialogAsync(new ContentDialog
+            {
+                Title = L("TranscriptSummaryTitle"), Content = content, CloseButtonText = L("CloseButton")
+            });
+            _host.SetStatus(L("StatusSummaryComplete"));
+        }
+        catch (OperationCanceledException) { _host.SetStatus(L("StatusSummaryCancelled")); }
+        catch (Exception exception) { await _host.ShowMessageAsync("LLM_ERROR", exception.Message); }
+        finally
+        {
+            if (ReferenceEquals(_operationCancellation, cancellation)) _operationCancellation = null;
+            RefreshOperationMenus();
+        }
+    }
+}

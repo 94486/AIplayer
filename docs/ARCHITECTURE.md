@@ -1,0 +1,92 @@
+# AIplayer 架构说明
+
+本文档面向后续维护者，说明仓库分层、关键子系统与扩展点。
+
+## 解决方案结构
+
+```text
+AIplayer.slnx
+├─ AIplayer.Core        # net11.0 类库：无 WinUI 依赖的业务核心（可单元测试）
+├─ AIplayer             # WinUI 3 桌面应用（net11.0-windows10.0.26100.0）
+└─ tests/AIplayer.Tests # xUnit 测试（引用 AIplayer.Core）
+```
+
+- **AIplayer.Core** 通过 `InternalsVisibleTo` 向 `AIplayer` 与 `AIplayer.Tests` 暴露 internal 类型。
+- **AIplayer** 只负责窗口、XAML、平台互操作（Win32/WinRT/Windows App SDK）与进程生命周期；核心逻辑应放入 Core。
+- 依赖方向单向：`AIplayer → AIplayer.Core`，Core 不引用应用项目。
+
+### Core 目录
+
+| 目录 | 职责 |
+|---|---|
+| `Asr/` | ASR 模型定义与完整性校验（`ModelIntegrity`）、`AsrWorkerClient`、安装与下载（`AsrInstallationService`）、音频解码（`AsrAudioDecoder`）、分段/时间戳/实时字幕算法 |
+| `Llm/` | 本地翻译与 LLM Provider（VoxNexus、OpenAI 兼容、Google/Gemini）、翻译语言与队列 |
+| `Subtitle/` | 字幕文档模型、SRT/VTT/ASS 读写、编辑命令、文本流处理 |
+| `Timeline/`、`History/` | 时间轴布局与撤销/重做栈 |
+| `Media/`、`Network/` | 媒体元数据、远程媒体下载（`RemoteMediaDownloadService`）、共享 HTTP 客户端（`SharedHttpClient`）、WebDAV |
+| `Settings/` | `AppSettings` 模型、`SettingsService` 持久化、`SettingsMigrations` 版本迁移 |
+| `Capture/` | OCR 文本后处理/图像预处理/剪贴板格式化、滚动截图拼接算法（`ScrollingCaptureStitcher`） |
+| `Diagnostics/` | `AppLog` 结构化日志与空异常记录（`AppLog.Swallow`）、`ChildProcessJob` 子进程 Job Object 绑定、启动/推理指标 |
+
+### 应用目录（AIplayer）
+
+| 路径 | 职责 |
+|---|---|
+| `App.xaml.cs` | 应用入口、全局未处理异常策略（60 秒内最多恢复 3 次，超限转为致命） |
+| `MainWindow.xaml.cs` | 主窗口字段、构造与初始化、窗口生命周期（拆分自原 1200+ 行大类） |
+| `MainWindow.Interactions.cs` | 主窗口 XAML 事件处理器（播放/字幕编辑/面板/AI 操作/设置/字幕覆盖层与音频字幕刷新） |
+| `Asr/AiWorkflowController.cs` | AI 流水线编排与命令入口 |
+| `Asr/AiWorkflowController.Translation.cs` | 实时/批量翻译、字幕 UI 分发与摘要执行 |
+| `Asr/AiWorkflowController.Helpers.cs` | 进度/重试/模型进度/状态格式化与重试请求模型 |
+| `Playback/MpvPlaybackEngine*.cs` | libmpv 封装：主文件（初始化/属性/生命周期）、`Events`（事件循环与分发）、`Seeking`（Seek/音量）、`Subtitles`（字幕轨选择与外挂字幕）、`Filters`（RTX VSR 等滤镜） |
+| `Views/*.xaml.cs` | 独立窗口；较大的窗口按职责拆为 `*.Dictation.cs`、`*.Gemini.cs`、`*.Translation.cs`、`*.Actions.cs` 等 partial 文件 |
+| `Diagnostics/DiagnosticsService.cs` | 诊断（ffmpeg/ffprobe 等外部工具） |
+
+### 大类拆分约定
+
+拆分统一使用 `partial class` + `X.<职责>.cs` 文件命名，命名空间与 using 与主文件一致；同类型私有成员可跨 partial 文件访问。新增功能时优先放入对应职责文件，避免单个文件再次膨胀。
+
+## 设置与迁移
+
+- `AppSettings.SchemaVersion` 为当前 schema 版本。
+- `SettingsMigrations` 是按目标版本排序的幂等步骤数组；`SettingsService.Normalize` 先补全 null 子对象，再执行所有待应用步骤，最后做当前版本的默认值/夹取。
+- 新增 schema 版本：追加一个 `Step(目标版本, 迁移方法)` 并在 `SettingsMigrationsTests` 中补充对应测试。
+
+## 外部依赖与完整性
+
+- `global.json` 锁定 .NET SDK 11.0.100（`rollForward: latestFeature`，不允许预览版）。
+- `dependencies.json`（schemaVersion 1）是随包二进制与模型的单一清单：每个条目的相对路径、字节数、SHA-256，以及模型/压缩包的下载 URL。
+- `scripts/fetch-deps.ps1`：从本地目录拷贝或按清单下载并解压运行时/模型，最后调用 `verify-deps.ps1`。
+- `scripts/verify-deps.ps1`：按 `dependencies.json` 校验字节数与 SHA-256（`-AllowMissing` 用于仓库根目录检查，缺失只报告不失败）。
+- `scripts/package-portable.ps1`：版本号从 `AIplayer/Package.appxmanifest` 读取（`-Version` 不一致即失败），打包前校验输出目录、复制清单与文档，zip 后生成 `.sha256`。
+- 应用内模型下载（`AsrInstallationService.DownloadModelAsync`）使用 `ModelIntegrity` 的钉定大小与 SHA-256：支持 HTTP Range 断点续传（`.download` 临时文件），下载完成后先校验 SHA-256 再跑 GGUF 校验器，通过后才落盘；已存在但哈希不符的模型会被删除重下。
+
+## 进程与网络资源
+
+- `ChildProcessJob` 把 ffmpeg、VoxNexus CLI、诊断工具等子进程绑定到带 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` 的 Job Object；应用退出或崩溃时由系统终止全部子进程。
+- `SharedHttpClient` 提供进程级共享 `SocketsHttpHandler`（连接池、DNS 刷新、自动解压）；需要自定义代理或证书回调的客户端仍使用独立 handler。
+
+## 日志与异常策略
+
+- `AppLog` 写结构化日志到 `%LOCALAPPDATA%\AIplayer\Logs`；`AppLog.Swallow` 记录被吞掉的异常（debug 级，category `swallowed`），避免静默空 `catch`。
+- WinUI 未处理异常：60 秒窗口内前 3 次记录 `UNHANDLED_XAML_RECOVERED` 并继续运行，超过阈值写 `UNHANDLED_XAML_FATAL` 并交还系统终止。
+
+## 构建与质量门禁
+
+- `Directory.Build.props`：统一 `LangVersion=latest`、`Nullable=enable`、`Deterministic=true`、.NET Analyzers（`latest-recommended`）；CI 下启用 `ContinuousIntegrationBuild`。
+- `.editorconfig`：代码风格与 analyzer 严重级别；暂不阻塞的规则降为 suggestion 并集中列在文件尾部。
+- `.github/workflows/ci.yml`：Windows runner 上 `restore → build -warnaserror → test`。
+- 本地因执行环境限制无法运行 `dotnet test` 时，可通过反射加载测试程序集的自定义 runner 执行同一批测试。
+
+## 测试布局
+
+- `tests/AIplayer.Tests` 按子系统分文件；新增行为需附带测试。
+- 现有覆盖：设置迁移/并发保存、模型完整性、子进程 Job 绑定、共享 HttpClient、GGUF 校验、ASR 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/恢复/并发池、字幕分段与同步、翻译语言、WebDAV 证书、四语言资源键一致等。
+
+## 文档
+
+- `README.md`：用户功能、绿色版结构与源码构建说明。
+- `CHANGELOG.md`：版本变更记录。
+- `docs/PERFORMANCE.md`：实测性能数据。
+- `docs/PACKAGE_VERIFICATION.md`：绿色包验证记录。
+- `THIRD_PARTY_NOTICES.md`：第三方组件/模型许可与 GPL 源码获取说明。

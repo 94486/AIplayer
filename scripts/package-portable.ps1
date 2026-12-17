@@ -35,7 +35,8 @@ if (-not (Test-Path $project)) { throw "AIplayer.csproj not found under $root" }
 # Single source of truth for the version: Package.appxmanifest -> 2.0.0.0 becomes 2.0.0.
 [xml]$manifest = Get-Content (Join-Path $root "AIplayer\Package.appxmanifest") -Raw -Encoding UTF8
 $manifestVersion = [string]$manifest.Package.Identity.Version
-$manifestShort = ($manifestVersion -replace '(\.0)+$', '')
+$versionParts = $manifestVersion.Split('.')
+$manifestShort = if ($versionParts.Count -ge 4) { ($versionParts[0..2] -join '.') } else { $manifestVersion }
 if (-not $Version) { $Version = $manifestShort }
 elseif ($Version -ne $manifestShort) {
     throw "Version '$Version' does not match Package.appxmanifest ($manifestVersion). Update the manifest instead of passing -Version."
@@ -59,7 +60,7 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
 if (-not $SkipPublish) {
     Write-Host "Publishing AIplayer $Version ($Configuration, win-x64)..." -ForegroundColor Cyan
-    & dotnet publish $project -c $Configuration -r win-x64 --self-contained true -o $OutputDirectory --nologo
+    & dotnet publish $project -c $Configuration -r win-x64 --self-contained true -p:Platform=x64 -o $OutputDirectory --nologo
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with code $LASTEXITCODE" }
 }
 if (-not (Test-Path (Join-Path $OutputDirectory "AIplayer.exe"))) {
@@ -75,7 +76,7 @@ foreach ($dir in @("crispasr", "ffmpeg", "voxnexus", "models")) {
         Copy-Item -Path $src -Destination $workerDest -Recurse -Force
     }
 }
-foreach ($file in @("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "screenshot.png", "dependencies.json")) {
+foreach ($file in @("README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "screenshot.png", "dependencies.json")) {
     $src = Join-Path $root $file
     if (Test-Path $src) { Copy-Item $src (Join-Path $OutputDirectory $file) -Force }
 }

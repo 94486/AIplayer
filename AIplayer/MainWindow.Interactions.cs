@@ -1,0 +1,641 @@
+using AIplayer.Playback;
+using AIplayer.Controllers;
+using AIplayer.Subtitle;
+using AIplayer.Subtitle.Editing;
+using AIplayer.Views;
+using AIplayer.Settings;
+using AIplayer.Asr;
+using AIplayer.Media;
+using AIplayer.Diagnostics;
+using AIplayer.Localization;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using Windows.Storage;
+using WinRT.Interop;
+using Windows.ApplicationModel.DataTransfer;
+using System.Runtime.InteropServices;
+using Microsoft.UI.Dispatching;
+
+namespace AIplayer;
+
+public sealed partial class MainWindow
+{
+    private async void OnOpenMediaClick(object sender, RoutedEventArgs e) => await _mediaSession.PickAndOpenMediaAsync();
+
+    private async void OnOpenUrlClick(object sender, RoutedEventArgs e)
+    {
+        var input = new TextBox { PlaceholderText = "https://example.com/video.m3u8", MinWidth = 460 };
+        var dialog = CreateDialog(L("OpenUrlTitle"), input, L("OpenButton"));
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+        if (!Uri.TryCreate(input.Text, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+        {
+            await ShowMessageAsync(L("InvalidUrlTitle"), L("InvalidUrlMessage"));
+            return;
+        }
+        await _mediaSession.OpenAsync(uri.AbsoluteUri);
+    }
+
+    private void OnRootDragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.Caption = L("OpenMedia.Text");
+            e.DragUIOverride.IsCaptionVisible = true;
+        }
+        else if (e.DataView.Contains(StandardDataFormats.Text)) e.AcceptedOperation = DataPackageOperation.Link;
+    }
+
+    private async void OnRootDrop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
+            {
+                var items = await e.DataView.GetStorageItemsAsync();
+                await _mediaSession.OpenDroppedFilesAsync(items.OfType<StorageFile>().Select(file => file.Path));
+                return;
+            }
+            if (e.DataView.Contains(StandardDataFormats.Text))
+            {
+                var value = (await e.DataView.GetTextAsync()).Trim();
+                if (Path.IsPathFullyQualified(value)) await _mediaSession.OpenDroppedFilesAsync(new[] { value });
+                else if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https") await _mediaSession.OpenAsync(uri.AbsoluteUri);
+            }
+        }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("error", "drag-drop", "DROP_OPEN_ERROR", exception.Message, exception);
+            await ShowMessageAsync(L("PlaybackErrorTitle"), exception.Message);
+        }
+    }
+
+    private void OnNativeVideoFilesDropped(object? sender, FilesDroppedEventArgs e)
+    {
+        var paths = e.Paths.ToArray();
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            try { await _mediaSession.OpenDroppedFilesAsync(paths); }
+            catch (Exception exception)
+            {
+                await AppLog.WriteAsync("error", "drag-drop", "NATIVE_DROP_OPEN_ERROR", exception.Message, exception);
+                await ShowMessageAsync(L("PlaybackErrorTitle"), exception.Message);
+            }
+        });
+    }
+
+    private void OnNativeVideoDoubleClicked(object? sender, EventArgs e)
+    {
+        if (_playback.State is PlaybackState.Playing or PlaybackState.Paused) TryPlayback(_playback.TogglePause);
+    }
+
+    private void OnNativeVideoClicked(object? sender, EventArgs e)
+        => DispatcherQueue.TryEnqueue(() =>
+        {
+            _fullscreen.RevealPanelAtCurrentPointer();
+            DismissOpenMenus();
+            FocusPlaybackSurface();
+        });
+
+    private void DismissOpenMenus()
+    {
+        if (RootGrid.XamlRoot is not { } xamlRoot) return;
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot).ToArray())
+        {
+            if (popup.Child is MenuFlyoutPresenter) popup.IsOpen = false;
+        }
+    }
+
+    /// <summary>
+    /// Handles a launch redirected from a secondary app instance: brings this window
+    /// to the foreground and opens the forwarded files.
+    /// </summary>
+    public void ActivateFromExternalLaunch(IReadOnlyList<string>? filePaths)
+    {
+        BringToFront();
+        if (filePaths is not { Count: > 0 }) return;
+        _ = _mediaSession.OpenForwardedFilesAsync(filePaths);
+    }
+
+    private void BringToFront()
+    {
+        var handle = WindowNative.GetWindowHandle(this);
+        // Restoring is limited to the minimized state: issuing SW_RESTORE while the window is
+        // maximized would return it to its normal size, so a maximized window is only brought
+        // to the foreground and keeps its maximized state.
+        if (_appWindow?.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized })
+            ShowWindow(handle, 9); // SW_RESTORE
+        SetForegroundWindow(handle);
+    }
+
+    private void UpdateWindowTitle(string displayName)
+    {
+        var title = string.IsNullOrWhiteSpace(displayName) ? "AIplayer" : $"{displayName} - AIplayer";
+        Title = title;
+        if (_appWindow is not null) _appWindow.Title = title;
+        // Keep the brand label stable in the custom title bar and show the
+        // current media beside it instead of replacing the app name.
+        if (WindowMediaTitleText is not null)
+            WindowMediaTitleText.Text = string.IsNullOrWhiteSpace(displayName) ? string.Empty : $"/ {displayName}";
+        if (EmptyStateOverlay is not null)
+            EmptyStateOverlay.Visibility = string.IsNullOrWhiteSpace(displayName) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnPlayPauseClick(object sender, RoutedEventArgs e) => _playbackController.TogglePause();
+    private void PlayFromBeginning() => _playbackController.PlayFromBeginning();
+    private void OnGoToBeginningClick(object sender, RoutedEventArgs e) => _playbackController.GoToBeginning();
+    private void OnStopClick(object sender, RoutedEventArgs e) => _playbackController.Stop();
+    private async void OnPreviousMediaClick(object sender, RoutedEventArgs e) => await _mediaNavigation.OpenPreviousAsync();
+    private async void OnNextMediaClick(object sender, RoutedEventArgs e) => await _mediaNavigation.OpenNextAsync();
+    private void OnFrameStepClick(object sender, RoutedEventArgs e) => _playbackController.FrameStep();
+    private async void OnSaveScreenshotClick(object sender, RoutedEventArgs e) => await _playbackController.SaveScreenshotAsync();
+    private void OnSeekBackClick(object sender, RoutedEventArgs e) => _playbackController.SeekBackward();
+    private void OnSeekForwardClick(object sender, RoutedEventArgs e) => _playbackController.SeekForward();
+    private void OnMuteClick(object sender, RoutedEventArgs e) => _playbackController.ToggleMute();
+    private void OnToggleSubtitleVisibilityClick(object sender, RoutedEventArgs e) => ApplySubtitleVisibilitySelection();
+
+    private void ToggleSubtitleVisibility()
+    {
+        SubtitleVisibilityMenuItem.IsChecked = !_playback.AreSubtitlesVisible;
+        ApplySubtitleVisibilitySelection();
+    }
+
+    private void ApplySubtitleVisibilitySelection()
+    {
+        var visible = SubtitleVisibilityMenuItem.IsChecked;
+        _settings.Playback.ShowSubtitles = visible;
+        ApplySubtitleVisibilityPreference();
+        ShowSubtitleVisibilityOverlay();
+    }
+    private void OnRateChanged(object sender, SelectionChangedEventArgs e) => _playbackController?.ChangeRate(RateCombo.SelectedItem);
+    private void OnRepeatClick(object sender, RoutedEventArgs e) => _playbackController.CycleRepeatMode();
+    private void OnSetAbStartClick(object sender, RoutedEventArgs e) => _playbackController.SetAbStart();
+    private void OnSetAbEndClick(object sender, RoutedEventArgs e) => _playbackController.SetAbEnd();
+    private void OnClearAbClick(object sender, RoutedEventArgs e) => _playbackController.ClearAb();
+    private void OnVolumeChanged(object sender, RangeBaseValueChangedEventArgs e) => _playbackController?.ChangeVolume(e.NewValue);
+
+    private void ShowSubtitleVisibilityOverlay()
+    {
+        if (!_playback.IsAvailable) return;
+        TryPlayback(() => _playback.ShowOsdText(L(_playback.AreSubtitlesVisible ? "OsdSubtitlesOn" : "OsdSubtitlesOff"), 1.5));
+    }
+
+    private void OnPositionSliderChanged(object sender, RangeBaseValueChangedEventArgs e) => _playbackController?.PositionSliderChanged(e.NewValue);
+    private void OnPositionSliderPointerPressed(object sender, PointerRoutedEventArgs e) => _playbackController?.PositionSliderPressed();
+    private void OnPositionSliderPointerReleased(object sender, PointerRoutedEventArgs e) => _playbackController?.PositionSliderReleased();
+
+    private async void OnLoadSubtitleClick(object sender, RoutedEventArgs e) => await _subtitleSession.PickAndLoadAsync();
+    private async Task LoadSubtitleFromPathAsync(string path) => await _subtitleSession.LoadAsync(path);
+    private async void OnSaveSubtitleClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveCurrentAsync();
+    private async void OnSaveSubtitleAsClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveAsAsync();
+
+    private void OnAddCueClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.AddCue();
+
+    private void OnDeleteCueClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.DeleteSelectedCues();
+
+    private void OnDeleteAllCuesClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.DeleteAllCues();
+
+    private void OnSplitCueClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.SplitSelectedCue();
+
+    private void OnMergeCueClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.MergeSelectedCueWithNext();
+
+    private void OnUndoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Undo();
+    private void OnRedoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Redo();
+    private void OnCueTextGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextGotFocus(sender);
+    private void OnCueTextLostFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextLostFocus(sender);
+
+    private void OnCueTimeGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTimeGotFocus(sender);
+
+    private void OnCueTimeLostFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTimeLostFocus(sender);
+
+    private void OnDuplicateCueClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.DuplicateSelectedCues();
+
+    private async void OnShiftCueClick(object sender, RoutedEventArgs e)
+        => await _subtitleEditor.ShiftCuesAsync();
+
+    private async void OnAdjustSubtitleSyncClick(object sender, RoutedEventArgs e)
+        => await _subtitleEditor.AdjustSynchronizationAsync();
+
+    private void OnSelectAllCuesClick(object sender, RoutedEventArgs e) => _subtitleEditor.SelectAll();
+
+    private void OnCopyCuesClick(object sender, RoutedEventArgs e)
+        => _subtitleEditor.CopySelectedCues();
+
+    private async void OnPasteCuesClick(object sender, RoutedEventArgs e)
+        => await _subtitleEditor.PasteCuesAsync();
+    private void OnSubtitleItemClick(object sender, ItemClickEventArgs e) => _subtitleEditor.SubtitleItemClicked(e);
+
+    private void OnTimelinePointerPressed(object sender, PointerRoutedEventArgs e)
+        => _subtitleEditor.TimelinePointerPressed(e);
+
+    private void OnTimelinePointerMoved(object sender, PointerRoutedEventArgs e)
+        => _subtitleEditor.TimelinePointerMoved(e);
+
+    private void OnTimelinePointerReleased(object sender, PointerRoutedEventArgs e)
+        => _subtitleEditor.TimelinePointerReleased(e);
+
+    private void OnTimelinePointerWheelChanged(object sender, PointerRoutedEventArgs e)
+        => _subtitleEditor.TimelinePointerWheelChanged(e);
+    private void OnVisualizationSizeChanged(object sender, SizeChangedEventArgs e) => _subtitleEditor.DrawTimeline();
+
+    private void DrawTimeline(long? positionMicroseconds = null)
+        => _subtitleEditor.DrawTimeline(positionMicroseconds);
+
+    private async Task<bool> PrepareForSubtitleLoadAsync()
+    {
+        await CancelAiPipelineAsync();
+        return await _subtitleSession.ConfirmDiscardChangesAsync(L("ActionLoadSubtitle"));
+    }
+
+    private void CompleteSubtitleLoad(SubtitleDocument document)
+    {
+        _rightPanel.Show(RightPanelSection.Subtitles);
+        // Keep the native player and editable document on the same rendered track.
+        ScheduleSubtitleOverlaySync();
+        StatusText.Text = F("StatusSubtitlesLoaded", document.ActiveTrack?.Cues.Count ?? 0);
+    }
+
+    private string? _autoCaptionSource;
+
+    private void HandlePlaybackStateChanged(PlaybackState state)
+    {
+        GenerateSubtitlesMenuItem.IsEnabled = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Manual;
+        // Reopening the same file must be able to start auto captions again.
+        if (_playback.CurrentSource is null) _autoCaptionSource = null;
+        if (state == PlaybackState.Playing)
+        {
+            // Auto mode runs the offline caption pipeline once per media so cues are
+            // revealed while the file plays. Manual mode leaves the menu in charge.
+            if (_settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto &&
+                _playback.CurrentSource is { } autoSource &&
+                !string.Equals(_autoCaptionSource, autoSource, StringComparison.Ordinal))
+            {
+                _autoCaptionSource = autoSource;
+                // Auto captions must never take the app down: a failed ASR start has to
+                // surface as a status message, not as an exception inside a XAML event.
+                try
+                {
+                    if (!_settings.Asr.GenerateSubtitles)
+                    {
+                        GenerateSubtitlesMenuItem.IsChecked = true;
+                        _aiWorkflow.RequestSubtitleGeneration(true);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    _ = AppLog.WriteAsync("error", "captions", "AUTO_CAPTIONS_START_FAILED", exception.Message, exception);
+                }
+            }
+            // Refresh the current generated cue when playback resumes.
+            _subtitleOverlay.InvalidateGeneratedCue();
+            // Gemini 4 Live Translate streams only while playback runs, so resume it
+            // after a stop or after the session was paused for the viewer.
+            if (_settings.Llm.LiveTranslate == LiveTranslateMode.GeminiLiveTranslate &&
+                _settings.Asr.GenerateSubtitles && _playback.CurrentSource is not null)
+                StartCheckedAiPipeline(continueExistingResults: true);
+        }
+        RefreshGeneratedSubtitleOsd(CurrentPlaybackPositionMicroseconds);
+    }
+
+    private void OnFirstFrameReady(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplySubtitleVisibilityPreference();
+        _mediaSession.FirstFrameReady();
+    });
+    private void HandlePlaybackSeeked()
+    {
+        if (_subtitleOverlay.IsGeneratedOverlayActive)
+        {
+            ApplySubtitleVisibilityPreference();
+            ClearGeneratedSubtitleOsd(force: true);
+            RefreshGeneratedSubtitleOsd(CurrentPlaybackPositionMicroseconds);
+            return;
+        }
+
+        // Seeking can temporarily clear the selected subtitle track in libmpv. Restore the
+        // visibility preference and reselect the editor overlay without rebuilding its file.
+        ApplySubtitleVisibilityPreference();
+        if (_subtitleTracks.DisplayMode is not null && _subtitleSession.Document.ActiveTrack is { Cues.Count: > 0 } &&
+            !_playback.RestoreEditorSubtitleAfterSeek())
+            ScheduleSubtitleOverlaySync(force: true);
+    }
+
+    private void HandlePlaybackPositionChanged(long positionMicroseconds)
+    {
+        _subtitleEditor.UpdatePlaybackPosition(positionMicroseconds);
+        RefreshGeneratedSubtitleOsd(positionMicroseconds);
+        RefreshAudioCaption(positionMicroseconds);
+    }
+
+    private void HandlePlaybackTracksChanged()
+    {
+        ApplySubtitleVisibilityPreference();
+        _subtitleTracks.Refresh();
+    }
+
+    private void OnAudioTrackChanged(object sender, SelectionChangedEventArgs e) =>
+        _playbackController?.SelectAudioTrack(AudioTrackCombo.SelectedItem);
+    private void FocusPlaybackSurface()
+    {
+        VideoFocusTarget.Focus(FocusState.Programmatic);
+        DispatcherQueue.TryEnqueue(
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+            () => VideoFocusTarget.Focus(FocusState.Programmatic));
+    }
+
+    private void SelectRelativeCue(int delta)
+        => _subtitleEditor.SelectRelativeCue(delta);
+
+    private void OnPreviousSubtitleClick(object sender, RoutedEventArgs e) => SelectRelativeCue(-1);
+    private void OnNextSubtitleClick(object sender, RoutedEventArgs e) => SelectRelativeCue(1);
+    private void OnExitClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnFullscreenClick(object sender, RoutedEventArgs e) => _shortcuts.ToggleFullscreen();
+    private void OnVideoDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (_playback.State is PlaybackState.Playing or PlaybackState.Paused) TryPlayback(_playback.TogglePause);
+        e.Handled = true;
+    }
+    private void OnToggleRightPanelClick(object sender, RoutedEventArgs e) { _panels.IsRightVisible = ShowRightPanelMenuItem.IsChecked; ApplyPanelVisibility(); }
+    private void OnToggleBottomPanelClick(object sender, RoutedEventArgs e) { _panels.IsBottomVisible = ShowBottomPanelMenuItem.IsChecked; ApplyPanelVisibility(); }
+    private void OnToggleStatusPanelClick(object sender, RoutedEventArgs e) { _panels.IsStatusVisible = ShowStatusPanelMenuItem.IsChecked; ApplyPanelVisibility(); }
+    private void OnRightPanelToggleButtonClick(object sender, RoutedEventArgs e) { _panels.IsRightVisible = RightPanelToggleButton.IsChecked == true; ApplyPanelVisibility(); }
+    private void OnBottomPanelToggleButtonClick(object sender, RoutedEventArgs e) { _panels.IsBottomVisible = BottomPanelToggleButton.IsChecked == true; ApplyPanelVisibility(); }
+    private void OnStatusPanelToggleButtonClick(object sender, RoutedEventArgs e) { _panels.IsStatusVisible = StatusPanelToggleButton.IsChecked == true; ApplyPanelVisibility(); }
+
+    private void ToggleRightPanel()
+    {
+        _panels.IsRightVisible = !_panels.IsRightVisible;
+        ApplyPanelVisibility();
+    }
+
+    private void ToggleBottomPanel()
+    {
+        _panels.IsBottomVisible = !_panels.IsBottomVisible;
+        ApplyPanelVisibility();
+    }
+
+    private void ToggleStatusPanel()
+    {
+        _panels.IsStatusVisible = !_panels.IsStatusVisible;
+        ApplyPanelVisibility();
+    }
+
+    private void ApplyPanelVisibility()
+    {
+        if (_fullscreen.IsFullscreen) return;
+        _panels.Apply(_initialized);
+    }
+
+    private void OnRootSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_fullscreen.IsFullscreen) return;
+        _chrome.UpdateTitleBarDragRegion();
+        if (_panels.Clamp(MainContentGrid.ActualWidth, RootGrid.ActualHeight)) ApplyPanelVisibility();
+    }
+
+    private void ClampPanelSizesToAvailable() => _panels.Clamp(MainContentGrid.ActualWidth, RootGrid.ActualHeight);
+
+    private void OnRightPanelSplitterDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_fullscreen.IsFullscreen || !_panels.IsRightVisible) return;
+        _panels.ResizeRight(e.HorizontalChange, MainContentGrid.ActualWidth, RightPanelSplitterColumn.ActualWidth, _initialized);
+    }
+
+    private void OnBottomPanelSplitterDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (_fullscreen.IsFullscreen || !_panels.IsBottomVisible) return;
+        _panels.ResizeBottom(e.VerticalChange, RootGrid.ActualHeight, _initialized);
+    }
+
+    private async void OnDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = L("StatusCollectingDiagnostics");
+        var snapshot = await new DiagnosticsService().CollectAsync(_playback, _aiWorkflow.AsrState, AsrRuntimePaths.GetCrispAsrRuntimeDirectory(_settings.Asr.CrispAsrRuntimeDirectory), _settings.Asr.ModelPath, _settings.Asr.AlignerPath);
+        var output = new TextBox { Text = snapshot.ToString(), IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinWidth = 650, MinHeight = 420, FontFamily = new FontFamily("Consolas") };
+        await ShowDialogAsync(new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = RootGrid.ActualTheme, Title = L("DiagnosticsTitle"), Content = output, CloseButtonText = L("CloseButton") });
+        StatusText.Text = L("ReadyText");
+    }
+    private async void OnBatchSubtitlesClick(object sender, RoutedEventArgs e)
+        => await _auxiliaryWindows.ShowBatchSubtitlesAsync(_settings);
+
+    private void OnGenerateSubtitleClick(object sender, RoutedEventArgs e)
+        => _aiWorkflow.RequestSubtitleGeneration(GenerateSubtitlesMenuItem.IsChecked);
+
+    private void StartCheckedAiPipeline(long? requestedStartMicroseconds = null, bool waitForMediaReady = false, bool continueExistingResults = false)
+        => _aiWorkflow.StartPipeline(requestedStartMicroseconds, waitForMediaReady, continueExistingResults);
+
+    private async Task CancelAiPipelineAsync()
+        => await _aiWorkflow.CancelAsync();
+
+    private void ScheduleAiRestartAfterSeek(TimeSpan requestedPosition)
+        => _aiWorkflow.ScheduleRestartAfterSeek(requestedPosition);
+
+    private void OnTranslateClick(object sender, RoutedEventArgs e)
+        => _aiWorkflow.RequestTranslation(TranslateMenuItem.IsChecked);
+
+    private async void OnSummarizeClick(object sender, RoutedEventArgs e)
+        => await _aiWorkflow.SummarizeAsync();
+
+    private void OnCancelAiClick(object sender, RoutedEventArgs e)
+        => _aiWorkflow.CancelWithRetry();
+
+    private async void OnRetryAiClick(object sender, RoutedEventArgs e)
+        => await _aiWorkflow.RetryAsync();
+    private async void OnCameraClick(object sender, RoutedEventArgs e) =>
+        await _auxiliaryWindows.ShowCameraAsync();
+
+    private async void OnWindowsCaptionsClick(object sender, RoutedEventArgs e) =>
+        await _auxiliaryWindows.ShowWindowsCaptionsAsync();
+
+    private async void OnCaptureRecorderClick(object sender, RoutedEventArgs e) =>
+        await _auxiliaryWindows.ShowCaptureRecorderAsync();
+    private async void OnSettingsClick(object sender, RoutedEventArgs e) =>
+        await _auxiliaryWindows.ShowSettingsAsync();
+
+    private void ApplySettings(AppSettings settings)
+    {
+        _settings = settings;
+        AsrRuntimePaths.SetWorkerDirectory(settings.Asr.WorkerDirectory);
+        _mediaNavigation.ApplySettings();
+        LocalizationService.Apply(settings.General.Language);
+        UiFontService.Apply(settings.General.UiFontFamily, RootGrid);
+        ApplyAudioCaptionStyle(settings);
+        _playbackController.ApplyToolbarSize();
+        _chrome.ApplyTheme(settings.General.Theme);
+        _rightPanel.RefreshLabels();
+        _shortcuts.RefreshHints();
+        if (!_playback.IsAvailable) return;
+        TryPlayback(() =>
+        {
+            _playback.SetVolume(settings.Playback.DefaultVolume);
+            _playback.SetRate(settings.Playback.PlaybackRate);
+            _playback.ConfigureNetwork(TimeSpan.FromSeconds(settings.Network.TimeoutSeconds), settings.Network.Proxy);
+            _playback.ConfigurePreferredLanguages(settings.Playback.DefaultAudioLanguage, settings.Playback.DefaultSubtitleLanguage);
+            _playback.ConfigureSubtitleStyle(
+                settings.Subtitle.FontFamily,
+                settings.Subtitle.FontSize,
+                settings.Subtitle.Color,
+                settings.Subtitle.Background,
+                settings.Subtitle.Outline,
+                settings.Subtitle.BottomMargin);
+            _playback.ConfigureSubtitleSyncOffset(settings.Subtitle.SyncOffsetMs);
+            _playback.ConfigureHdrOutput(settings.Playback.HdrOutput);
+            _playback.ConfigureRtxVideoSuperResolution(settings.Playback.RtxVideoSuperResolution);
+        });
+        ScheduleSubtitleOverlaySync();
+    }
+
+    private async void OnAboutClick(object sender, RoutedEventArgs e) =>
+        await _aboutDialog.ShowAsync();
+
+    private void UpdatePanelToggleIcons() => _chrome.UpdatePanelToggleIcons();
+
+    private void OnRootActualThemeChanged(FrameworkElement sender, object args)
+    {
+        _chrome.ActualThemeChanged(sender.ActualTheme);
+        _subtitleEditor.DrawTimeline();
+    }
+
+    private async void OnPlaylistItemClick(object sender, ItemClickEventArgs e) =>
+        await _mediaNavigation.OpenPlaylistItemAsync(e.ClickedItem);
+
+    private void OnClearPlaylistClick(object sender, RoutedEventArgs e) =>
+        _mediaNavigation.ClearPlaylist();
+
+    private async void OnFavoriteDragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) =>
+        await _mediaNavigation.ReorderFavoritesAsync();
+
+    private async void OnFavoriteItemClick(object sender, ItemClickEventArgs e) =>
+        await _mediaNavigation.OpenFavoriteItemAsync(e.ClickedItem);
+
+    private async void OnRemoveFavoriteItemClick(object sender, RoutedEventArgs e) =>
+        await _mediaNavigation.RemoveFavoriteAsync(sender);
+
+    private async Task<bool> PrepareForRemoteSubtitleLoadAsync()
+        => await PrepareForSubtitleLoadAsync();
+
+    private async Task ApplyDownloadedWebDavSubtitleAsync(DownloadedWebDavSubtitle subtitle)
+    {
+        await CancelAiPipelineAsync();
+        _subtitleSession.DecodeAndBind(subtitle.Path, subtitle.Bytes);
+        if (subtitle.ShowSubtitlePanel) _rightPanel.Show(RightPanelSection.Subtitles);
+    }
+
+    private void ScheduleSubtitleOverlaySync(bool force = false)
+        => _subtitleOverlay.ScheduleSync(force);
+
+    private void ScheduleGeneratedSubtitleUiRefresh()
+    {
+        if (Interlocked.Exchange(ref _generatedSubtitleUiRefreshQueued, 1) != 0) return;
+        _ = DispatchGeneratedSubtitleUiRefreshAsync();
+    }
+
+    private async Task DispatchGeneratedSubtitleUiRefreshAsync()
+    {
+        await Task.Delay(200);
+        if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            Interlocked.Exchange(ref _generatedSubtitleUiRefreshQueued, 0);
+            DrawTimeline();
+            // The native ASS track is refreshed once when generation/translation
+            // completes. Keeping this UI refresh local prevents every incoming cue
+            // from asking mpv to rebuild its subtitle renderer.
+        })) Interlocked.Exchange(ref _generatedSubtitleUiRefreshQueued, 0);
+    }
+
+    private void EnableGeneratedSubtitleOverlay()
+        => _subtitleOverlay.EnableGeneratedOverlay();
+
+    private void ApplySubtitleVisibilityPreference()
+        => _subtitleOverlay.ApplyVisibilityPreference();
+
+    private void RefreshGeneratedSubtitleOsd(long positionMicroseconds)
+        => _subtitleOverlay.RefreshGeneratedOsd(positionMicroseconds);
+
+    private void ClearGeneratedSubtitleOsd(bool force = false)
+        => _subtitleOverlay.ClearGeneratedOsd(force);
+
+    private void OnInferenceMetricsUpdated() => DispatcherQueue.TryEnqueue(UpdateInferencePerfText);
+
+    private void UpdateInferencePerfText()
+    {
+        if (InferencePerfText is null) return;
+        var (asrMs, mtMs) = InferenceMetrics.Snapshot();
+        var rtf = InferenceMetrics.AsrRtf;
+        var cps = InferenceMetrics.MtCharactersPerSecond;
+        if (asrMs <= 0 && mtMs <= 0)
+        {
+            InferencePerfText.Text = string.Empty;
+            InferencePerfText.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var parts = new List<string>(3);
+        if (rtf > 0) parts.Add($"RTF {rtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}");
+        if (asrMs > 0) parts.Add($"ASR {asrMs} ms");
+        if (cps > 0) parts.Add($"MT {cps.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} c/s");
+        InferencePerfText.Text = string.Join(" · ", parts);
+        InferencePerfText.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateAudioCaption(string? text)
+    {
+        var normalized = string.IsNullOrWhiteSpace(text)
+            ? null
+            : text.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+        if (string.Equals(_audioCaptionText, normalized, StringComparison.Ordinal)) return;
+        _audioCaptionText = normalized;
+        AudioCaptionText.Text = normalized ?? string.Empty;
+        AudioCaptionPanel.Visibility = normalized is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RefreshAudioCaption(long positionMicroseconds)
+    {
+        // Generated captions are mirrored by the overlay's alternate presenter.
+        // Documents rendered into mpv's ASS track are invisible while the audio
+        // artwork surface replaces the video window, so show them here as well.
+        if (_subtitleOverlay.IsGeneratedOverlayActive) return;
+        if (!_settings.Playback.ShowSubtitles || _subtitleTracks.DisplayMode is not { } displayMode)
+        {
+            UpdateAudioCaption(null);
+            return;
+        }
+        var lookupPosition = Math.Max(0, positionMicroseconds - _settings.Subtitle.SyncOffsetMs * 1000L);
+        UpdateAudioCaption(_subtitleSession.Document.FindActiveCue(lookupPosition)?.GetDisplayText(displayMode));
+    }
+
+    private void ApplyAudioCaptionStyle(AppSettings settings)
+    {
+        AudioCaptionText.FontFamily = new FontFamily(settings.Subtitle.FontFamily);
+        AudioCaptionText.FontSize = Math.Clamp(settings.Subtitle.FontSize, 12, 96);
+        AudioCaptionText.Foreground = new SolidColorBrush(ParseCaptionColor(settings.Subtitle.Color,
+            Windows.UI.Color.FromArgb(255, 255, 255, 255)));
+        AudioCaptionPanel.Background = new SolidColorBrush(ParseCaptionColor(settings.Subtitle.Background,
+            Windows.UI.Color.FromArgb(128, 0, 0, 0)));
+        AudioCaptionPanel.Margin = new Thickness(32, 24, 32, Math.Clamp(settings.Subtitle.BottomMargin, 8, 240));
+    }
+
+    private static Windows.UI.Color ParseCaptionColor(string? value, Windows.UI.Color fallback)
+    {
+        var text = value?.Trim().TrimStart('#');
+        if (string.IsNullOrEmpty(text) ||
+            !uint.TryParse(text, System.Globalization.NumberStyles.HexNumber,
+                System.Globalization.CultureInfo.InvariantCulture, out var packed)) return fallback;
+        return text.Length switch
+        {
+            8 => Windows.UI.Color.FromArgb((byte)(packed >> 24), (byte)(packed >> 16), (byte)(packed >> 8), (byte)packed),
+            6 => Windows.UI.Color.FromArgb(255, (byte)(packed >> 16), (byte)(packed >> 8), (byte)packed),
+            _ => fallback
+        };
+    }
+}

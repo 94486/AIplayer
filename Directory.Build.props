@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Shared build policy for every project in the repository (app, Core, tests).
+    Project files may override individual properties when they have a specific reason.
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Style rules from .editorconfig surface in IDEs; correctness analyzers still run in build. -->
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>
