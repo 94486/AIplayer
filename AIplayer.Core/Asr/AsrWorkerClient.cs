@@ -13,6 +13,7 @@ namespace AIplayer.Asr;
 public sealed class AsrWorkerClient : IAsrEngine
 {
     private const int SampleRate = 16_000;
+    private const double FirstChunkSeconds = 5;
     private const int LiveDecodeIntervalSamples = SampleRate;
     private readonly object _lifecycleLock = new();
     private readonly SemaphoreSlim _inferenceLock = new(1, 1);
@@ -307,11 +308,14 @@ public sealed class AsrWorkerClient : IAsrEngine
         {
             yield return new AsrEvent { Id = requestId, Event = "progress", Stage = "decode", Progress = 0, Message = "Decoding audio to 16 kHz mono PCM." };
             var chunkSamples = (int)Math.Round(Math.Clamp(chunkDurationSeconds, 5, 30) * SampleRate);
+            // Keep the first chunk short so the first subtitle appears quickly; later chunks use the
+            // configured length to preserve model context for the rest of the file.
+            var firstChunkSamples = (int)Math.Round(Math.Min(Math.Clamp(chunkDurationSeconds, 5, 30), FirstChunkSeconds) * SampleRate);
             var segmenter = new AsrSubtitleStreamSegmenter(segmentation);
             long processedSamples = 0;
             var ffmpeg = AsrRuntimePaths.TryGetFfmpegPath(_runtimeDirectory) ?? "ffmpeg";
-            await foreach (var chunk in AsrAudioDecoder.DecodeAsync(ffmpeg, input, startMicroseconds,
-                chunkSamples, audioStreamIndex, token).ConfigureAwait(false))
+            await foreach (var chunk in AsrAudioDecoder.DecodeWithFirstChunkAsync(ffmpeg, input, startMicroseconds,
+                chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
                 var segments = !useVad || HasSpeech(chunk)

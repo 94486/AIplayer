@@ -35,6 +35,8 @@ internal sealed class PlaybackController : IDisposable
     private bool _disposed;
     private TimeSpan? _abStart;
     private TimeSpan? _abEnd;
+    private long _lastSeekPreviewSecond = -1;
+    private string? _statusBeforeBuffering;
 
     public PlaybackController(MpvPlaybackEngine playback, PlaybackViewElements view, PlaybackControllerHost host)
     {
@@ -51,6 +53,7 @@ internal sealed class PlaybackController : IDisposable
         _playback.TracksChanged += OnTracksChanged;
         _playback.ErrorOccurred += OnPlaybackError;
         _playback.MediaEnded += OnMediaEnded;
+        _playback.BufferingChanged += OnPlaybackBufferingChanged;
     }
 
     public PlaybackRepeatMode RepeatMode { get; private set; }
@@ -104,12 +107,14 @@ internal sealed class PlaybackController : IDisposable
     public void SeekBackward()
     {
         var interval = TimeSpan.FromSeconds(_host.GetSettings().Playback.SeekIntervalSeconds);
+        ShowSeekPreview(_playback.Position - interval, force: true);
         Seek(_playback.Position - interval, () => _playback.SeekRelative(-interval));
     }
 
     public void SeekForward()
     {
         var interval = TimeSpan.FromSeconds(_host.GetSettings().Playback.SeekIntervalSeconds);
+        ShowSeekPreview(_playback.Position + interval, force: true);
         Seek(_playback.Position + interval, () => _playback.SeekRelative(interval));
     }
 
@@ -199,7 +204,9 @@ internal sealed class PlaybackController : IDisposable
     {
         if (_positionSliderDragging)
         {
-            _view.PositionText.Text = $"{FormatTime(TimeSpan.FromSeconds(value))} / {FormatTime(_playback.Duration)}";
+            var position = TimeSpan.FromSeconds(value);
+            _view.PositionText.Text = $"{FormatTime(position)} / {FormatTime(_playback.Duration)}";
+            ShowSeekPreview(position);
             return;
         }
 
@@ -210,13 +217,17 @@ internal sealed class PlaybackController : IDisposable
     public void PositionSliderPressed()
     {
         _positionSliderDragging = true;
-        _view.PositionText.Text = $"{FormatTime(TimeSpan.FromSeconds(_view.PositionSlider.Value))} / {FormatTime(_playback.Duration)}";
+        _lastSeekPreviewSecond = -1;
+        var position = TimeSpan.FromSeconds(_view.PositionSlider.Value);
+        _view.PositionText.Text = $"{FormatTime(position)} / {FormatTime(_playback.Duration)}";
+        ShowSeekPreview(position, force: true);
     }
 
     public void PositionSliderReleased()
     {
         if (!_positionSliderDragging) return;
         _positionSliderDragging = false;
+        _lastSeekPreviewSecond = -1;
         var position = TimeSpan.FromSeconds(_view.PositionSlider.Value);
         _view.PositionText.Text = $"{FormatTime(position)} / {FormatTime(_playback.Duration)}";
         if (_playback.IsAvailable) Seek(position, () => _playback.SeekSmooth(position, true));
@@ -306,6 +317,7 @@ internal sealed class PlaybackController : IDisposable
         _playback.TracksChanged -= OnTracksChanged;
         _playback.ErrorOccurred -= OnPlaybackError;
         _playback.MediaEnded -= OnMediaEnded;
+        _playback.BufferingChanged -= OnPlaybackBufferingChanged;
         _view.AbMarkerCanvas.SizeChanged -= OnAbMarkerCanvasSizeChanged;
         ReleasePowerRequirement();
         _taskbarProgress.Dispose();
@@ -498,6 +510,40 @@ internal sealed class PlaybackController : IDisposable
         return $"{stem}_{(int)position.TotalHours:00}-{position.Minutes:00}-{position.Seconds:00}.{position.Milliseconds:000}";
     }
 
+    private void OnPlaybackBufferingChanged(object? sender, EventArgs e) => _host.DispatcherQueue.TryEnqueue(() =>
+    {
+        if (_disposed) return;
+        var bufferingText = L("StatusBuffering");
+        if (_playback.IsBuffering)
+        {
+            _statusBeforeBuffering ??= _host.GetStatus();
+            _host.SetStatus(bufferingText);
+        }
+        else if (_statusBeforeBuffering is not null)
+        {
+            var previous = _statusBeforeBuffering;
+            _statusBeforeBuffering = null;
+            if (string.Equals(_host.GetStatus(), bufferingText, StringComparison.Ordinal)) _host.SetStatus(previous);
+        }
+    });
+
+    private void ShowSeekPreview(TimeSpan position, bool force = false)
+    {
+        if (!_playback.IsAvailable) return;
+        var clamped = ClampSeekTarget(position);
+        var second = (long)clamped.TotalSeconds;
+        if (!force && second == _lastSeekPreviewSecond) return;
+        _lastSeekPreviewSecond = second;
+        Try(() => _playback.ShowOsdText(F("OsdSeekTarget", FormatTime(clamped), FormatTime(_playback.Duration)), 1.5));
+    }
+
+    private TimeSpan ClampSeekTarget(TimeSpan position)
+    {
+        if (position < TimeSpan.Zero) return TimeSpan.Zero;
+        var duration = _playback.Duration;
+        return duration > TimeSpan.Zero && position > duration ? duration : position;
+    }
+
     private void Seek(TimeSpan position, Action action) => _host.SeekAndRestartAi(position, action);
 
     private void Try(Action action)
@@ -578,7 +624,8 @@ internal sealed record PlaybackControllerHost(
     Action<long> PositionChanged,
     Func<Task> AutoAdvanceAsync,
     Action IconsChanged,
-    Func<string, string, Task> ShowMessageAsync);
+    Func<string, string, Task> ShowMessageAsync,
+    Func<string> GetStatus);
 
 internal sealed record PlaybackViewElements(
     Grid Container,

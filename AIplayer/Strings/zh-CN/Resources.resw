@@ -597,4 +597,7 @@ SHA-256：{3}
   <data name="VoxNexusModelBox.PlaceholderText" xml:space="preserve"><value>留空使用 asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf</value></data>
   <data name="LocalOnlyDescription.Text" xml:space="preserve"><value>所有推理均在本机完成：VoxNexus（默认）、Hy-MT3、llama.cpp、Ollama、LM Studio 或 Unsloth Desktop，不使用云端服务。</value></data>
   <data name="PlaybackStateEnded" xml:space="preserve"><value>播放结束</value></data>
+  <data name="OsdSeekTarget" xml:space="preserve"><value>定位：{0} / {1}</value></data>
+  <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕显示偏移：{0} ms</value></data>
+  <data name="StatusBuffering" xml:space="preserve"><value>正在缓冲…</value></data>
 </root>

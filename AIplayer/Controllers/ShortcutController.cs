@@ -154,6 +154,8 @@ internal sealed class ShortcutController : IDisposable
         else if (Matches(ShortcutActions.NextSubtitle)) _host.SelectRelativeCue(1);
         else if (Matches(ShortcutActions.SeekBackward)) _host.SeekBackward();
         else if (Matches(ShortcutActions.SeekForward)) _host.SeekForward();
+        else if (Matches(ShortcutActions.SubtitleOffsetEarlier)) _host.AdjustSubtitleOffset(-50);
+        else if (Matches(ShortcutActions.SubtitleOffsetLater)) _host.AdjustSubtitleOffset(50);
         else if (Matches(ShortcutActions.Undo)) _host.Undo();
         else if (Matches(ShortcutActions.Redo)) _host.Redo();
         else if (Matches(ShortcutActions.DeleteCue)) _host.DeleteCue();
@@ -224,7 +226,8 @@ internal sealed record ShortcutControllerHost(
     Action SetAbStart,
     Action SetAbEnd,
     Action ClearAb,
-    Action RefreshRepeatToolTip);
+    Action RefreshRepeatToolTip,
+    Action<int> AdjustSubtitleOffset);
 
 internal sealed record ShortcutViewElements(
     FrameworkElement Root,

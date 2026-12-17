@@ -12,6 +12,7 @@ public interface IPlaybackEngine : IAsyncDisposable
     double Rate { get; }
     bool IsMuted { get; }
     bool AreSubtitlesVisible { get; }
+    bool IsBuffering { get; }
     IReadOnlyList<MediaTrack> Tracks { get; }
     string? DecoderDescription { get; }
     int? VideoWidth { get; }
@@ -31,6 +32,7 @@ public interface IPlaybackEngine : IAsyncDisposable
     event EventHandler? TracksChanged;
     event EventHandler<PlaybackError>? ErrorOccurred;
     event EventHandler? MediaEnded;
+    event EventHandler? BufferingChanged;
 
     Task InitializeAsync(nint videoWindowHandle, HardwareDecoder hardwareDecoder, string renderer = "gpu-next", RtxVideoSuperResolutionMode rtxVideoSuperResolution = RtxVideoSuperResolutionMode.Auto, HdrOutputMode hdrOutput = HdrOutputMode.Auto, CancellationToken cancellationToken = default);
     Task OpenAsync(string source, IReadOnlyDictionary<string, string>? httpHeaders = null, CancellationToken cancellationToken = default);

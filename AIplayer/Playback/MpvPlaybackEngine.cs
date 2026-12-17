@@ -39,6 +39,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
     private RtxVideoSuperResolutionMode _rtxVideoSuperResolutionMode = RtxVideoSuperResolutionMode.Off;
     private bool _rtxVideoSuperResolutionFilterApplied;
     private volatile bool _eofReached;
+    private volatile bool _isBuffering;
     private string _subtitleFontFamily = "Noto Sans CJK JP";
     private double _subtitleFontSize = 42;
     private string _subtitleColor = "#FFFFFFFF";
@@ -61,6 +62,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
     public double Rate { get; private set; } = 1;
     public bool IsMuted { get; private set; }
     public bool AreSubtitlesVisible { get; private set; } = true;
+    public bool IsBuffering => _isBuffering;
     public IReadOnlyList<MediaTrack> Tracks { get { lock (_sync) return new ReadOnlyCollection<MediaTrack>(_tracks.ToArray()); } }
     public string? DecoderDescription { get; private set; }
     public int? VideoWidth { get; private set; }
@@ -80,6 +82,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
     public event EventHandler? TracksChanged;
     public event EventHandler<PlaybackError>? ErrorOccurred;
     public event EventHandler? MediaEnded;
+    public event EventHandler? BufferingChanged;
 
     /// <summary>
     /// Starts loading libmpv and its native dependencies without creating a playback context.
@@ -259,6 +262,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
         RemoveDolbyVisionCompatibilityFilter();
         _firstFrameReady = false;
         _eofReached = false;
+        SetBuffering(false);
         SetState(PlaybackState.Loading);
         CurrentSource = source;
         Position = TimeSpan.Zero;
@@ -303,7 +307,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
     public void Play() { SetProperty("pause", "no"); SetState(PlaybackState.Playing); }
     public void Pause() { CancelSmoothSeek(); SetProperty("pause", "yes"); SetState(PlaybackState.Paused); }
     public void TogglePause() { if (State == PlaybackState.Playing) Pause(); else Play(); }
-    public void Stop() { CancelSmoothSeek(); Command("stop"); SetState(PlaybackState.Idle); Position = TimeSpan.Zero; PositionChanged?.Invoke(this, EventArgs.Empty); }
+    public void Stop() { CancelSmoothSeek(); SetBuffering(false); Command("stop"); SetState(PlaybackState.Idle); Position = TimeSpan.Zero; PositionChanged?.Invoke(this, EventArgs.Empty); }
 
     public void Seek(TimeSpan position, bool exact = false)
     {
@@ -589,6 +593,10 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
         // from being read ahead for 20 seconds before playback can start.
         TrySetProperty("cache-secs", readAheadSeconds);
         TrySetProperty("demuxer-readahead-secs", readAheadSeconds);
+        // Network streams pause to refill instead of stuttering; the paused-for-cache
+        // property is surfaced to the status bar. Local files keep the original
+        // no-pause behaviour so a slow disk never stalls playback at startup.
+        TrySetProperty("cache-pause", isNetworkSource ? "yes" : "no");
     }
 
     public void ConfigurePreferredLanguages(string? audioLanguage, string? subtitleLanguage)

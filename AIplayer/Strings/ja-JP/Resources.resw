@@ -281,4 +281,7 @@ SHA-256: {3}
   <data name="VoxNexusModelBox.PlaceholderText" xml:space="preserve"><value>空欄時は asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf を使用</value></data>
   <data name="LocalOnlyDescription.Text" xml:space="preserve"><value>すべての推論はローカルで実行されます：VoxNexus（既定）、Hy-MT3、llama.cpp、Ollama、LM Studio、Unsloth Desktop。クラウドは使用しません。</value></data>
   <data name="PlaybackStateEnded" xml:space="preserve"><value>再生終了</value></data>
+  <data name="OsdSeekTarget" xml:space="preserve"><value>シーク: {0} / {1}</value></data>
+  <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕オフセット: {0} ms</value></data>
+  <data name="StatusBuffering" xml:space="preserve"><value>バッファリング中…</value></data>
 </root>

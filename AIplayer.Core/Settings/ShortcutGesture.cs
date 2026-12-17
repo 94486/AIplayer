@@ -22,6 +22,8 @@ public static class ShortcutActions
     public const string ToggleSidePanel = "ToggleSidePanel";
     public const string ToggleStatusPanel = "ToggleStatusPanel";
     public const string CloseWindow = "CloseWindow";
+    public const string SubtitleOffsetEarlier = "SubtitleOffsetEarlier";
+    public const string SubtitleOffsetLater = "SubtitleOffsetLater";
 
     public static Dictionary<string, string> CreateDefaults() => new(StringComparer.OrdinalIgnoreCase)
     {
@@ -44,7 +46,9 @@ public static class ShortcutActions
         [ToggleTimelinePanel] = "Ctrl+1",
         [ToggleSidePanel] = "Ctrl+3",
         [ToggleStatusPanel] = "Ctrl+2",
-        [CloseWindow] = "Ctrl+W"
+        [CloseWindow] = "Ctrl+W",
+        [SubtitleOffsetEarlier] = "Alt+Left",
+        [SubtitleOffsetLater] = "Alt+Right"
     };
 }
 

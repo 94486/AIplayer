@@ -11,14 +11,30 @@ internal static class AsrAudioDecoder
     internal const int SampleRate = 16_000;
     private static readonly TimeSpan[] RetryDelays = [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300)];
 
-    internal static async IAsyncEnumerable<float[]> DecodeAsync(
+    internal static IAsyncEnumerable<float[]> DecodeAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int? audioStreamIndex,
+        CancellationToken cancellationToken = default) =>
+        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, chunkSamples, audioStreamIndex, cancellationToken);
+
+    /// <summary>
+    /// Decodes with a shorter first chunk so the first subtitle cue can be produced
+    /// before a full-length chunk has been decoded, transcribed and aligned.
+    /// </summary>
+    internal static IAsyncEnumerable<float[]> DecodeWithFirstChunkAsync(
+        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
+        CancellationToken cancellationToken = default) =>
+        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples, audioStreamIndex, cancellationToken);
+
+    private static async IAsyncEnumerable<float[]> DecodeCoreAsync(
+        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        if (chunkSamples <= 0) throw new ArgumentOutOfRangeException(nameof(chunkSamples));
+        if (firstChunkSamples <= 0 || firstChunkSamples > chunkSamples) throw new ArgumentOutOfRangeException(nameof(firstChunkSamples));
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
             var receivedAudio = false;
-            await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples,
+            await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
                 audioStreamIndex, attempt > 0, false, cancellationToken).ConfigureAwait(false))
             {
                 receivedAudio = true;
@@ -33,14 +49,14 @@ internal static class AsrAudioDecoder
         if (startMicroseconds > 0)
         {
             // Preserve the WebM/Opus empty-seek fallback without retaining the prefix.
-            await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples,
+            await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
                 audioStreamIndex, true, true, cancellationToken).ConfigureAwait(false))
                 yield return chunk;
         }
     }
 
     private static async IAsyncEnumerable<float[]> DecodeOnceAsync(
-        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int? audioStreamIndex,
+        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
         bool probeMore, bool discardPrefix,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -71,7 +87,7 @@ internal static class AsrAudioDecoder
         try
         {
             var skipSamples = discardPrefix ? (long)Math.Floor(startMicroseconds * (double)SampleRate / 1_000_000) : 0;
-            await foreach (var chunk in ReadChunksAsync(process.StandardOutput.BaseStream, chunkSamples, skipSamples, cancellationToken).ConfigureAwait(false))
+            await foreach (var chunk in ReadChunksCoreAsync(process.StandardOutput.BaseStream, chunkSamples, firstChunkSamples, skipSamples, cancellationToken).ConfigureAwait(false))
                 yield return chunk;
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
             var error = await errorTask.ConfigureAwait(false);
@@ -87,16 +103,30 @@ internal static class AsrAudioDecoder
         }
     }
 
-    internal static async IAsyncEnumerable<float[]> ReadChunksAsync(
+    internal static IAsyncEnumerable<float[]> ReadChunksAsync(
         Stream pcm, int chunkSamples, long skipSamples = 0,
+        CancellationToken cancellationToken = default) =>
+        ReadChunksCoreAsync(pcm, chunkSamples, chunkSamples, skipSamples, cancellationToken);
+
+    internal static IAsyncEnumerable<float[]> ReadChunksWithFirstChunkAsync(
+        Stream pcm, int chunkSamples, int firstChunkSamples, long skipSamples = 0,
+        CancellationToken cancellationToken = default) =>
+        ReadChunksCoreAsync(pcm, chunkSamples, firstChunkSamples, skipSamples, cancellationToken);
+
+    private static async IAsyncEnumerable<float[]> ReadChunksCoreAsync(
+        Stream pcm, int chunkSamples, int firstChunkSamples, long skipSamples,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         if (chunkSamples <= 0) throw new ArgumentOutOfRangeException(nameof(chunkSamples));
+        if (firstChunkSamples <= 0 || firstChunkSamples > chunkSamples) throw new ArgumentOutOfRangeException(nameof(firstChunkSamples));
         var buffer = new byte[checked(chunkSamples * sizeof(float))];
+        var first = true;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var count = await pcm.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+            var readSize = first ? checked(firstChunkSamples * sizeof(float)) : buffer.Length;
+            first = false;
+            var count = await pcm.ReadAtLeastAsync(buffer.AsMemory(0, readSize), readSize, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
             if (count == 0) yield break;
             if (count % sizeof(float) != 0)
                 throw new AsrWorkerException("AUDIO_DECODE_ERROR", "FFmpeg returned an incomplete float PCM frame.");

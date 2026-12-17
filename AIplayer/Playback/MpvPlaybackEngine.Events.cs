@@ -146,6 +146,7 @@ public sealed partial class MpvPlaybackEngine
         // keep-open leaves the current file loaded at EOF, so mpv does not always
         // emit MPV_EVENT_END_FILE. Convert the eof-reached property into the same
         // one-shot event used by the normal end-file path.
+        SetBuffering(GetBool("paused-for-cache"));
         var eofReached = GetBool("eof-reached");
         var changed = false;
         if (position is not null)
@@ -171,10 +172,18 @@ public sealed partial class MpvPlaybackEngine
         else _eofReached = false;
     }
 
+    private void SetBuffering(bool value)
+    {
+        if (_isBuffering == value) return;
+        _isBuffering = value;
+        BufferingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void RaiseMediaEnded()
     {
         if (_eofReached) return;
         _eofReached = true;
+        SetBuffering(false);
         SetState(PlaybackState.Ended);
         MediaEnded?.Invoke(this, EventArgs.Empty);
     }

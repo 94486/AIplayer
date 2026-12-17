@@ -287,7 +287,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 HandlePlaybackPositionChanged,
                 _mediaNavigation.AutoAdvanceAsync,
                 _chrome.UpdateIcons,
-                ShowMessageAsync));
+                ShowMessageAsync,
+                () => StatusText.Text));
         _playbackController.ApplyToolbarSize();
         _shortcuts = new ShortcutController(
             new ShortcutViewElements(
@@ -331,7 +332,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 _playbackController.SetAbStart,
                 _playbackController.SetAbEnd,
                 _playbackController.ClearAb,
-                _playbackController.RefreshRepeatToolTip));
+                _playbackController.RefreshRepeatToolTip,
+                AdjustSubtitleOffset));
         if (_appWindow is not null) { _appWindow.Closing += OnAppWindowClosing; _appWindow.Changed += OnAppWindowChanged; }
         Closed += OnWindowClosed;
         RootGrid.ActualThemeChanged += OnRootActualThemeChanged;
@@ -483,6 +485,28 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     }
 
     private void TryPlayback(Action action) { try { action(); } catch (Exception exception) { StatusText.Text = exception.Message; } }
+    private void AdjustSubtitleOffset(int deltaMilliseconds)
+    {
+        var current = _settings.Subtitle.SyncOffsetMs;
+        var updated = Math.Clamp(current + deltaMilliseconds, SubtitleSettings.MinimumSyncOffsetMs, SubtitleSettings.MaximumSyncOffsetMs);
+        if (updated != current)
+        {
+            _settings.Subtitle.SyncOffsetMs = updated;
+            TryPlayback(() => _playback.ConfigureSubtitleSyncOffset(updated));
+            ScheduleSubtitleOverlaySync(force: true);
+            _ = SaveSubtitleOffsetAsync();
+        }
+        if (_playback.IsAvailable)
+        {
+            var signed = updated.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture);
+            TryPlayback(() => _playback.ShowOsdText(F("OsdSubtitleOffset", signed), 1.5));
+        }
+    }
+    private async Task SaveSubtitleOffsetAsync()
+    {
+        try { await SettingsService.CreateDefault().SaveAsync(_settings); }
+        catch (Exception exception) { await AppLog.WriteAsync("warning", "settings", "SUBTITLE_OFFSET_SAVE_ERROR", exception.Message, exception); }
+    }
     private void SeekAndRestartAi(TimeSpan requestedPosition, Action seek)
     {
         TryPlayback(seek);

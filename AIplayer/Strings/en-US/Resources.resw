@@ -281,4 +281,7 @@ Trust this certificate and connect?</value></data>
   <data name="VoxNexusModelBox.PlaceholderText" xml:space="preserve"><value>Empty uses asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf</value></data>
   <data name="LocalOnlyDescription.Text" xml:space="preserve"><value>All inference runs locally: VoxNexus (default), Hy-MT3, llama.cpp, Ollama, LM Studio or Unsloth Desktop. No cloud providers are used.</value></data>
   <data name="PlaybackStateEnded" xml:space="preserve"><value>Finished</value></data>
+  <data name="OsdSeekTarget" xml:space="preserve"><value>Seek: {0} / {1}</value></data>
+  <data name="OsdSubtitleOffset" xml:space="preserve"><value>Subtitle offset: {0} ms</value></data>
+  <data name="StatusBuffering" xml:space="preserve"><value>Buffering…</value></data>
 </root>

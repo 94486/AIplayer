@@ -19,6 +19,31 @@ public sealed class AsrStreamingTests
     }
 
     [Fact]
+    public async Task ShortFirstChunkEmitsAudioEarlyWithoutLosingSamples()
+    {
+        float[] samples = [0, 0.1f, -0.2f, 1, -1, 0.5f, 0.25f, 4, 5, 6];
+        using var pcm = new ShortReadStream(MemoryMarshal.AsBytes(samples.AsSpan()).ToArray());
+        var chunks = new List<float[]>();
+        await foreach (var chunk in AsrAudioDecoder.ReadChunksWithFirstChunkAsync(pcm, chunkSamples: 4, firstChunkSamples: 2)) chunks.Add(chunk);
+        Assert.Equal([2, 4, 4], chunks.Select(chunk => chunk.Length));
+        Assert.Equal(samples, chunks.SelectMany(chunk => chunk));
+    }
+
+    [Fact]
+    public async Task ShortFirstChunkHandlesSkipAcrossBoundaryAndValidatesBounds()
+    {
+        float[] samples = [1, 2, 3, 4, 5, 6, 7, 8];
+        using var pcm = new ShortReadStream(MemoryMarshal.AsBytes(samples.AsSpan()).ToArray());
+        var received = new List<float>();
+        await foreach (var chunk in AsrAudioDecoder.ReadChunksWithFirstChunkAsync(pcm, chunkSamples: 4, firstChunkSamples: 2, skipSamples: 3))
+            received.AddRange(chunk);
+        Assert.Equal([4f, 5f, 6f, 7f, 8f], received);
+
+        await using var invalid = AsrAudioDecoder.ReadChunksWithFirstChunkAsync(new MemoryStream(), chunkSamples: 4, firstChunkSamples: 5).GetAsyncEnumerator();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => invalid.MoveNextAsync().AsTask());
+    }
+
+    [Fact]
     public async Task StreamingSeekFallbackDiscardsPrefixAcrossChunks()
     {
         float[] samples = [1, 2, 3, 4, 5, 6, 7];

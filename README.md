@@ -113,7 +113,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 ## 快捷键
 - 空格：播放/暂停；`Ctrl+B` / `Ctrl+F`：上一个/下一个媒体；`Ctrl+1/2/3`：切换时间轴/状态栏/侧栏显示。
 - `Left` / `Right`：按设置间隔后退/前进；`Up` / `Down`：音量 ±5；`M`：静音；`V`：显示/隐藏字幕。
-- `Ctrl+Left/Right`：上一条/下一条字幕；`Ctrl+S` / `Ctrl+Shift+S`：保存/另存字幕；`Ctrl+Z` / `Ctrl+Y`：撤销/重做；`Delete`：删除选中字幕。
+- `Ctrl+Left/Right`：上一条/下一条字幕；`Alt+Left/Right`：以 50 ms 步进调整字幕显示偏移（OSD 提示并自动保存）；`Ctrl+S` / `Ctrl+Shift+S`：保存/另存字幕；`Ctrl+Z` / `Ctrl+Y`：撤销/重做；`Delete`：删除选中字幕。
 - `Ctrl+W`：关闭应用；`Enter` / `F` / `F11`：切换全屏；`Esc`：退出全屏；`Home` / `End`：跳到开头/结尾。
 - `[` / `]`：设置 A/B 循环起止点；`\`：清除 A/B 循环；`Backspace`：从 A 点（未设置则从头）播放；`Ctrl+Shift+N`：从头播放当前媒体。
 
