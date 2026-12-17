@@ -109,3 +109,11 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 校验：erify-deps.ps1 25/25 个文件字节数与 SHA-256 通过；zip SHA-256 为 8e5473d1530dab15baec62e08355309f5a163ef9e653b3851a4a03709279e798，与 .sha256 文件一致。
 - 构建与测试：dotnet build AIplayer.slnx -c Debug -warnaserror 0 警告 0 错误；单元测试 337/337 通过。
 - 相对 2.0.0 的主要变化见 CHANGELOG.md 2.1.0 节（工程化拆分/CI/文档、网络缓冲提示、seek 目标 OSD、字幕偏移快捷键、首块 5 秒快速出字幕）。
+
+## 7. 2.2.0 分包发布与离线资源包（2026-12-17）
+
+- 版本：Package.appxmanifest 为 2.2.0.0；`dotnet build -c Debug -warnaserror` 0 警告 0 错误；单元测试 351/351 通过（含新增 `OfflinePackServiceTests` 14 个用例）。
+- 程序包（lite）：`dist/AIplayer-2.2.0-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.2.0-portable-win-x64-lite.zip`（135.2 MB，141,762,002 字节，519 个条目），SHA-256 为 a63d8eb4059ba422693b7e24036afd9435c209136ce7db53ebc339c7df56ca26，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1（mpv-2.dll）通过。
+- 离线资源包：`dist/AIplayer-resource-pack-v1.0.0-win-x64.zip`（3,890.8 MB，4,079,760,208 字节），根目录 `pack.json` 列出 24 个 `asr-worker` 文件，解压后合计 4,634,983,531 字节；SHA-256 为 e2e78773c437046a3875a01c8391cd194a38d36533662668f9b64d9e82934e90，与 `.sha256` 一致。
+- 打包命令：`pwsh scripts\package-portable.ps1 -SkipWorker`；`pwsh scripts\package-resource-pack.ps1 -WorkerDirectory <2.1.0 包内 asr-worker> -PackVersion 1.0.0`。
+- 实包验证：使用打包后的 `AIplayer.Core` 运行 `OfflinePackService` 读取 `pack.json` 成功（kind=asr-worker、version=1.0.0、24 个文件）；首次 `ImportAsync` 向空目录安装 24 个文件、4,634,983,531 字节且逐文件通过 SHA-256 校验，临时目录已清理；二次导入 24 个文件全部跳过（8.8 秒）。导入流程的 GUI 按钮尚未实机点击验证。

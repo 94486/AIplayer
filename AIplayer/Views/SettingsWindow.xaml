@@ -239,9 +239,10 @@
                     <Button x:Uid="ClearAsrWorkerFolderButton" Grid.Column="2" Content="Clear" Click="OnClearAsrWorkerFolderClick" />
                 </Grid>
                 <TextBox x:Name="AsrModelFolderBox" IsReadOnly="True" />
-                <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Button x:Uid="InstallAsrButton" x:Name="InstallAsrButton" Content="Install" Style="{StaticResource AccentButtonStyle}" Click="OnInstallAsrClick" />
-                    <TextBlock x:Name="AsrInstallStatusText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button x:Uid="ImportOfflinePackButton" x:Name="ImportOfflinePackButton" Grid.Column="1" Content="Import offline pack…" Click="OnImportOfflinePackClick" />
+                    <TextBlock x:Name="AsrInstallStatusText" Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </Grid>
                 <ProgressBar x:Name="AsrInstallProgressBar" Minimum="0" Maximum="100" Visibility="Collapsed" />
             </StackPanel></Border>

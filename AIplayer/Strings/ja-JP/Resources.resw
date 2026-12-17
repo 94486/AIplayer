@@ -284,4 +284,22 @@ SHA-256: {3}
   <data name="OsdSeekTarget" xml:space="preserve"><value>シーク: {0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕オフセット: {0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>バッファリング中…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>オフラインパックをインポート…</value></data>
+  <data name="OfflinePackConfirmTitle" xml:space="preserve"><value>オフラインリソースパックのインポート</value></data>
+  <data name="OfflinePackConfirmMessage" xml:space="preserve"><value>パックのバージョン：{0}&#10;ファイル数：{1}、展開後のサイズ：{2}&#10;インストール先：{3}&#10;&#10;検証に合格した既存ファイルはスキップされ、すべてのファイルの検証後にのみ旧ファイルが置き換えられます。</value></data>
+  <data name="OfflinePackConfirmPrimary" xml:space="preserve"><value>インポート</value></data>
+  <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>オフラインリソースパックを確認中…</value></data>
+  <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>既存ファイルを検証中…</value></data>
+  <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>既存ファイルを検証中：{0}</value></data>
+  <data name="OfflinePackExtractingMessage" xml:space="preserve"><value>展開して検証中：{0}（{1} / {2}）</value></data>
+  <data name="OfflinePackCompleteMessage" xml:space="preserve"><value>オフラインリソースパックをインポートしました（新規 {0} 件、スキップ {1} 件）</value></data>
+  <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>インポートを完了中…</value></data>
+  <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>オフラインリソースパックの準備完了</value></data>
+  <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>ランタイムとモデルが {0} に準備されました。</value></data>
+  <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>オフラインリソースパックのインポートをキャンセルしました</value></data>
+  <data name="OfflinePackFailedTitle" xml:space="preserve"><value>オフラインリソースパックのインポートエラー</value></data>
+  <data name="OfflinePackFailedMessage" xml:space="preserve"><value>オフラインリソースパックのインポートに失敗しました</value></data>
+  <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>有効な AIplayer オフラインリソースパックではありません：{0}</value></data>
+  <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>オフラインリソースパックがこのアプリのバージョンと一致しないか、破損しています：{0}</value></data>
+  <data name="OfflinePackErrorSpace" xml:space="preserve"><value>ディスクの空き容量が不足しています：{0}</value></data>
 </root>

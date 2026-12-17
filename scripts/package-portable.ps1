@@ -24,7 +24,8 @@ param(
     [string]$WorkerDirectory,
     [string]$OutputDirectory,
     [switch]$SkipPublish,
-    [switch]$SkipZip
+    [switch]$SkipZip,
+    [switch]$SkipWorker
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,18 +43,24 @@ elseif ($Version -ne $manifestShort) {
     throw "Version '$Version' does not match Package.appxmanifest ($manifestVersion). Update the manifest instead of passing -Version."
 }
 
-if (-not $WorkerDirectory) {
+if ($SkipWorker) {
+    $WorkerDirectory = $null
+}
+elseif (-not $WorkerDirectory) {
     $candidate = Join-Path $root "asr-worker"
     if (Test-Path $candidate) { $WorkerDirectory = $candidate }
-    else { throw "Specify -WorkerDirectory pointing at a prepared asr-worker folder (crispasr, ffmpeg, voxnexus, models)." }
+    else { throw "Specify -WorkerDirectory pointing at a prepared asr-worker folder (crispasr, ffmpeg, voxnexus, models), or pass -SkipWorker for an app-only (lite) package." }
 }
-foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf", "models\qwen3-forced-aligner-0.6b-q8_0.gguf", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
-    $p = Join-Path $WorkerDirectory $required
-    if (-not (Test-Path $p)) { throw "Missing runtime asset: $p" }
+if (-not $SkipWorker) {
+    foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf", "models\qwen3-forced-aligner-0.6b-q8_0.gguf", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
+        $p = Join-Path $WorkerDirectory $required
+        if (-not (Test-Path $p)) { throw "Missing runtime asset: $p" }
+    }
 }
 
+$packageSuffix = if ($SkipWorker) { "-lite" } else { "" }
 if (-not $OutputDirectory) {
-    $OutputDirectory = Join-Path $root "dist\AIplayer-$Version-portable-win-x64"
+    $OutputDirectory = Join-Path $root "dist\AIplayer-$Version-portable-win-x64$packageSuffix"
 }
 if (Test-Path $OutputDirectory) { Remove-Item -Recurse -Force $OutputDirectory }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
@@ -68,12 +75,17 @@ if (-not (Test-Path (Join-Path $OutputDirectory "AIplayer.exe"))) {
 }
 
 Write-Host "Copying runtime, models and documentation..." -ForegroundColor Cyan
-$workerDest = Join-Path $OutputDirectory "asr-worker"
-New-Item -ItemType Directory -Force -Path $workerDest | Out-Null
-foreach ($dir in @("crispasr", "ffmpeg", "voxnexus", "models")) {
-    $src = Join-Path $WorkerDirectory $dir
-    if (Test-Path $src) {
-        Copy-Item -Path $src -Destination $workerDest -Recurse -Force
+if ($SkipWorker) {
+    Write-Host "Skipping asr-worker (lite package): ship the offline resource pack separately." -ForegroundColor Yellow
+}
+else {
+    $workerDest = Join-Path $OutputDirectory "asr-worker"
+    New-Item -ItemType Directory -Force -Path $workerDest | Out-Null
+    foreach ($dir in @("crispasr", "ffmpeg", "voxnexus", "models")) {
+        $src = Join-Path $WorkerDirectory $dir
+        if (Test-Path $src) {
+            Copy-Item -Path $src -Destination $workerDest -Recurse -Force
+        }
     }
 }
 foreach ($file in @("README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "screenshot.png", "dependencies.json")) {
@@ -85,13 +97,18 @@ if (Test-Path (Join-Path $root "docs")) {
 }
 
 Write-Host "Verifying runtime/model hashes against dependencies.json..." -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $OutputDirectory
+if ($SkipWorker) {
+    & (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $OutputDirectory -ExcludeAsrWorker
+}
+else {
+    & (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $OutputDirectory
+}
 if ($LASTEXITCODE -ne 0) { throw "Dependency verification failed for $OutputDirectory" }
 
 if (-not $SkipZip) {
     $dist = Join-Path $root "dist"
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $zip = Join-Path $dist "AIplayer-$Version-portable-win-x64.zip"
+    $zip = Join-Path $dist "AIplayer-$Version-portable-win-x64$packageSuffix.zip"
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Write-Host "Compressing $zip..." -ForegroundColor Cyan
     Compress-Archive -Path (Join-Path $OutputDirectory "*") -DestinationPath $zip -CompressionLevel Optimal

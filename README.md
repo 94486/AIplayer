@@ -47,7 +47,12 @@
 
 ## 绿色版结构（portable / green）
 
-发布包解压即用，无需安装，不写注册表（文件关联需在设置中手动登记）。模型、语音运行时与 FFmpeg 全部随包提供：
+发布包解压即用，无需安装，不写注册表（文件关联需在设置中手动登记）。提供两种分发方式：
+
+- **完整绿色包**（`AIplayer-<版本>-portable-win-x64.zip`）：已包含 `asr-worker/`，解压即用。
+- **分包下载**：**程序包**（`AIplayer-<版本>-portable-win-x64-lite.zip`，不含 `asr-worker`，约 135 MB）+ **离线资源包**（`AIplayer-resource-pack-v<包版本>-win-x64.zip`，约 4 GB，含全部运行时与模型）。先解压程序包，再在设置页「自动语音识别」→ **导入离线资源包…** 选择资源包 zip；程序会按 `dependencies.json` 钉定的字节数与 SHA-256 逐文件校验，全部通过后才替换旧文件，已存在且校验通过的文件会自动跳过。资源包结构为 zip 根目录的 `pack.json` + `asr-worker/...`，由 `scripts/package-resource-pack.ps1` 生成。
+
+完整绿色包 / 导入离线资源包后的目录结构：
 
 ```text
 AIplayer/
@@ -98,8 +103,14 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 # 4. 校验依赖完整性（字节数 + SHA-256）
 .\scripts\verify-deps.ps1 -RootDirectory <包含 asr-worker 与 mpv-2.dll 的目录>
 
-# 5. 发布并打包绿色版（版本号从 Package.appxmanifest 读取，zip 旁生成 .sha256）
-.\scripts\package-portable.ps1 -WorkerDirectory <asr-worker 目录> -MpvDirectory <mpv-2.dll 所在目录>
+# 5. 发布并打包完整绿色版（版本号从 Package.appxmanifest 读取，zip 旁生成 .sha256）
+.\scripts\package-portable.ps1 -WorkerDirectory <asr-worker 目录>
+
+# 6. 分包发布（任选其一或同时进行）
+#    6a. 程序包（不含 asr-worker，约 135 MB）
+.\scripts\package-portable.ps1 -SkipWorker
+#    6b. 离线资源包（约 4 GB，zip 内 pack.json + asr-worker/...，并生成 .sha256）
+.\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.0.0
 ```
 
 解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。详细分层、partial 拆分约定、设置迁移、依赖校验、日志与异常策略见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)。CI 配置位于 `.github/workflows/ci.yml`（Windows runner 上 `restore → build -warnaserror → test`）。
@@ -124,7 +135,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 ## 源码获取（GPL-2.0 二进制分发说明）
 
-AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.1.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.2.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
 - `scripts/` 构建、依赖获取/校验与绿色包打包脚本；

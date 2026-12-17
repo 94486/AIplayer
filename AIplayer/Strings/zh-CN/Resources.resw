@@ -600,4 +600,22 @@ SHA-256：{3}
   <data name="OsdSeekTarget" xml:space="preserve"><value>定位：{0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕显示偏移：{0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>正在缓冲…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>导入离线资源包…</value></data>
+  <data name="OfflinePackConfirmTitle" xml:space="preserve"><value>导入离线资源包</value></data>
+  <data name="OfflinePackConfirmMessage" xml:space="preserve"><value>离线资源包版本：{0}&#10;文件数：{1}，解压后大小：{2}&#10;安装目录：{3}&#10;&#10;已存在且校验通过的文件会跳过；全部文件校验通过后才会替换旧文件。</value></data>
+  <data name="OfflinePackConfirmPrimary" xml:space="preserve"><value>导入</value></data>
+  <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>正在检查离线资源包…</value></data>
+  <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>正在校验已安装文件…</value></data>
+  <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>正在校验已安装文件：{0}</value></data>
+  <data name="OfflinePackExtractingMessage" xml:space="preserve"><value>正在解压并校验：{0}（{1} / {2}）</value></data>
+  <data name="OfflinePackCompleteMessage" xml:space="preserve"><value>离线资源包导入完成（新安装 {0} 个文件，跳过 {1} 个）</value></data>
+  <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>正在完成导入…</value></data>
+  <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>离线资源包已就绪</value></data>
+  <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>运行时和模型已在 {0} 中就绪。</value></data>
+  <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>离线资源包导入已取消</value></data>
+  <data name="OfflinePackFailedTitle" xml:space="preserve"><value>离线资源包导入错误</value></data>
+  <data name="OfflinePackFailedMessage" xml:space="preserve"><value>离线资源包导入失败</value></data>
+  <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>文件不是有效的 AIplayer 离线资源包：{0}</value></data>
+  <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>离线资源包与当前程序版本不匹配或已损坏：{0}</value></data>
+  <data name="OfflinePackErrorSpace" xml:space="preserve"><value>目标磁盘空间不足：{0}</value></data>
 </root>

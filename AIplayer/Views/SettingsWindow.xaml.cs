@@ -503,6 +503,7 @@ public sealed partial class SettingsWindow : Window
         if (_asrInstallCancellation is not null) return;
         _asrInstallCancellation = new CancellationTokenSource();
         InstallAsrButton.IsEnabled = false;
+        ImportOfflinePackButton.IsEnabled = false;
         AsrInstallProgressBar.Visibility = Visibility.Visible;
         AsrInstallProgressBar.IsIndeterminate = true;
         AsrInstallStatusText.Text = L("AsrInstallStartingMessage");
@@ -545,7 +546,139 @@ public sealed partial class SettingsWindow : Window
             _asrInstallCancellation.Dispose();
             _asrInstallCancellation = null;
             InstallAsrButton.IsEnabled = true;
+            ImportOfflinePackButton.IsEnabled = true;
         }
+    }
+
+    private async void OnImportOfflinePackClick(object sender, RoutedEventArgs e)
+    {
+        if (_asrInstallCancellation is not null) return;
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+        picker.FileTypeFilter.Add(".zip");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+        var file = await picker.PickSingleFileAsync();
+        if (file is null) return;
+
+        var workerDirectory = ResolveAsrWorkerDirectory(AsrWorkerFolderBox.Text);
+        var service = new OfflinePackService(workerDirectory);
+        OfflinePackInfo info;
+        try
+        {
+            info = await Task.Run(() => service.ReadInfo(file.Path));
+        }
+        catch (OfflinePackException exception)
+        {
+            ShowOfflinePackError(exception);
+            return;
+        }
+        catch (Exception exception)
+        {
+            StatusBar.Title = L("OfflinePackFailedTitle");
+            StatusBar.Message = exception.Message;
+            StatusBar.Severity = InfoBarSeverity.Error;
+            StatusBar.IsOpen = true;
+            return;
+        }
+
+        var confirmation = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = L("OfflinePackConfirmTitle"),
+            Content = F("OfflinePackConfirmMessage", info.Version, info.Files.Count, FormatBytes(info.TotalBytes), workerDirectory),
+            PrimaryButtonText = L("OfflinePackConfirmPrimary"),
+            CloseButtonText = L("CancelButtonText"),
+            DefaultButton = ContentDialogButton.Primary
+        };
+        if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+
+        _asrInstallCancellation = new CancellationTokenSource();
+        InstallAsrButton.IsEnabled = false;
+        ImportOfflinePackButton.IsEnabled = false;
+        AsrInstallProgressBar.Visibility = Visibility.Visible;
+        AsrInstallProgressBar.IsIndeterminate = true;
+        AsrInstallProgressBar.Value = 0;
+        AsrInstallStatusText.Text = L("OfflinePackCheckingMessage");
+        try
+        {
+            var progress = new Progress<OfflinePackProgress>(UpdateOfflinePackProgress);
+            var result = await service.ImportAsync(file.Path, progress, _asrInstallCancellation.Token);
+            AsrRuntimePaths.SetWorkerDirectory(workerDirectory);
+            _settings.Asr.WorkerDirectory = EmptyToNull(AsrWorkerFolderBox.Text);
+            CrispAsrRuntimeBox.Text = AsrRuntimePaths.CrispAsrRuntimeDirectory;
+            AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory;
+            _settings.Asr.CrispAsrRuntimeDirectory = AsrRuntimePaths.CrispAsrRuntimeDirectory;
+            _settings.Asr.ModelPath = AsrModels.FileNameFor(_settings.Asr.Model);
+            _settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
+            await _service.SaveAsync(_settings);
+            AsrInstallProgressBar.IsIndeterminate = false;
+            AsrInstallProgressBar.Value = 100;
+            AsrInstallStatusText.Text = F("OfflinePackCompleteMessage", result.InstalledFiles, result.SkippedFiles);
+            StatusBar.Title = L("OfflinePackCompleteTitle");
+            StatusBar.Message = F("OfflinePackCompleteDetail", workerDirectory);
+            StatusBar.Severity = InfoBarSeverity.Success;
+            StatusBar.IsOpen = true;
+        }
+        catch (OperationCanceledException)
+        {
+            AsrInstallProgressBar.IsIndeterminate = false;
+            AsrInstallStatusText.Text = L("OfflinePackCancelledMessage");
+        }
+        catch (OfflinePackException exception)
+        {
+            AsrInstallProgressBar.IsIndeterminate = false;
+            ShowOfflinePackError(exception);
+        }
+        catch (Exception exception)
+        {
+            AsrInstallProgressBar.IsIndeterminate = false;
+            AsrInstallStatusText.Text = L("OfflinePackFailedMessage");
+            StatusBar.Title = L("OfflinePackFailedTitle");
+            StatusBar.Message = exception.Message;
+            StatusBar.Severity = InfoBarSeverity.Error;
+            StatusBar.IsOpen = true;
+        }
+        finally
+        {
+            _asrInstallCancellation.Dispose();
+            _asrInstallCancellation = null;
+            InstallAsrButton.IsEnabled = true;
+            ImportOfflinePackButton.IsEnabled = true;
+        }
+    }
+
+    private void UpdateOfflinePackProgress(OfflinePackProgress update)
+    {
+        if (update.Progress is { } value)
+        {
+            AsrInstallProgressBar.IsIndeterminate = false;
+            AsrInstallProgressBar.Value = Math.Clamp(value, 0, 1) * 100;
+        }
+        else
+        {
+            AsrInstallProgressBar.IsIndeterminate = true;
+        }
+        AsrInstallStatusText.Text = update.Stage switch
+        {
+            "verify-existing" => string.IsNullOrEmpty(update.Message) ? L("OfflinePackVerifyingMessage") : F("OfflinePackVerifyingFileMessage", update.Message),
+            "extract" => F("OfflinePackExtractingMessage", update.Message, FormatBytes(update.ProcessedBytes), FormatBytes(update.TotalBytes)),
+            "complete" => L("OfflinePackCompleteStatusMessage"),
+            _ => update.Message
+        };
+    }
+
+    private void ShowOfflinePackError(OfflinePackException exception)
+    {
+        AsrInstallStatusText.Text = L("OfflinePackFailedMessage");
+        StatusBar.Title = L("OfflinePackFailedTitle");
+        StatusBar.Message = exception.Code switch
+        {
+            "INSUFFICIENT_SPACE" => F("OfflinePackErrorSpace", exception.Message),
+            "MANIFEST_MISMATCH" => F("OfflinePackErrorMismatch", exception.Message),
+            "UNSUPPORTED_PACK" or "INVALID_PACK" => F("OfflinePackErrorInvalid", exception.Message),
+            _ => exception.Message
+        };
+        StatusBar.Severity = InfoBarSeverity.Error;
+        StatusBar.IsOpen = true;
     }
 
     private void UpdateAsrInstallationProgress(AsrInstallationProgress update)

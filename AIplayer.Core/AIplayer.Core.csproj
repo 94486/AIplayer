@@ -18,4 +18,8 @@
   <ItemGroup>
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Single source of truth for pinned runtime/model hashes used by the offline pack importer. -->
+    <EmbeddedResource Include="..\dependencies.json" LogicalName="AIplayer.Core.dependencies.json" Link="dependencies.json" />
+  </ItemGroup>
 </Project>

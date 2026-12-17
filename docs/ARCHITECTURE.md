@@ -19,7 +19,7 @@ AIplayer.slnx
 
 | 目录 | 职责 |
 |---|---|
-| `Asr/` | ASR 模型定义与完整性校验（`ModelIntegrity`）、`AsrWorkerClient`、安装与下载（`AsrInstallationService`）、音频解码（`AsrAudioDecoder`）、分段/时间戳/实时字幕算法 |
+| `Asr/` | ASR 模型定义与完整性校验（`ModelIntegrity`）、`AsrWorkerClient`、安装与下载（`AsrInstallationService`）、离线资源包导入（`OfflinePackService` + 嵌入的 `DependencyManifest`）、音频解码（`AsrAudioDecoder`）、分段/时间戳/实时字幕算法 |
 | `Llm/` | 本地翻译与 LLM Provider（VoxNexus、OpenAI 兼容、Google/Gemini）、翻译语言与队列 |
 | `Subtitle/` | 字幕文档模型、SRT/VTT/ASS 读写、编辑命令、文本流处理 |
 | `Timeline/`、`History/` | 时间轴布局与撤销/重做栈 |
@@ -57,8 +57,10 @@ AIplayer.slnx
 - `global.json` 锁定 .NET SDK 11.0.100（`rollForward: latestFeature`，不允许预览版）。
 - `dependencies.json`（schemaVersion 1）是随包二进制与模型的单一清单：每个条目的相对路径、字节数、SHA-256，以及模型/压缩包的下载 URL。
 - `scripts/fetch-deps.ps1`：从本地目录拷贝或按清单下载并解压运行时/模型，最后调用 `verify-deps.ps1`。
-- `scripts/verify-deps.ps1`：按 `dependencies.json` 校验字节数与 SHA-256（`-AllowMissing` 用于仓库根目录检查，缺失只报告不失败）。
-- `scripts/package-portable.ps1`：版本号从 `AIplayer/Package.appxmanifest` 读取（`-Version` 不一致即失败），打包前校验输出目录、复制清单与文档，zip 后生成 `.sha256`。
+- `scripts/verify-deps.ps1`：按 `dependencies.json` 校验字节数与 SHA-256（`-AllowMissing` 用于仓库根目录检查，缺失只报告不失败；`-ExcludeAsrWorker` 用于校验不含 `asr-worker` 的 lite 包）。
+- `scripts/package-portable.ps1`：版本号从 `AIplayer/Package.appxmanifest` 读取（`-Version` 不一致即失败），打包前校验输出目录、复制清单与文档，zip 后生成 `.sha256`；`-SkipWorker` 生成不含 `asr-worker` 的 `...-portable-win-x64-lite.zip` 程序包。
+- `scripts/package-resource-pack.ps1`：校验 `asr-worker` 源文件与 `dependencies.json` 一致后，生成根目录含 `pack.json`（`schemaVersion=1`、`kind="asr-worker"`、`version`、`createdAt`、`files[].path/bytes/sha256`）的离线资源包 `dist/AIplayer-resource-pack-v<PackVersion>-win-x64.zip` 及 `.sha256`。
+- `AIplayer.Core` 通过 `EmbeddedResource` 嵌入 `dependencies.json`（`DependencyManifest`）；`OfflinePackService` 读取离线资源包 `pack.json` 并与钉定清单逐项比对，解压到 `WorkerDirectory\.offline-import-<guid>` 边写边算 SHA-256，全部通过后 `File.Move(overwrite:true)` 原子提交，异常统一为 `OfflinePackException{Code}`（`INVALID_PACK` / `UNSUPPORTED_PACK` / `MANIFEST_MISMATCH` / `INSUFFICIENT_SPACE` / `EXTRACT_FAILED` / `INSTALL_FAILED`）。
 - 应用内模型下载（`AsrInstallationService.DownloadModelAsync`）使用 `ModelIntegrity` 的钉定大小与 SHA-256：支持 HTTP Range 断点续传（`.download` 临时文件），下载完成后先校验 SHA-256 再跑 GGUF 校验器，通过后才落盘；已存在但哈希不符的模型会被删除重下。
 
 ## 进程与网络资源

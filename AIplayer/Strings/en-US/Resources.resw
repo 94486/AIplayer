@@ -284,4 +284,22 @@ Trust this certificate and connect?</value></data>
   <data name="OsdSeekTarget" xml:space="preserve"><value>Seek: {0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>Subtitle offset: {0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>Buffering…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>Import offline pack…</value></data>
+  <data name="OfflinePackConfirmTitle" xml:space="preserve"><value>Import offline resource pack</value></data>
+  <data name="OfflinePackConfirmMessage" xml:space="preserve"><value>Offline pack version: {0}&#10;Files: {1}, extracted size: {2}&#10;Install folder: {3}&#10;&#10;Existing files that pass verification are skipped; old files are replaced only after every file is verified.</value></data>
+  <data name="OfflinePackConfirmPrimary" xml:space="preserve"><value>Import</value></data>
+  <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>Checking offline resource pack…</value></data>
+  <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>Verifying installed files…</value></data>
+  <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>Verifying installed file: {0}</value></data>
+  <data name="OfflinePackExtractingMessage" xml:space="preserve"><value>Extracting and verifying: {0} ({1} / {2})</value></data>
+  <data name="OfflinePackCompleteMessage" xml:space="preserve"><value>Offline resource pack imported ({0} installed, {1} skipped)</value></data>
+  <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>Finishing import…</value></data>
+  <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>Offline resource pack ready</value></data>
+  <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>The runtime and models are ready in {0}.</value></data>
+  <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>Offline resource pack import cancelled</value></data>
+  <data name="OfflinePackFailedTitle" xml:space="preserve"><value>Offline resource pack import error</value></data>
+  <data name="OfflinePackFailedMessage" xml:space="preserve"><value>Offline resource pack import failed</value></data>
+  <data name="OfflinePackErrorInvalid" xml:space="preserve"><value>The file is not a valid AIplayer offline resource pack: {0}</value></data>
+  <data name="OfflinePackErrorMismatch" xml:space="preserve"><value>The offline resource pack does not match this app version or is corrupted: {0}</value></data>
+  <data name="OfflinePackErrorSpace" xml:space="preserve"><value>Not enough disk space: {0}</value></data>
 </root>

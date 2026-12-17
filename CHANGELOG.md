@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.2.0] - 2026-12-17
+
+### 新增
+
+- **离线资源包导入**：设置页「自动语音识别」安装卡新增「导入离线资源包…」按钮。选择与程序分开发布的 `asr-worker` 离线资源包（zip 根目录含 `pack.json`）后，程序会先核对包清单与内置 `dependencies.json` 钉定的大小/SHA-256，再把运行时、FFmpeg、VoxNexus 与模型解压到临时目录并逐文件校验；已存在且校验通过的文件跳过，全部通过后才原子替换旧文件，失败或取消自动清理临时目录并保留原安装。
+- **分包发布**：`scripts/package-portable.ps1 -SkipWorker` 生成不含 `asr-worker` 的程序包（`*-portable-win-x64-lite.zip`，约 135 MB）；`scripts/package-resource-pack.ps1` 将完整 `asr-worker`（4 个 GGUF 模型 + crispasr + ffmpeg + voxnexus）打成独立离线资源包（`AIplayer-resource-pack-v1.0.0-win-x64.zip` + `.sha256`）。`verify-deps.ps1 -ExcludeAsrWorker` 支持 lite 包校验；`AIplayer.Core` 嵌入 `dependencies.json` 供离线包校验使用。
+
+### 测试
+
+- 新增 `OfflinePackServiceTests`：覆盖包信息读取、安装与重复导入跳过、损坏文件重装、清单不匹配、路径穿越、解压内容哈希不符、额外条目、schema/kind 校验、取消清理与进度回调。
+
 ## [2.1.0] - 2026-12-17
 
 ### 新增
