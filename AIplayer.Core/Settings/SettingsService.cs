@@ -11,7 +11,7 @@ public sealed class SettingsService
     // overlapping saves (for example closing while the preferences dialog
     // saves) cannot collide on the same .tmp path.
     private static readonly SemaphoreSlim SaveGate = new(1, 1);
-    private readonly string _path;
+    private readonly string[] _paths;
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         WriteIndented = true,
@@ -19,20 +19,45 @@ public sealed class SettingsService
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public SettingsService(string path) => _path = Path.GetFullPath(path);
+    public SettingsService(string path) : this([path])
+    {
+    }
 
+    internal SettingsService(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0) throw new ArgumentException("At least one settings path is required.", nameof(paths));
+        _paths = paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    internal IReadOnlyList<string> CandidatePaths => _paths;
+
+    /// <summary>
+    /// Portable/green builds keep settings beside the executable so they never depend on AppData
+    /// permissions; read-only installs (e.g. MSIX under Program Files) fall back to LocalAppData.
+    /// </summary>
     public static SettingsService CreateDefault()
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer");
-        return new SettingsService(Path.Combine(folder, "settings.json"));
+        var portable = Path.Combine(AppContext.BaseDirectory, "settings.json");
+        var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "settings.json");
+        return new SettingsService([portable, local]);
+    }
+
+    private string? SelectLoadPath()
+    {
+        foreach (var path in _paths)
+        {
+            if (File.Exists(path)) return path;
+        }
+        return null;
     }
 
     public AppLanguage LoadLanguage()
     {
-        if (!File.Exists(_path)) return AppLanguage.Default;
+        var path = SelectLoadPath();
+        if (path is null) return AppLanguage.Default;
         try
         {
-            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Language ?? AppLanguage.Default;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
@@ -43,10 +68,11 @@ public sealed class SettingsService
 
     public AppTheme LoadTheme()
     {
-        if (!File.Exists(_path)) return GeneralSettings.DefaultTheme;
+        var path = SelectLoadPath();
+        if (path is null) return GeneralSettings.DefaultTheme;
         try
         {
-            using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Theme ?? GeneralSettings.DefaultTheme;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
@@ -57,16 +83,17 @@ public sealed class SettingsService
 
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(_path)) return Normalize(new AppSettings());
+        var path = SelectLoadPath();
+        if (path is null) return Normalize(new AppSettings());
         try
         {
-            await using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read, 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
             return Normalize(await JsonSerializer.DeserializeAsync<AppSettings>(stream, _jsonOptions, cancellationToken).ConfigureAwait(false));
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            TryPreserveCorruptFile();
+            TryPreserveCorruptFile(path);
             return new AppSettings();
         }
     }
@@ -74,23 +101,42 @@ public sealed class SettingsService
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var directory = Path.GetDirectoryName(_path)!;
-        Directory.CreateDirectory(directory);
-        var temporaryPath = $"{_path}.{Guid.NewGuid():N}.tmp";
         await SaveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
+            Exception? lastError = null;
+            foreach (var path in _paths)
             {
-                await JsonSerializer.SerializeAsync(stream, settings, _jsonOptions, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                var directory = Path.GetDirectoryName(path)!;
+                string? temporaryPath = null;
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                    temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+                    await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
+                    {
+                        await JsonSerializer.SerializeAsync(stream, settings, _jsonOptions, cancellationToken).ConfigureAwait(false);
+                        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    }
+                    File.Move(temporaryPath, path, true);
+                    return;
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+                {
+                    lastError = exception;
+                }
+                finally
+                {
+                    try { if (temporaryPath is not null && File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+                }
             }
-            File.Move(temporaryPath, _path, true);
+            throw lastError ?? new IOException("No writable settings path was found.");
         }
         finally
         {
-            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
             SaveGate.Release();
         }
     }
@@ -109,12 +155,12 @@ public sealed class SettingsService
                value.Equals("OpenCode Zen", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void TryPreserveCorruptFile()
+    private static void TryPreserveCorruptFile(string path)
     {
         try
         {
-            var backup = $"{_path}.corrupt-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}";
-            File.Move(_path, backup, false);
+            var backup = $"{path}.corrupt-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}";
+            File.Move(path, backup, false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }

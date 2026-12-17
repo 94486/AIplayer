@@ -75,7 +75,7 @@ AIplayer/
 
 使用说明：
 1. 解压到任意目录，双击 `AIplayer.exe`。首次启动默认使用 **Qwen3-ASR Q4 + VoxNexus-MT Q4**，设置页「自动语音识别」或「AI」可切换。
-2. 用户设置保存在 `%LOCALAPPDATA%\AIplayer\settings.json`（删除即可恢复默认）；日志在 `%LOCALAPPDATA%\AIplayer\Logs`。
+2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。
 3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
 4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
 5. `asr-worker\ffmpeg` 内为 Gyan FFmpeg 9 essentials 构建；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。

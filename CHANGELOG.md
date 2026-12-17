@@ -2,6 +2,14 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.2.2] - 2026-12-17
+
+### 修复
+
+- **绿色版设置不再依赖 AppData 写入权限**：绿色包/便携版默认把 `settings.json` 保存在程序所在目录（与 `asr-worker` 同级）；仅当程序目录不可写（如 MSIX 安装到 Program Files）时才回退到 `%LOCALAPPDATA%\AIplayer\settings.json`。读取时若程序目录没有设置文件，会兼容读取旧的 LocalAppData 设置并在下次保存时迁移到程序目录；保存时按候选路径依次尝试，避免因某一目录无权限（如安全软件拦截 AppData）导致「设置保存失败」。
+- **便携版日志改写到程序目录 `Logs\`**：程序目录不可写时才使用 `%LOCALAPPDATA%\AIplayer\Logs`，与设置目录策略一致。
+- 新增 `SettingsServiceFallbackTests` 覆盖程序目录优先、回退旧路径读取与迁移、保存回退及全部不可写报错。
+
 ## [2.2.1] - 2026-12-17
 
 ### 修复

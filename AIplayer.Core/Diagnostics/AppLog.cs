@@ -7,8 +7,26 @@ public static class AppLog
 {
     private const long MaximumBytes = 5 * 1024 * 1024;
     private static readonly SemaphoreSlim WriteLock = new(1, 1);
-    public static string DirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "Logs");
+    public static string DirectoryPath { get; } = ResolveDirectory();
     public static string CurrentPath => Path.Combine(DirectoryPath, "app.jsonl");
+
+    private static string ResolveDirectory()
+    {
+        // Portable builds keep logs beside the executable instead of depending on AppData permissions.
+        var portable = Path.Combine(AppContext.BaseDirectory, "Logs");
+        try
+        {
+            Directory.CreateDirectory(portable);
+            var probe = Path.Combine(portable, ".write-test-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+            return portable;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "Logs");
+        }
+    }
 
     /// <summary>
     /// Records an intentionally swallowed exception (non-fatal degradation) at debug level.

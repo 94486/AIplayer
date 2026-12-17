@@ -124,3 +124,11 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 版本：Package.appxmanifest 为 2.2.1.0；`dotnet build -c Debug -warnaserror` 0 警告 0 错误；单元测试 351/351 通过。
 - 程序包（lite）：`dist/AIplayer-2.2.1-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.2.1-portable-win-x64-lite.zip`（135.2 MB，141,766,447 字节），SHA-256 为 f1322c5315c6ae5cb1371c5ad1c094f460f5b73715c6fbb0cec2020f1c24ee91，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
 - 离线资源包 v1.0.0 未变更，与 2.2.1 程序包直接配套使用。
+
+## 9. 2.2.2 修复版程序包（2026-12-17）
+
+- 背景：2.2.1 实机仍出现「设置保存失败：Access to the path '...\AppData\Local\AIplayer\settings.json.*.tmp' is denied」。绿色包不应依赖 AppData 写入权限：已改为便携版默认将 `settings.json` 保存在程序目录（与 `asr-worker` 同级），程序目录不可写时才回退到 `%LOCALAPPDATA%\AIplayer\settings.json`；读取兼容旧 LocalAppData 设置并在下次保存时迁移。日志同理：优先程序目录 `Logs\`，不可写时回退 `%LOCALAPPDATA%\AIplayer\Logs`。之前手动创建的 `%LOCALAPPDATA%\AIplayer` 空目录已删除。
+- 版本：Package.appxmanifest 为 2.2.2.0；`dotnet build -c Debug -warnaserror` 0 警告 0 错误；单元测试 357/357 通过（新增 `SettingsServiceFallbackTests` 6 个用例）。
+- 程序包（lite）：`dist/AIplayer-2.2.2-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.2.2-portable-win-x64-lite.zip`（135.2 MB，141,773,432 字节），SHA-256 为 a6394e3778f1db5b70cb5083525b42ae2e66507a901f1f194d2bab269c86d033，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
+- `package-portable.ps1` 新增 `-NoRestore` 开关，可在无网络/离线环境跳过 NuGet restore 直接发布。
+- 离线资源包 v1.0.0 未变更，与 2.2.2 程序包直接配套使用。

@@ -25,7 +25,8 @@ param(
     [string]$OutputDirectory,
     [switch]$SkipPublish,
     [switch]$SkipZip,
-    [switch]$SkipWorker
+    [switch]$SkipWorker,
+    [switch]$NoRestore
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,7 +68,9 @@ New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 
 if (-not $SkipPublish) {
     Write-Host "Publishing AIplayer $Version ($Configuration, win-x64)..." -ForegroundColor Cyan
-    & dotnet publish $project -c $Configuration -r win-x64 --self-contained true -p:Platform=x64 -o $OutputDirectory --nologo
+    $publishArguments = @("publish", $project, "-c", $Configuration, "-r", "win-x64", "--self-contained", "true", "-p:Platform=x64", "-o", $OutputDirectory, "--nologo")
+    if ($NoRestore) { $publishArguments += "--no-restore" }
+    & dotnet @publishArguments
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with code $LASTEXITCODE" }
 }
 if (-not (Test-Path (Join-Path $OutputDirectory "AIplayer.exe"))) {
