@@ -1149,7 +1149,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
 
         if (_auxiliaryWindows.RestartRequested)
         {
-            try { Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().UnregisterKey(); } catch { }
+            try { Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().UnregisterKey(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             try
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath ?? "AIplayer.exe") { UseShellExecute = true });

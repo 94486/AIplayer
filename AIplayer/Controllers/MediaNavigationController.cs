@@ -256,7 +256,7 @@ internal sealed class MediaNavigationController : IDisposable
             await SynchronizeBrowserAsync(fullPath);
             if (work.PopulateSiblingPlaylist) await PopulateSiblingPlaylistAsync(fullPath);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception)
         {
             await AppLog.WriteAsync("error", "post-open", "POST_OPEN_WORK_ERROR", exception.Message, exception);
@@ -458,7 +458,7 @@ internal sealed class MediaNavigationController : IDisposable
             if (!string.Equals(_host.GetPlaybackSource(), expectedSource, StringComparison.OrdinalIgnoreCase)) return;
             await _host.LoadLocalSubtitleAsync(sidecar);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception)
         {
             await AppLog.WriteAsync(

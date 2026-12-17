@@ -74,7 +74,7 @@ public sealed class AudioCaptureService : IAsyncDisposable
             {
                 capture.DataAvailable -= OnDataAvailable;
                 capture.RecordingStopped -= OnRecordingStopped;
-                try { capture.Dispose(); } catch (Exception) { }
+                try { capture.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             }
             processingCancellation?.Cancel();
             processingCancellation?.Dispose();
@@ -91,13 +91,13 @@ public sealed class AudioCaptureService : IAsyncDisposable
         {
             capture.DataAvailable -= OnDataAvailable;
             capture.RecordingStopped -= OnRecordingStopped;
-            try { capture.StopRecording(); } catch (InvalidOperationException) { }
+            try { capture.StopRecording(); } catch (InvalidOperationException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             capture.Dispose();
         }
         Interlocked.Exchange(ref _device, null)?.Dispose();
         Interlocked.Exchange(ref _deviceEnumerator, null)?.Dispose();
         _processingCancellation?.Cancel();
-        if (_processingTask is not null) { try { await _processingTask.ConfigureAwait(false); } catch (OperationCanceledException) { } }
+        if (_processingTask is not null) { try { await _processingTask.ConfigureAwait(false); } catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); } }
         _processingCancellation?.Dispose(); _processingCancellation = null; _processingTask = null;
     }
 

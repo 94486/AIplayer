@@ -61,7 +61,7 @@ public sealed class LiveAsrController : IAsyncDisposable
     {
         await _audioCapture.StopAsync().ConfigureAwait(false);
         _cancellation?.Cancel();
-        if (_pump is not null) { try { await _pump.ConfigureAwait(false); } catch (OperationCanceledException) { } }
+        if (_pump is not null) { try { await _pump.ConfigureAwait(false); } catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); } }
         var stream = Interlocked.Exchange(ref _streamId, null);
         if (stream is not null) await _asr.StopStreamingAsync(stream, cancellationToken).ConfigureAwait(false);
         _cancellation?.Dispose(); _cancellation = null; _pump = null;
@@ -69,7 +69,7 @@ public sealed class LiveAsrController : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { await StopAsync().ConfigureAwait(false); } catch { }
+        try { await StopAsync().ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         _audioCapture.Pcm16Available -= OnPcm16Available;
         _audioCapture.CaptureFailed -= OnCaptureFailed;
         _asr.LiveResultReceived -= OnLiveResult;
@@ -87,7 +87,7 @@ public sealed class LiveAsrController : IAsyncDisposable
             await foreach (var audio in _audioQueue.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
                 await _asr.PushAudioAsync(streamId, audio, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) { Failed?.Invoke(this, exception); }
     }
 }

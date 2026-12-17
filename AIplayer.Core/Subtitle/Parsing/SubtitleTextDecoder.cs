@@ -29,7 +29,7 @@ public static class SubtitleTextDecoder
                 // commonly found alongside older media.
                 var korean = Encoding.GetEncoding(949, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 try { return korean.GetString(bytes); }
-                catch (DecoderFallbackException) { }
+                catch (DecoderFallbackException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             }
 
             return fallbackEncoding.GetString(bytes);

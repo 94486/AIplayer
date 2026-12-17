@@ -44,6 +44,10 @@ namespace AIplayer
         private readonly bool _captureOnly;
         private readonly object _activationGate = new();
         private readonly Queue<string[]> _pendingExternalActivations = new();
+        private const int MaxRecoverableUnhandledExceptions = 3;
+        private static readonly TimeSpan UnhandledExceptionWindow = TimeSpan.FromSeconds(60);
+        private readonly Queue<DateTime> _recentUnhandledExceptions = new();
+        private readonly object _unhandledGate = new();
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -57,12 +61,9 @@ namespace AIplayer
         {
             _captureOnly = captureOnly;
             // Stability net: an exception escaping a XAML handler used to terminate the
-            // process (0xc000027b). Log it and keep the window alive instead.
-            UnhandledException += (_, args) =>
-            {
-                _ = AppLog.WriteAsync("error", "stability", "UNHANDLED_XAML", args.Exception?.ToString() ?? "unknown");
-                args.Handled = true;
-            };
+            // process (0xc000027b). Isolated failures are logged and kept alive; a storm of
+            // failures is treated as unrecoverable so the process can exit and be restarted.
+            UnhandledException += OnUnhandledXamlException;
             AppDomain.CurrentDomain.UnhandledException += (_, args) =>
                 _ = AppLog.WriteAsync("error", "stability", "UNHANDLED_DOMAIN", args.ExceptionObject?.ToString() ?? "unknown");
             TaskScheduler.UnobservedTaskException += (_, args) =>
@@ -85,9 +86,26 @@ namespace AIplayer
             InitializeComponent();
             ApplyStartupTheme(startupTheme);
             StartupProfiler.Mark("app-xaml-end");
-            UnhandledException += (_, eventArgs) => _ = AppLog.WriteAsync("critical", "application", "UNHANDLED_EXCEPTION", eventArgs.Message, eventArgs.Exception);
             if (!_captureOnly)
                 Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().Activated += OnAppInstanceActivated;
+        }
+
+        private void OnUnhandledXamlException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+        {
+            bool recoverable;
+            lock (_unhandledGate)
+            {
+                var now = DateTime.UtcNow;
+                while (_recentUnhandledExceptions.Count > 0 && now - _recentUnhandledExceptions.Peek() > UnhandledExceptionWindow)
+                    _recentUnhandledExceptions.Dequeue();
+                _recentUnhandledExceptions.Enqueue(now);
+                recoverable = _recentUnhandledExceptions.Count <= MaxRecoverableUnhandledExceptions;
+            }
+            _ = AppLog.WriteAsync(recoverable ? "error" : "critical", "stability",
+                recoverable ? "UNHANDLED_XAML_RECOVERED" : "UNHANDLED_XAML_FATAL", args.Message, args.Exception);
+            // Handled = false lets the process terminate cleanly instead of running on in an
+            // unknown state; the next launch (or the user) recovers from a fresh process.
+            args.Handled = recoverable;
         }
 
         private void ApplyStartupTheme(AppTheme theme)
@@ -138,7 +156,7 @@ namespace AIplayer
                     ThreadPool.QueueUserWorkItem(_ =>
                     {
                         try { primaryInstance.RedirectActivationToAsync(activationArgs).AsTask().Wait(); }
-                        catch { }
+                        catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
                         finally { redirectCompleted.Set(); }
                     });
                     redirectCompleted.Wait(TimeSpan.FromSeconds(5));

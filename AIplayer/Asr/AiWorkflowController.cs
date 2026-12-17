@@ -132,7 +132,7 @@ internal sealed class AiWorkflowController : IAsyncDisposable
         {
             if (operation is null || operation.IsCompleted) continue;
             try { await operation; }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             catch (Exception exception)
             {
                 await AppLog.WriteAsync("warning", "ai", "AI_CANCEL_WAIT_ERROR", exception.Message, exception);
@@ -243,7 +243,7 @@ internal sealed class AiWorkflowController : IAsyncDisposable
             if (!HasPendingSubtitleWork) return;
             StartPipeline(requestedStartMicroseconds);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         finally
         {
             if (ReferenceEquals(_seekRestartCancellation, cancellation)) _seekRestartCancellation = null;
@@ -461,7 +461,7 @@ internal sealed class AiWorkflowController : IAsyncDisposable
             if (token.IsCancellationRequested)
             {
                 try { await translationTask.ConfigureAwait(false); }
-                catch (OperationCanceledException) { }
+                catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
                 catch (Exception exception)
                 {
                     await AppLog.WriteAsync("warning", "translation", "TRANSLATION_CANCEL_WAIT_ERROR", exception.Message, exception);

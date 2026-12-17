@@ -570,7 +570,7 @@ public sealed partial class WindowsCaptionWindow : Window
                 replaceDisplayedTranslation = false;
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) { await AppLog.WriteAsync("error", "captions", "CAPTION_TRANSLATION_ERROR", exception.Message, exception); }
     }
 
@@ -960,7 +960,7 @@ public sealed partial class WindowsCaptionWindow : Window
             catch (Exception exception) { await AppLog.WriteAsync("error", "captions", "CAPTION_GEMINI_SHUTDOWN_ERROR", exception.Message, exception); }
         }
         _translationCancellation?.Cancel();
-        if (_translationTask is not null) { try { await _translationTask.ConfigureAwait(false); } catch { } }
+        if (_translationTask is not null) { try { await _translationTask.ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); } }
         _translationCancellation?.Dispose(); _translationCancellation = null; _translationTask = null;
         try { await _liveAsr.DisposeAsync(); }
         catch (Exception exception) { await AppLog.WriteAsync("error", "captions", "CAPTION_ASR_SHUTDOWN_ERROR", exception.Message, exception); }

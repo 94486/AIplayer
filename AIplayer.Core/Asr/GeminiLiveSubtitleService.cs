@@ -102,7 +102,7 @@ public sealed class GeminiLiveSubtitleService
     {
         void Log(string message)
         {
-            try { options.Diagnostic?.Invoke(message); } catch { }
+            try { options.Diagnostic?.Invoke(message); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         }
 
         var regions = SpeechRegionDetector.Detect(pcm);

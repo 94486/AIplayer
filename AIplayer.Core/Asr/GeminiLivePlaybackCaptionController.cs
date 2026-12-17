@@ -107,7 +107,7 @@ internal sealed class GeminiLivePlaybackCaptionController
         finally
         {
             runCancellation.Cancel();
-            try { await producer.ConfigureAwait(false); } catch { }
+            try { await producer.ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         }
     }
 
@@ -308,7 +308,7 @@ internal sealed class GeminiLivePlaybackCaptionController
         catch
         {
             Unsubscribe(client);
-            try { await client.DisposeAsync().ConfigureAwait(false); } catch { }
+            try { await client.DisposeAsync().ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             throw;
         }
     }
@@ -316,8 +316,8 @@ internal sealed class GeminiLivePlaybackCaptionController
     private async Task CloseSessionAsync(GeminiLiveTranslateClient client)
     {
         Unsubscribe(client);
-        try { await client.DisconnectAsync(CancellationToken.None).ConfigureAwait(false); } catch { }
-        try { await client.DisposeAsync().ConfigureAwait(false); } catch { }
+        try { await client.DisconnectAsync(CancellationToken.None).ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
+        try { await client.DisposeAsync().ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     private void Unsubscribe(GeminiLiveTranslateClient client)
@@ -448,7 +448,7 @@ internal sealed class GeminiLivePlaybackCaptionController
 
     private void Log(string message)
     {
-        try { _options?.Diagnostic?.Invoke(message); } catch { }
+        try { _options?.Diagnostic?.Invoke(message); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     private static bool IsConnectionError(Exception exception) =>

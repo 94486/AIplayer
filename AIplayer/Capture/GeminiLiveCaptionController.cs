@@ -96,7 +96,7 @@ public sealed class GeminiLiveCaptionController : IAsyncDisposable
         if (_pump is not null)
         {
             try { await _pump.ConfigureAwait(false); }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         }
         await _client.DisconnectAsync(cancellationToken).ConfigureAwait(false);
         _cancellation?.Dispose();
@@ -106,7 +106,7 @@ public sealed class GeminiLiveCaptionController : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { await StopAsync().ConfigureAwait(false); } catch { }
+        try { await StopAsync().ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         _audio.Pcm16Available -= OnPcm16Available;
         _audio.CaptureFailed -= OnCaptureFailed;
         await _audio.DisposeAsync().ConfigureAwait(false);
@@ -126,7 +126,7 @@ public sealed class GeminiLiveCaptionController : IAsyncDisposable
                 buffer.Clear();
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception exception) { Failed?.Invoke(this, exception); }
     }

@@ -259,18 +259,19 @@ internal sealed class SystemVoxNexusWorkerProcess : IVoxNexusWorkerProcess
         var path = startInfo.Environment.TryGetValue("PATH", out var existing) ? existing : Environment.GetEnvironmentVariable("PATH");
         startInfo.Environment["PATH"] = string.IsNullOrEmpty(path) ? runtimeDirectory : $"{runtimeDirectory}{Path.PathSeparator}{path}";
         _process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start {launch.ExecutablePath}.");
+        AIplayer.Diagnostics.ChildProcessJob.TryAttach(_process);
     }
 
     public bool HasExited => _process.HasExited;
     public bool WaitForExit(int milliseconds) => _process.WaitForExit(milliseconds);
-    public void Kill() { try { if (!_process.HasExited) _process.Kill(entireProcessTree: true); } catch { } }
+    public void Kill() { try { if (!_process.HasExited) _process.Kill(entireProcessTree: true); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); } }
     public StreamWriter StandardInput => _process.StandardInput;
     public TextReader StandardOutput => _process.StandardOutput;
     public TextReader StandardError => _process.StandardError;
     public void Dispose()
     {
-        try { StandardInput.Dispose(); } catch { }
-        try { _process.Dispose(); } catch { }
+        try { StandardInput.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
+        try { _process.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 }
 
@@ -584,7 +585,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
                 while (await process.StandardOutput.ReadLineAsync().ConfigureAwait(false) is { } line)
                     worker.Lines.Add(line);
             }
-            catch { }
+            catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             worker.Lines.Add(Eof);
         });
         _ = Task.Run(async () =>
@@ -599,7 +600,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
                     }
                 }
             }
-            catch { }
+            catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         });
         return worker;
     }
@@ -645,7 +646,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
     private static void KillWorkerProcess(Worker worker)
     {
         if (worker.Disposed) return;
-        try { worker.Process.Kill(); } catch { }
+        try { worker.Process.Kill(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     // Caller must hold _gate.
@@ -653,8 +654,8 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
     {
         if (worker.Disposed) return;
         worker.Disposed = true;
-        try { worker.Process.Dispose(); } catch { }
-        try { worker.RequestGate.Dispose(); } catch { }
+        try { worker.Process.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
+        try { worker.RequestGate.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     private void DestroyAllWorkers()
@@ -693,7 +694,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
     private void TouchActivity()
     {
         _lastActivityUtc = DateTime.UtcNow;
-        try { _idleTimer.Change(IdleReleaseDelay, Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException) { }
+        try { _idleTimer.Change(IdleReleaseDelay, Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     public void Dispose()
@@ -703,7 +704,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
             if (_disposed) return;
             _disposed = true;
         }
-        try { _idleTimer.Dispose(); } catch { }
+        try { _idleTimer.Dispose(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         DestroyAllWorkers();
     }
 

@@ -17,7 +17,7 @@ public class OpenAiCompatibleProvider : ILlmProvider, IDisposable
     public OpenAiCompatibleProvider(string id, string displayName, Uri baseUri, string? apiKey, LlmProviderCapabilities capabilities, HttpClient? httpClient = null)
     {
         Id = id; DisplayName = displayName; _baseUri = EnsureTrailingSlash(baseUri); _apiKey = apiKey; Capabilities = capabilities;
-        _httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(5) }; _ownsClient = httpClient is null;
+        _httpClient = httpClient ?? AIplayer.Network.SharedHttpClient.Create(TimeSpan.FromMinutes(5)); _ownsClient = httpClient is null;
     }
 
     public string Id { get; }

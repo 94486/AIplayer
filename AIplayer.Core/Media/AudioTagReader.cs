@@ -33,15 +33,17 @@ public static class AudioTagReader
                     if (bytes is not { Length: > 0 } || bytes.Length > MaxArtworkBytes) continue;
                     return new AudioArtwork(bytes.ToArray(), picture.MimeType);
                 }
-                catch (Exception)
-                {
-                    // A corrupt picture should not prevent a later valid picture from being used.
-                }
+                catch (Exception swallowed)
+        {
+            // A corrupt picture should not prevent a later valid picture from being used.
+            AIplayer.Diagnostics.AppLog.Swallow(swallowed);
+        }
             }
         }
-        catch (Exception)
+        catch (Exception swallowed)
         {
             // Artwork is optional; unreadable tags must never interrupt playback.
+            AIplayer.Diagnostics.AppLog.Swallow(swallowed);
         }
 
         return null;

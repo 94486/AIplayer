@@ -106,6 +106,19 @@ internal static class CrispAsrNative
         }
     }
 
+    /// <summary>
+    /// Test hook: forgets the cached library handle so tests can load from another
+    /// directory. The already-mapped native DLL stays loaded in the process until exit.
+    /// </summary>
+    internal static void ResetState()
+    {
+        lock (LoadLock)
+        {
+            _library = 0;
+            _runtimeDirectory = null;
+        }
+    }
+
     public static void EnsureLoaded(string runtimeDirectory)
     {
         var fullDirectory = Path.GetFullPath(runtimeDirectory);

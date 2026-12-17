@@ -987,10 +987,11 @@ public sealed partial class CaptureRecorderOverlayWindow : Window
             {
                 await recorder.StopAsync();
             }
-            catch
-            {
-                // Best effort during shutdown.
-            }
+            catch (Exception swallowed)
+        {
+            // Best effort during shutdown.
+            AIplayer.Diagnostics.AppLog.Swallow(swallowed);
+        }
 
             ScreenCaptureInterop.ExcludeWindowFromCapture(_selfHandle, false);
             recorder.Dispose();

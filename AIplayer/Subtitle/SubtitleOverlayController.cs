@@ -255,7 +255,7 @@ internal sealed class SubtitleOverlayController : IDisposable
                 _overlayWriteLock.Release();
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception)
         {
             _dispatcherQueue.TryEnqueue(() => _setStatus($"Subtitle overlay update failed: {exception.Message}"));
@@ -275,6 +275,6 @@ internal sealed class SubtitleOverlayController : IDisposable
         CancelPendingSync();
         _overlayWriteLock.Dispose();
         try { File.Delete(_editorOverlayPath); }
-        catch (IOException) { }
+        catch (IOException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 }

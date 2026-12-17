@@ -317,7 +317,7 @@ public sealed partial class LocalMediaBrowserView : UserControl
             ApplyEntryView();
             SearchStatusText.Text = Format("SearchResultsFormat", _searchEntries.Length);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) when (exception is ArgumentException or RegexMatchTimeoutException)
         {
             _searchEntries = [];

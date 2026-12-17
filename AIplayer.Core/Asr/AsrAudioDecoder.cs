@@ -57,6 +57,7 @@ internal static class AsrAudioDecoder
         try
         {
             if (!process.Start()) throw new InvalidOperationException("FFmpeg did not start.");
+            AIplayer.Diagnostics.ChildProcessJob.TryAttach(process);
         }
         catch (System.ComponentModel.Win32Exception exception)
         {

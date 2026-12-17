@@ -119,29 +119,33 @@ public sealed class SettingsService
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
-    private static AppSettings Normalize(AppSettings? settings)
+private static AppSettings Normalize(AppSettings? settings)
     {
         settings ??= new AppSettings();
-        var loadedSchemaVersion = settings.SchemaVersion;
         settings.Playback ??= new PlaybackSettings();
         settings.Subtitle ??= new SubtitleSettings();
-        if (loadedSchemaVersion < 3 && string.Equals(settings.Subtitle.FontFamily?.Trim(), "Segoe UI", StringComparison.OrdinalIgnoreCase))
-            settings.Subtitle.FontFamily = SubtitleSettings.DefaultFontFamily;
-        settings.Subtitle.FontFamily = string.IsNullOrWhiteSpace(settings.Subtitle.FontFamily) ? SubtitleSettings.DefaultFontFamily : settings.Subtitle.FontFamily.Trim();
-        settings.Subtitle.SyncOffsetMs = Math.Clamp(settings.Subtitle.SyncOffsetMs, SubtitleSettings.MinimumSyncOffsetMs, SubtitleSettings.MaximumSyncOffsetMs);
         settings.Subtitle.Segmentation ??= new SegmentationSettings();
         settings.Asr ??= new AsrSettings();
+        settings.Network ??= new NetworkSettings();
+        settings.Network.WebDavServers ??= [];
+        settings.Capture ??= new CaptureSettings();
+        settings.Llm ??= new LlmSettings();
+        settings.Llm.CachedModels ??= [];
+        settings.General ??= new GeneralSettings();
+        settings.General.Shortcuts ??= [];
+        settings.Window ??= new WindowLayoutSettings();
+
+        // Upgrade older schemas first; everything below only applies current-version defaults and clamping.
+        SettingsMigrations.Migrate(settings, settings.SchemaVersion);
+
+        settings.Subtitle.FontFamily = string.IsNullOrWhiteSpace(settings.Subtitle.FontFamily) ? SubtitleSettings.DefaultFontFamily : settings.Subtitle.FontFamily.Trim();
+        settings.Subtitle.SyncOffsetMs = Math.Clamp(settings.Subtitle.SyncOffsetMs, SubtitleSettings.MinimumSyncOffsetMs, SubtitleSettings.MaximumSyncOffsetMs);
         // The session ABI supports CPU, CUDA, or GPU-when-available; precision comes from GGUF.
         if (!Enum.IsDefined(settings.Asr.Device)) settings.Asr.Device = AsrDevice.Auto;
         settings.Asr.Precision = AsrPrecision.Auto;
         settings.Asr.ChunkDurationSeconds = double.IsFinite(settings.Asr.ChunkDurationSeconds)
             ? Math.Clamp(settings.Asr.ChunkDurationSeconds, 5, 30) : 30;
         if (!Enum.IsDefined(settings.Asr.Model)) settings.Asr.Model = AsrModelChoice.Qwen3Asr17B;
-        // Schema 9 and older only persisted the file name (Qwen3-ASR Q8_0).
-        // Derive the selected model from that name once, then pin both fields
-        // to the Q4 catalog so an old install upgrades to Qwen3 Q4 or Parakeet Q4.
-        if (loadedSchemaVersion < 10)
-            settings.Asr.Model = AsrModels.FromFileName(settings.Asr.ModelPath);
         settings.Asr.ModelPath = AsrModels.FileNameFor(settings.Asr.Model);
         settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
         settings.Asr.WorkerDirectory = string.IsNullOrWhiteSpace(settings.Asr.WorkerDirectory) ? null : settings.Asr.WorkerDirectory.Trim();
@@ -153,16 +157,10 @@ public sealed class SettingsService
             workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
         }
         settings.Asr.CrispAsrRuntimeDirectory = Path.Combine(workerDirectory, "crispasr");
-        settings.Network ??= new NetworkSettings();
-        settings.Network.WebDavServers ??= [];
-        settings.Capture ??= new CaptureSettings();
-        if (loadedSchemaVersion < 6)
-            settings.Capture.WindowsCaptionPreviousSentenceCount = 1;
         settings.Capture.CaptionFontSize = Math.Clamp(settings.Capture.CaptionFontSize, 16, 72);
         settings.Capture.WindowsCaptionFontSize = Math.Clamp(settings.Capture.WindowsCaptionFontSize, 16, 72);
         settings.Capture.WindowsCaptionPreviousSentenceCount = Math.Clamp(settings.Capture.WindowsCaptionPreviousSentenceCount, 1, 2);
         settings.Capture.CaptureFolder = string.IsNullOrWhiteSpace(settings.Capture.CaptureFolder) ? null : settings.Capture.CaptureFolder.Trim();
-        settings.Llm ??= new LlmSettings();
         // Pure local build: cloud providers and Gemini Live Translate are no
         // longer selectable. Existing cloud settings migrate to VoxNexus.
         var wasCloudProvider = IsCloudProvider(settings.Llm.Provider);
@@ -189,33 +187,10 @@ public sealed class SettingsService
         if (string.Equals(settings.Llm.Provider, "VoxNexus", StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
             settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
-        settings.Llm.CachedModels ??= [];
-        settings.General ??= new GeneralSettings();
         settings.General.UiFontFamily = string.IsNullOrWhiteSpace(settings.General.UiFontFamily)
             ? GeneralSettings.DefaultUiFontFamily
             : settings.General.UiFontFamily.Trim();
         settings.General.DefaultFolder = string.IsNullOrWhiteSpace(settings.General.DefaultFolder) ? null : settings.General.DefaultFolder.Trim();
-        if (loadedSchemaVersion < 7 && settings.Capture.CaptureFolder is null)
-            settings.Capture.CaptureFolder = settings.General.DefaultFolder;
-        settings.Window ??= new WindowLayoutSettings();
-        settings.General.Shortcuts ??= [];
-        if (loadedSchemaVersion < 8 &&
-            settings.General.Shortcuts.TryGetValue(ShortcutActions.ToggleSidePanel, out var sidePanelShortcut) &&
-            string.Equals(sidePanelShortcut, "Ctrl+2", StringComparison.OrdinalIgnoreCase) &&
-            (!settings.General.Shortcuts.TryGetValue(ShortcutActions.ToggleStatusPanel, out var statusPanelShortcut) ||
-             string.Equals(statusPanelShortcut, "Ctrl+3", StringComparison.OrdinalIgnoreCase)))
-        {
-            settings.General.Shortcuts[ShortcutActions.ToggleSidePanel] = "Ctrl+3";
-            settings.General.Shortcuts[ShortcutActions.ToggleStatusPanel] = "Ctrl+2";
-        }
-        if (settings.General.Shortcuts.TryGetValue(ShortcutActions.PreviousMedia, out var previousMedia) &&
-            settings.General.Shortcuts.TryGetValue(ShortcutActions.NextMedia, out var nextMedia) &&
-            string.Equals(previousMedia, "Ctrl+F", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(nextMedia, "Ctrl+B", StringComparison.OrdinalIgnoreCase))
-        {
-            settings.General.Shortcuts[ShortcutActions.PreviousMedia] = "Ctrl+B";
-            settings.General.Shortcuts[ShortcutActions.NextMedia] = "Ctrl+F";
-        }
         foreach (var item in ShortcutActions.CreateDefaults()) settings.General.Shortcuts.TryAdd(item.Key, item.Value);
         settings.General.RecentMediaCount = Math.Clamp(settings.General.RecentMediaCount, 1, 20);
         settings.Network.TimeoutSeconds = Math.Clamp(settings.Network.TimeoutSeconds, 5, 300);

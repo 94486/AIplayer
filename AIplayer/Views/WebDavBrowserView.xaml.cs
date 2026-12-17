@@ -105,7 +105,7 @@ public sealed partial class WebDavBrowserView : UserControl
             ApplyEntryView();
             ConnectionStatusText.Text = Format("WebDavConnectedMessage", server.Name, entries.Count);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception) when (operation.IsCancellationRequested) { }
         catch (WebDavException exception) when (exception.Code == "CERTIFICATE_REJECTED")
         {
@@ -412,7 +412,7 @@ public sealed partial class WebDavBrowserView : UserControl
             if (ReferenceEquals(_searchCancellation, operation))
                 ConnectionStatusText.Text = Format("SearchResultsFormat", searchEntries.Count);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) when (exception is ArgumentException or RegexMatchTimeoutException)
         {
             if (!ReferenceEquals(_searchCancellation, operation)) return;

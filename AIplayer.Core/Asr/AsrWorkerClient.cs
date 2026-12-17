@@ -31,6 +31,9 @@ public sealed class AsrWorkerClient : IAsrEngine
     // the failing GPU attempt and keep using the CPU session.
     private static volatile bool _gpuAutoFallback;
 
+    /// <summary>Test hook: clears the process-wide "GPU session failed, stay on CPU" memo.</summary>
+    internal static void ResetGpuAutoFallback() => _gpuAutoFallback = false;
+
     public AsrWorkerState State { get; private set; } = AsrWorkerState.NotStarted;
     public event EventHandler<AsrWorkerState>? StateChanged;
     public event EventHandler<string>? WorkerLog;
@@ -473,7 +476,7 @@ public sealed class AsrWorkerClient : IAsrEngine
     {
         if (_disposed) return;
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        try { await ShutdownAsync(cancellation.Token).ConfigureAwait(false); } catch { }
+        try { await ShutdownAsync(cancellation.Token).ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         _disposed = true;
         foreach (var request in _requests.Values) request.Dispose();
         _requests.Clear();

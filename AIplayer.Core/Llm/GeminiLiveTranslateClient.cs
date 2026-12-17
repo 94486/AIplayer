@@ -126,7 +126,7 @@ public sealed class GeminiLiveTranslateClient : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { await DisconnectAsync().ConfigureAwait(false); } catch (Exception) { }
+        try { await DisconnectAsync().ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         _receiveCancellation.Dispose();
         _sendGate.Dispose();
         _socket.Dispose();
@@ -211,7 +211,7 @@ public sealed class GeminiLiveTranslateClient : IAsyncDisposable
                 HandleServerMessage(json);
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (WebSocketException) when (cancellationToken.IsCancellationRequested) { }
         catch (Exception exception) { Failed?.Invoke(this, exception); }
         finally

@@ -110,14 +110,14 @@ internal sealed class AudioPresentationController : IDisposable
                     _view.AlbumArt.Source = image;
                     _view.Fallback.Visibility = Visibility.Collapsed;
                 }
-                catch (OperationCanceledException) { }
+                catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
                 catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
                 {
                     _ = AppLog.WriteAsync("warning", "playback", "AUDIO_ARTWORK_DECODE_ERROR", exception.Message, exception);
                 }
             });
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             _ = AppLog.WriteAsync("warning", "playback", "AUDIO_ARTWORK_READ_ERROR", exception.Message, exception);

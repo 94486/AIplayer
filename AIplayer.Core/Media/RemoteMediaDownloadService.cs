@@ -1,4 +1,5 @@
 using System.Net;
+using AIplayer.Network;
 
 namespace AIplayer.Media;
 
@@ -13,13 +14,8 @@ public sealed class RemoteMediaDownloadService
         CancellationToken cancellationToken,
         HttpClientHandler? httpHandler = null)
     {
-        var handler = httpHandler ?? new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
-        if (Uri.TryCreate(proxy, UriKind.Absolute, out var proxyUri))
-        {
-            handler.Proxy = new WebProxy(proxyUri);
-            handler.UseProxy = true;
-        }
-        using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        var proxyUri = Uri.TryCreate(proxy, UriKind.Absolute, out var parsedProxy) ? parsedProxy : null;
+        using var client = CreateClient(httpHandler, proxyUri);
         using var request = new HttpRequestMessage(HttpMethod.Get, source);
         foreach (var header in headers) request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         using var headerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -39,8 +35,25 @@ public sealed class RemoteMediaDownloadService
         }
         catch
         {
-            try { File.Delete(path); } catch (IOException) { }
+            try { File.Delete(path); } catch (IOException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             throw;
         }
+    }
+
+    // No proxy and no caller-supplied handler: reuse the process-wide pooled handler.
+    // A per-request proxy (or a caller's custom handler, e.g. WebDAV certificate approval)
+    // needs its own handler.
+    private static HttpClient CreateClient(HttpClientHandler? httpHandler, Uri? proxyUri)
+    {
+        if (httpHandler is null && proxyUri is null)
+            return SharedHttpClient.Create(Timeout.InfiniteTimeSpan);
+
+        var handler = httpHandler ?? new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
+        if (proxyUri is not null)
+        {
+            handler.Proxy = new WebProxy(proxyUri);
+            handler.UseProxy = true;
+        }
+        return new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
     }
 }

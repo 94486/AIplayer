@@ -83,7 +83,7 @@ public sealed class CameraSession : IAsyncDisposable
             }
             catch
             {
-                try { await recording.FinishAsync().AsTask(); } catch { }
+                try { await recording.FinishAsync().AsTask(); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
                 throw;
             }
             _recording = recording;
@@ -129,7 +129,7 @@ public sealed class CameraSession : IAsyncDisposable
             Exception? finishFailure = null;
             try
             {
-                try { await recording.StopAsync().AsTask(cancellationToken); } catch { }
+                try { await recording.StopAsync().AsTask(cancellationToken); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
                 try { await recording.FinishAsync().AsTask(); }
                 catch (Exception exception) { finishFailure = exception; }
             }

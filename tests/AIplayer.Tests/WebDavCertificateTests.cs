@@ -172,41 +172,46 @@ public sealed class WebDavCertificateTests
 
         private async Task RunAsync()
         {
-            while (!_stop.IsCancellationRequested)
+            try
             {
-                using var connection = await _listener.AcceptTcpClientAsync(_stop.Token);
-                await using var tls = new SslStream(connection.GetStream());
-                try
+                while (!_stop.IsCancellationRequested)
                 {
-                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    using var connection = await _listener.AcceptTcpClientAsync(_stop.Token);
+                    await using var tls = new SslStream(connection.GetStream());
+                    try
                     {
-                        ServerCertificate = Certificate,
-                        EnabledSslProtocols = SslProtocols.Tls12
-                    }, _stop.Token);
-                    using var reader = new StreamReader(tls, Encoding.ASCII, leaveOpen: true);
-                    var request = new StringBuilder();
-                    var firstLine = await reader.ReadLineAsync(_stop.Token);
-                    if (firstLine is null) continue;
-                    request.AppendLine(firstLine);
-                    var contentLength = 0;
-                    while (await reader.ReadLineAsync(_stop.Token) is { Length: > 0 } line)
-                    {
-                        request.AppendLine(line);
-                        if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
-                            contentLength = int.Parse(line[15..].Trim());
+                        await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                        {
+                            ServerCertificate = Certificate,
+                            EnabledSslProtocols = SslProtocols.Tls12
+                        }, _stop.Token);
+                        using var reader = new StreamReader(tls, Encoding.ASCII, leaveOpen: true);
+                        var request = new StringBuilder();
+                        var firstLine = await reader.ReadLineAsync(_stop.Token);
+                        if (firstLine is null) continue;
+                        request.AppendLine(firstLine);
+                        var contentLength = 0;
+                        while (await reader.ReadLineAsync(_stop.Token) is { Length: > 0 } line)
+                        {
+                            request.AppendLine(line);
+                            if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                                contentLength = int.Parse(line[15..].Trim());
+                        }
+                        if (contentLength > 0)
+                            await reader.ReadBlockAsync(new char[contentLength], _stop.Token);
+                        Requests.Add(request.ToString());
+                        var isListing = firstLine.StartsWith("PROPFIND ", StringComparison.Ordinal);
+                        var body = isListing
+                            ? "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/root/test.srt</d:href><d:propstat><d:prop><d:displayname>test.srt</d:displayname></d:prop></d:propstat></d:response></d:multistatus>"
+                            : "subtitle";
+                        var response = Encoding.UTF8.GetBytes($"HTTP/1.1 {(isListing ? "207 Multi-Status" : "200 OK")}\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}");
+                        await tls.WriteAsync(response, _stop.Token);
                     }
-                    if (contentLength > 0)
-                        await reader.ReadBlockAsync(new char[contentLength], _stop.Token);
-                    Requests.Add(request.ToString());
-                    var isListing = firstLine.StartsWith("PROPFIND ", StringComparison.Ordinal);
-                    var body = isListing
-                        ? "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/root/test.srt</d:href><d:propstat><d:prop><d:displayname>test.srt</d:displayname></d:prop></d:propstat></d:response></d:multistatus>"
-                        : "subtitle";
-                    var response = Encoding.UTF8.GetBytes($"HTTP/1.1 {(isListing ? "207 Multi-Status" : "200 OK")}\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}");
-                    await tls.WriteAsync(response, _stop.Token);
+                    catch (Exception exception) when (exception is AuthenticationException or IOException) { }
                 }
-                catch (Exception exception) when (exception is AuthenticationException or IOException) { }
             }
+            // Stop() closes the listener while AcceptTcpClientAsync may still be pending.
+            catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or System.Net.Sockets.SocketException) { }
         }
 
         public async ValueTask DisposeAsync()

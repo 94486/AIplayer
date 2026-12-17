@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using AIplayer.Llm;
 
 namespace AIplayer.Asr;
@@ -26,10 +27,7 @@ public sealed class AsrInstallationService
     // The ZIP is used so extraction does not require a third-party 7-Zip install.
     private const string FfmpegArchiveUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip";
 
-    private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All })
-    {
-        Timeout = Timeout.InfiniteTimeSpan
-    };
+    private static readonly HttpClient SharedHttp = AIplayer.Network.SharedHttpClient.Create(Timeout.InfiniteTimeSpan);
 
     private readonly string _modelsDirectory;
     private readonly HttpClient _http;
@@ -244,26 +242,40 @@ public sealed class AsrInstallationService
                                           Func<string, bool>? existingFileValidator = null)
     {
         var destination = Path.Combine(_modelsDirectory, fileName);
+        var expected = ModelIntegrity.Find(fileName);
         if (IsNonEmptyFile(destination) &&
+            (expected is null || ModelIntegrity.Matches(destination, expected)) &&
             (existingFileValidator is null || existingFileValidator(destination)))
         {
             progress?.Report(new($"{stage}-skipped", fileName, rangeEnd));
             return;
         }
+        // An installed file that fails its pinned digest is corrupt: remove it so the
+        // download below replaces it instead of trusting the stale copy.
+        if (IsNonEmptyFile(destination) && expected is not null && !ModelIntegrity.Matches(destination, expected))
+            TryDeleteFile(destination);
 
         var temporary = destination + ".download";
-        try
+        // Resume an interrupted download when the server supports Range requests. The
+        // partial file is intentionally kept on cancellation/network failure.
+        var resumedBytes = File.Exists(temporary) ? new FileInfo(temporary).Length : 0;
+        if (expected is not null && resumedBytes >= expected.Bytes) { TryDeleteFile(temporary); resumedBytes = 0; }
+
+        progress?.Report(new(stage, fileName, rangeStart));
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (resumedBytes > 0) request.Headers.Range = new RangeHeaderValue(resumedBytes, null);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (resumedBytes > 0 && response.StatusCode != HttpStatusCode.PartialContent)
+            resumedBytes = 0; // Server ignored the Range header: restart from zero.
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentRange?.Length ?? response.Content.Headers.ContentLength ?? 0;
+        if (total == 0 && expected is not null) total = expected.Bytes;
+        await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
+        await using (var target = new FileStream(temporary, resumedBytes > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024,
+            FileOptions.Asynchronous | FileOptions.SequentialScan))
         {
-            progress?.Report(new(stage, fileName, rangeStart));
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            var total = response.Content.Headers.ContentLength ?? 0;
-            await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            await using var target = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
             var buffer = new byte[1024 * 1024];
-            long downloaded = 0;
+            long downloaded = resumedBytes;
             int read;
             while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
             {
@@ -274,22 +286,27 @@ public sealed class AsrInstallationService
                     rangeStart + (rangeEnd - rangeStart) * fileProgress, downloaded, total));
             }
             await target.FlushAsync(cancellationToken).ConfigureAwait(false);
+
             if (downloaded == 0) throw new InvalidOperationException($"The model download for {fileName} was empty.");
             if (total > 0 && downloaded < total)
                 throw new IOException($"The model download for {fileName} ended early ({downloaded} of {total} bytes).");
-            // Validate the temporary file before publishing it so a truncated or
-            // wrong-architecture GGUF is never accepted as an installed model on
-            // the next launch (where only the final-file validator would run).
-            await target.DisposeAsync().ConfigureAwait(false);
-            if (existingFileValidator is not null && !existingFileValidator(temporary))
-                throw new InvalidDataException($"The downloaded file for {fileName} failed GGUF validation.");
-            File.Move(temporary, destination, overwrite: true);
-            progress?.Report(new(stage, fileName, rangeEnd, downloaded, total));
         }
-        finally
+
+        // Validate the temporary file before publishing it: first the pinned SHA-256
+        // (rejects truncated or tampered downloads), then the format probe so a
+        // wrong-architecture GGUF is never accepted as an installed model.
+        if (expected is not null && !ModelIntegrity.Matches(temporary, expected))
         {
             TryDeleteFile(temporary);
+            throw new InvalidDataException($"The downloaded file for {fileName} failed SHA-256 verification.");
         }
+        if (existingFileValidator is not null && !existingFileValidator(temporary))
+        {
+            TryDeleteFile(temporary);
+            throw new InvalidDataException($"The downloaded file for {fileName} failed GGUF validation.");
+        }
+        File.Move(temporary, destination, overwrite: true);
+        progress?.Report(new(stage, fileName, rangeEnd, new FileInfo(destination).Length, total));
     }
 
     private static bool IsNonEmptyFile(string path) => File.Exists(path) && new FileInfo(path).Length > 0;
@@ -322,11 +339,11 @@ public sealed class AsrInstallationService
 
     private static void TryDeleteFile(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch { }
+        try { if (File.Exists(path)) File.Delete(path); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 
     private static void TryDeleteDirectory(string path)
     {
-        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); } catch { }
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
     }
 }

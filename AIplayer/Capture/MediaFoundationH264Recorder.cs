@@ -601,9 +601,10 @@ internal sealed class MediaFoundationH264Recorder : IDisposable
         {
             Marshal.ReleaseComObject(comObject);
         }
-        catch
+        catch (Exception swallowed)
         {
             // Double releases are harmless here.
+            AIplayer.Diagnostics.AppLog.Swallow(swallowed);
         }
     }
 }

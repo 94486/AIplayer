@@ -673,7 +673,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
         trackRefreshCancellation?.Cancel();
         if (_eventLoop is not null)
         {
-            try { await _eventLoop.ConfigureAwait(false); } catch (OperationCanceledException) { }
+            try { await _eventLoop.ConfigureAwait(false); } catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         }
         cancellation?.Dispose();
         trackRefreshCancellation?.Dispose();
@@ -804,7 +804,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
                 ReadTracks();
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         finally
         {
             if (Interlocked.CompareExchange(ref _trackRefreshCancellation, null, cancellation) == cancellation)
@@ -926,7 +926,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
                 }
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) when (!_disposed)
         {
             RaiseError("PLAYBACK_ERROR", "The editor subtitle could not be selected.", exception);
@@ -971,7 +971,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
             }
             await FadeSeekVolumeAsync(1, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception) when (!_disposed)
         {
             RaiseError("PLAYBACK_ERROR", "The seek operation failed.", exception);
@@ -1184,7 +1184,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
         if (_dolbyVisionCompatibilityFilterApplied && _context != 0)
         {
             try { MpvInterop.Command(_context, "vf", "remove", $"@{DolbyVisionCompatibilityFallback.Label}"); }
-            catch (MpvException) { }
+            catch (MpvException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         }
 
         _dolbyVisionCompatibilityFilterApplied = false;
@@ -1223,7 +1223,7 @@ public sealed class MpvPlaybackEngine : IPlaybackEngine
     {
         if (!_rtxVideoSuperResolutionFilterApplied || _context == 0) return;
         try { MpvInterop.Command(_context, "vf", "remove", $"@{RtxVideoSuperResolutionFilter.Label}"); }
-        catch (MpvException) { }
+        catch (MpvException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         finally { _rtxVideoSuperResolutionFilterApplied = false; }
     }
 }

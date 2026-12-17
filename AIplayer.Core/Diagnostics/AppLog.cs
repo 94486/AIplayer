@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace AIplayer.Diagnostics;
@@ -8,6 +9,16 @@ public static class AppLog
     private static readonly SemaphoreSlim WriteLock = new(1, 1);
     public static string DirectoryPath { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "Logs");
     public static string CurrentPath => Path.Combine(DirectoryPath, "app.jsonl");
+
+    /// <summary>
+    /// Records an intentionally swallowed exception (non-fatal degradation) at debug level.
+    /// Caller metadata identifies the call site without threading a code string through.
+    /// </summary>
+    public static void Swallow(Exception exception, [CallerMemberName] string member = "", [CallerFilePath] string file = "")
+    {
+        var category = string.IsNullOrEmpty(file) ? member : $"{Path.GetFileNameWithoutExtension(file)}.{member}";
+        _ = WriteAsync("debug", "swallowed", category, $"{exception.GetType().Name}: {exception.Message}", exception);
+    }
 
     public static async Task WriteAsync(string level, string category, string code, string message, Exception? exception = null)
     {

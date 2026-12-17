@@ -15,7 +15,7 @@ public sealed class GoogleProvider : ILlmProvider, IDisposable
     public GoogleProvider(string apiKey, HttpClient? httpClient = null)
     {
         _apiKey = string.IsNullOrWhiteSpace(apiKey) ? throw new ArgumentException("A Google API key is required.", nameof(apiKey)) : apiKey;
-        _httpClient = httpClient ?? new HttpClient { BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/"), Timeout = TimeSpan.FromMinutes(5) };
+        _httpClient = httpClient ?? AIplayer.Network.SharedHttpClient.Create(TimeSpan.FromMinutes(5), new Uri("https://generativelanguage.googleapis.com/v1beta/"));
         if (_httpClient.BaseAddress is null) _httpClient.BaseAddress = new Uri("https://generativelanguage.googleapis.com/v1beta/");
         _ownsClient = httpClient is null;
     }
