@@ -101,3 +101,11 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 ```
 
 脚本会执行 Release 发布（`-p:Platform=x64`）、复制运行时与模型/文档、并生成 `dist\AIplayer-2.0.0-portable-win-x64.zip`。也可使用 README 中的手动命令逐项复制。
+
+## 6. 2.1.0 绿色包（2026-12-17）
+
+- 版本：Package.appxmanifest 为 2.1.0.0；发布目录 dist/AIplayer-2.1.0-portable-win-x64/，压缩包 dist/AIplayer-2.1.0-portable-win-x64.zip（4,025.9 MB，543 个条目）。
+- 打包命令：pwsh scripts\package-portable.ps1 -WorkerDirectory <2.0.0 包内 asr-worker>（Release、win-x64 自包含、-p:Platform=x64）。
+- 校验：erify-deps.ps1 25/25 个文件字节数与 SHA-256 通过；zip SHA-256 为 8e5473d1530dab15baec62e08355309f5a163ef9e653b3851a4a03709279e798，与 .sha256 文件一致。
+- 构建与测试：dotnet build AIplayer.slnx -c Debug -warnaserror 0 警告 0 错误；单元测试 337/337 通过。
+- 相对 2.0.0 的主要变化见 CHANGELOG.md 2.1.0 节（工程化拆分/CI/文档、网络缓冲提示、seek 目标 OSD、字幕偏移快捷键、首块 5 秒快速出字幕）。
