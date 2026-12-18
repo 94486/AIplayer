@@ -294,11 +294,13 @@ public sealed class AsrWorkerClient : IAsrEngine
         long startMicroseconds = 0,
         [EnumeratorCancellation] CancellationToken cancellationToken = default,
         int? audioStreamIndex = null,
-        long? durationMicroseconds = null)
+        long? durationMicroseconds = null,
+        long? endMicroseconds = null)
     {
         if (!double.IsFinite(chunkDurationSeconds)) throw new ArgumentOutOfRangeException(nameof(chunkDurationSeconds));
         if (audioStreamIndex < 0) throw new ArgumentOutOfRangeException(nameof(audioStreamIndex));
         if (startMicroseconds < 0) throw new ArgumentOutOfRangeException(nameof(startMicroseconds));
+        if (endMicroseconds is { } endBound && endBound < startMicroseconds) throw new ArgumentOutOfRangeException(nameof(endMicroseconds));
         var input = ResolveInput(path);
         var requestId = $"job-{Guid.NewGuid():N}";
         using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -319,7 +321,7 @@ public sealed class AsrWorkerClient : IAsrEngine
             if (useVad)
             {
                 await foreach (var chunk in AsrAudioDecoder.DecodeSpeechAsync(ffmpeg, input, startMicroseconds,
-                    chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
+                    chunkSamples, firstChunkSamples, audioStreamIndex, token, endMicroseconds).ConfigureAwait(false))
                 {
                     token.ThrowIfCancellationRequested();
                     var segments = chunk.HasSpeech
@@ -338,8 +340,8 @@ public sealed class AsrWorkerClient : IAsrEngine
                         Id = requestId,
                         Event = "progress",
                         Stage = "transcribe",
-                        Progress = durationMicroseconds is { } duration && duration > startMicroseconds
-                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (duration - startMicroseconds), 0, 0.999)
+                        Progress = (endMicroseconds ?? durationMicroseconds) is { } progressEnd && progressEnd > startMicroseconds
+                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (progressEnd - startMicroseconds), 0, 0.999)
                             : null,
                         Message = chunk.HasSpeech ? "Transcribing with CrispASR." : "Skipping silence."
                     };
@@ -348,7 +350,7 @@ public sealed class AsrWorkerClient : IAsrEngine
             else
             {
                 await foreach (var chunk in AsrAudioDecoder.DecodeWithFirstChunkAsync(ffmpeg, input, startMicroseconds,
-                    chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
+                    chunkSamples, firstChunkSamples, audioStreamIndex, token, endMicroseconds).ConfigureAwait(false))
                 {
                     token.ThrowIfCancellationRequested();
                     var segments = await TranscribeChunkAsync(chunk, processedSamples, startMicroseconds, language, token).ConfigureAwait(false);
@@ -364,8 +366,8 @@ public sealed class AsrWorkerClient : IAsrEngine
                         Id = requestId,
                         Event = "progress",
                         Stage = "transcribe",
-                        Progress = durationMicroseconds is { } duration && duration > startMicroseconds
-                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (duration - startMicroseconds), 0, 0.999)
+                        Progress = (endMicroseconds ?? durationMicroseconds) is { } progressEnd && progressEnd > startMicroseconds
+                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (progressEnd - startMicroseconds), 0, 0.999)
                             : null,
                         Message = "Transcribing with CrispASR."
                     };

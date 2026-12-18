@@ -132,6 +132,39 @@ internal sealed class SubtitleSessionController
         }
     }
 
+    public async Task ExportCompleteSrtAsync()
+    {
+        var track = Document.ActiveTrack;
+        if (track is null) return;
+        try
+        {
+            var picker = new FileSavePicker(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_host.WindowHandle))
+            {
+                SuggestedFileName = SubtitleFileService.GetMediaBaseName(_host.GetPlaybackSource(), "subtitles")
+            };
+            if (GetCurrentMediaFolder() is { } folder) picker.SuggestedFolder = folder;
+            picker.FileTypeChoices.Add(L("SubRipFileType"), [".srt"]);
+            var file = await picker.PickSaveFileAsync();
+            if (file is null) return;
+            var normalized = SubtitleTrackNormalizer.CreateNormalizedCopy(track, out var normalization);
+            var settings = _host.GetSettings();
+            await _files.SaveAsync(
+                normalized,
+                file.Path,
+                _host.GetDisplayMode() ?? SubtitleDisplayMode.Original,
+                settings.Subtitle.FontFamily,
+                settings.Subtitle.Encoding);
+            if (normalization.Changed)
+                _ = AppLog.WriteAsync("info", "subtitle", "COMPLETE_SRT_NORMALIZED",
+                    FormattableString.Invariant($"input={normalization.InputCues} output={normalization.OutputCues} removed={normalization.RemovedCues} adjusted={normalization.AdjustedCues}"));
+            _host.SetStatus(F("StatusExportedCompleteSrt", normalized.Cues.Count, file.Path));
+        }
+        catch (Exception exception)
+        {
+            await _host.Dialogs.ShowMessageAsync(L("SaveErrorTitle"), exception.Message);
+        }
+    }
+
     public Task<bool> ConfirmDiscardChangesAsync(string action) =>
         ConfirmSaveOrDiscardAsync(F("UnsavedChangesActionMessage", action));
 

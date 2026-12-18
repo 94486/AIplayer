@@ -150,3 +150,12 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 实机 smoke test：便携包复制到 scratch 空目录启动 6 秒存活、未崩溃；自动生成 `settings.json`（SchemaVersion 12），`DevicePreset` 写入 `GpuName=Tesla T10`、`VramMegabytes=16384`、`CudaAvailable=true`、`Tier=nvidia-12gb-plus`，预设为 `Asr.Model=Qwen3Asr17B` / `Asr.Device=Cuda` / `Llm.VoxNexusAcceleration=Gpu`；未写入 `%LOCALAPPDATA%\AIplayer`。
 - 说明：本机为 Tesla T10 16 GB，8 GB 档位（Qwen3-ASR 0.6B CUDA + VoxNexus CPU）按显存预算规则实现并有单元测试覆盖，但未在 8 GB N 卡实机做吞吐/显存峰值实测；设置界面通过 XAML 编译、全部 x:Uid 资源存在性校验与启动 smoke test，未完成 GUI 截图级视觉检查（本机桌面接管授权被关闭，未继续打扰用户）。
 - 离线资源包：`AIplayer-resource-pack-v1.0.0-win-x64.zip` 未变更，仍含 Qwen3-ASR 1.7B、Q8_0 对齐器、Parakeet、VoxNexus；不含新增的 Qwen3-ASR 0.6B。未手动改选 ASR 时，如果 8 GB/CPU 预设的 0.6B 文件缺失会回退到已安装的 1.7B，可在设置页在线安装补全 0.6B 或等待后续资源包。
+
+## 12. 2.5.0 完整字幕状态、缺口自动补齐与完整 SRT 导出（2026-12-18）
+
+- 内容：`SubtitleCoverageMap` 增加缺失区间/完整覆盖计算（已有 cue 合并计为覆盖）；拖动跳转打断后到达 EOF 自动定位最早缺口，通过 FFmpeg `-ss`/`-t` 有界解码补齐（不重跑后缀），补齐完成自动进入可导出状态；新增 `SubtitleTrackNormalizer` 排序、去重、重叠裁剪并在每次生成/补齐结束与导出时应用；字幕面板显示完整字幕提示条与导出按钮，文件菜单提供「导出完整 SRT…」，四语言资源补齐。
+- 版本：`AIplayer/Package.appxmanifest` 为 `2.5.0.0`；发布包 `AIplayer.exe` FileVersion `2.5.0.0`；`dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false` 0 警告 0 错误；单元测试 `TOTAL=397 PASSED=397 FAILED=0 SKIPPED=0`（新增覆盖/缺口 6 个、完整导出与归一化 8 个用例）。
+- 程序包（lite）：`dist/AIplayer-2.5.0-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.5.0-portable-win-x64-lite.zip`（141,932,253 字节），SHA-256 为 `7876ca690bed184fa7d21552d2e3089161cb610a0fcdf03cde64b00426aa9497`，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
+- 实机 smoke test：便携包复制到 scratch 空目录启动 6 秒存活、未崩溃；自动生成 `settings.json`（SchemaVersion 12，Tier `nvidia-12gb-plus`，`Asr.Model=Qwen3Asr17B`），未写入 `%LOCALAPPDATA%\AIplayer`。
+- 有界解码验证：FFmpeg 对 10 秒单声道 16 kHz 合成音频执行 `-ss 2 -t 3.5` 输出 224,000 字节 f32le PCM（精确 3.5 秒），与单元测试中的 `BuildArguments` 断言一致。
+- 说明：本机桌面接管授权仍关闭，未进行 GUI 截图级视觉检查；XAML 编译、四语言资源键一致性、397 项单元测试、GitHub 便携包启动 smoke test 已通过，未在真实拖动场景下做人工端到端验收。

@@ -306,4 +306,11 @@ Trust this certificate and connect?</value></data>
   <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>The runtime and models are installed in {0}, but saving settings failed: {1}. They can be used in this session; if the install folder reverts after restarting, apply it again in Settings.</value></data>
   <data name="OfflinePackErrorExtract" xml:space="preserve"><value>Could not extract or verify the offline resource pack: {0}</value></data>
   <data name="OfflinePackErrorInstall" xml:space="preserve"><value>Could not write runtime or model files (close any running speech recognition, translation, or diagnostics task and retry): {0}</value></data>
+  <data name="ExportCompleteSrt.Text"><value>Export complete SRT…</value></data>
+<data name="ExportCompleteSrtButton.Content"><value>Export SRT</value></data>
+<data name="CompleteSubtitleReadyText.Text"><value>Complete subtitles ready to export</value></data>
+<data name="StatusCompleteSubtitleReady"><value>Complete subtitles ready ({0} cues). Export SRT is available.</value></data>
+<data name="StatusFillingMissingSubtitles"><value>Filling {0} missing subtitle range(s)…</value></data>
+<data name="StatusIncompleteSubtitleRanges"><value>{0} missing subtitle range(s) remain. Use Retry AI operation to fill them.</value></data>
+<data name="StatusExportedCompleteSrt"><value>Exported complete SRT ({0} cues): {1}</value></data>
 </root>

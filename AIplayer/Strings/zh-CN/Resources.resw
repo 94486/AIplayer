@@ -622,4 +622,11 @@ SHA-256：{3}
   <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>运行时和模型已安装到 {0}，但设置保存失败：{1}。当前会话可直接使用；重启后如果安装目录恢复为旧值，请重新在设置页选择或应用该目录。</value></data>
   <data name="OfflinePackErrorExtract" xml:space="preserve"><value>解压或校验离线资源包失败：{0}</value></data>
   <data name="OfflinePackErrorInstall" xml:space="preserve"><value>写入运行时或模型文件失败（请关闭正在运行的语音识别、翻译或诊断任务后重试）：{0}</value></data>
+  <data name="ExportCompleteSrt.Text"><value>导出完整 SRT…</value></data>
+<data name="ExportCompleteSrtButton.Content"><value>导出 SRT</value></data>
+<data name="CompleteSubtitleReadyText.Text"><value>完整字幕已生成 · 可导出 SRT</value></data>
+<data name="StatusCompleteSubtitleReady"><value>完整字幕已生成（{0} 条），可导出 SRT</value></data>
+<data name="StatusFillingMissingSubtitles"><value>正在补齐 {0} 处缺失字幕区间…</value></data>
+<data name="StatusIncompleteSubtitleRanges"><value>仍有 {0} 处字幕区间未补齐，可执行“重试 AI 操作”继续补齐</value></data>
+<data name="StatusExportedCompleteSrt"><value>已导出完整 SRT（{0} 条）：{1}</value></data>
 </root>

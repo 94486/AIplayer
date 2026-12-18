@@ -91,7 +91,11 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             () => _playback.CurrentSource,
             () => _subtitleTracks.DisplayMode,
             PrepareForSubtitleLoadAsync,
-            document => _subtitleTracks.BindDocument(document),
+            document =>
+            {
+                _subtitleTracks.BindDocument(document);
+                _aiWorkflow?.OnDocumentChanged();
+            },
             CompleteSubtitleLoad,
             message => StatusText.Text = message,
             _dialogs));
@@ -612,6 +616,11 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     {
         AiStatusText.Text = string.IsNullOrWhiteSpace(message) ? string.Empty : $" - {message}";
         AiStatusText.Visibility = string.IsNullOrWhiteSpace(message) ? Visibility.Collapsed : Visibility.Visible;
+    }
+    void IAiWorkflowHost.SetCompleteSubtitleExportState(bool ready)
+    {
+        ExportCompleteSrtMenuItem.IsEnabled = ready;
+        CompleteSubtitleBanner.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
     }
     void IAiWorkflowHost.SetAiOperationRunning(bool running)
     {

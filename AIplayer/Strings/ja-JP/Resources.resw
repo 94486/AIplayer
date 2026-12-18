@@ -306,4 +306,11 @@ SHA-256: {3}
   <data name="RuntimeReadySettingsWarningDetail" xml:space="preserve"><value>ランタイムとモデルは {0} にインストールされましたが、設定の保存に失敗しました：{1}。このセッションではそのまま使用できます。再起動後にインストール先が元に戻る場合は、設定ページで再度適用してください。</value></data>
   <data name="OfflinePackErrorExtract" xml:space="preserve"><value>オフラインリソースパックの展開または検証に失敗しました：{0}</value></data>
   <data name="OfflinePackErrorInstall" xml:space="preserve"><value>ランタイムまたはモデルファイルを書き込めませんでした（実行中の音声認識・翻訳・診断タスクを終了してから再試行してください）：{0}</value></data>
+  <data name="ExportCompleteSrt.Text"><value>完全な SRT を書き出し…</value></data>
+<data name="ExportCompleteSrtButton.Content"><value>SRT を書き出し</value></data>
+<data name="CompleteSubtitleReadyText.Text"><value>完全な字幕が完成 · SRT 書き出し可能</value></data>
+<data name="StatusCompleteSubtitleReady"><value>完全な字幕を生成しました（{0}件）。SRT を書き出せます。</value></data>
+<data name="StatusFillingMissingSubtitles"><value>不足している {0} か所の字幕区間を補完中…</value></data>
+<data name="StatusIncompleteSubtitleRanges"><value>未補完の字幕区間が {0} か所残っています。「AI処理を再試行」で続けられます。</value></data>
+<data name="StatusExportedCompleteSrt"><value>完全な SRT を書き出しました（{0}件）: {1}</value></data>
 </root>

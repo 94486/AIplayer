@@ -52,6 +52,21 @@ internal sealed partial class AiWorkflowController
         void Apply()
         {
             var progress = e.Progress;
+            if (progress.SubtitleGenerationComplete)
+            {
+                var missing = GetMissingSubtitleRanges();
+                if (missing.Count > 0)
+                {
+                    _host.SetStatus(F("StatusFillingMissingSubtitles", missing.Count));
+                    return;
+                }
+                if (_completeSubtitleReady && _host.Document.ActiveTrack is { } readyTrack &&
+                    (!TranslateEnabled || readyTrack.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText))))
+                {
+                    _host.SetStatus(WithInferenceSummary(F("StatusCompleteSubtitleReady", readyTrack.Cues.Count)));
+                    return;
+                }
+            }
             _host.SetStatus(progress.SubtitleGenerationComplete
                 ? progress.TranslationComplete
                     ? L("StatusSubtitlesAndTranslationComplete")
@@ -61,6 +76,106 @@ internal sealed partial class AiWorkflowController
         }
         if (_host.DispatcherQueue.HasThreadAccess) Apply();
         else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, Apply);
+    }
+
+    private IReadOnlyList<SubtitleTimeRange> GetMissingSubtitleRanges(SubtitleTrack? track = null)
+    {
+        var duration = Math.Max(0, _playback.Duration.Ticks / 10);
+        if (duration <= 0) return [];
+        return _subtitleCoverage.GetMissingRanges(duration, (track ?? _host.Document.ActiveTrack)?.Cues);
+    }
+
+    private void RefreshCompletionState(bool announceComplete = false)
+    {
+        void Apply()
+        {
+            var track = _host.Document.ActiveTrack;
+            var ready = !IsLiveTranslateMode && !_host.Document.HasCompletedFileSubtitles &&
+                        _subtitleCoverage.CoversAll(Math.Max(0, _playback.Duration.Ticks / 10), track?.Cues);
+            if (_completeSubtitleReady == ready) return;
+            _completeSubtitleReady = ready;
+            _host.SetCompleteSubtitleExportState(ready);
+            if (ready && announceComplete)
+                _host.SetStatus(WithInferenceSummary(F("StatusCompleteSubtitleReady", track?.Cues.Count ?? 0)));
+        }
+        if (_host.DispatcherQueue.HasThreadAccess) Apply();
+        else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, Apply);
+    }
+
+    private void ScheduleAutoFillIfNeeded()
+    {
+        void Apply()
+        {
+            if (_autoFillScheduled || _autoFillCancelledByUser || !GenerateEnabled || IsLiveTranslateMode || IsSeekRestartPending ||
+                _operationCancellation is not null || _host.IsSubtitleDiscoveryPending ||
+                _host.Document.HasCompletedFileSubtitles) return;
+            var source = _playback.CurrentSource;
+            if (string.IsNullOrWhiteSpace(source)) return;
+            var duration = Math.Max(0, _playback.Duration.Ticks / 10);
+            if (duration <= 0) return;
+            var document = _host.Document;
+            var missing = _subtitleCoverage.GetMissingRanges(duration, document.ActiveTrack?.Cues);
+            if (missing.Count == 0) return;
+            var target = missing[0];
+            if (_lastAutoFillStartMicroseconds == target.StartMicroseconds)
+            {
+                // The previous attempt at this exact gap produced no new coverage; stop
+                // instead of re-running the same slice forever.
+                _host.SetStatus(F("StatusIncompleteSubtitleRanges", missing.Count));
+                return;
+            }
+            _lastAutoFillStartMicroseconds = target.StartMicroseconds;
+            _autoFillScheduled = true;
+            _ = ContinueAutoFillAsync(source, document, target.StartMicroseconds, target.EndMicroseconds);
+        }
+        if (_host.DispatcherQueue.HasThreadAccess) Apply();
+        else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, Apply);
+    }
+
+    private async Task ContinueAutoFillAsync(string source, SubtitleDocument document,
+        long startMicroseconds, long endMicroseconds)
+    {
+        var handedOff = false;
+        try
+        {
+            await Task.Delay(SeekRestartDelay).ConfigureAwait(false);
+            await DispatchSubtitleUiAsync(() =>
+            {
+                _autoFillScheduled = false;
+                if (_autoFillCancelledByUser || !GenerateEnabled || IsLiveTranslateMode || IsSeekRestartPending || _operationCancellation is not null ||
+                    _pipelineTask is { IsCompleted: false } || _host.IsSubtitleDiscoveryPending ||
+                    _host.Document.HasCompletedFileSubtitles || !ReferenceEquals(_host.Document, document) ||
+                    !string.Equals(_playback.CurrentSource, source, StringComparison.OrdinalIgnoreCase)) return;
+                var duration = Math.Max(0, _playback.Duration.Ticks / 10);
+                var missing = _subtitleCoverage.GetMissingRanges(duration, document.ActiveTrack?.Cues);
+                if (missing.Count == 0)
+                {
+                    RefreshCompletionState(announceComplete: true);
+                    return;
+                }
+                var target = missing[0];
+                if (target.StartMicroseconds != startMicroseconds)
+                {
+                    _lastAutoFillStartMicroseconds = null;
+                    handedOff = true;
+                    ScheduleAutoFillIfNeeded();
+                    return;
+                }
+                _host.SetStatus(F("StatusFillingMissingSubtitles", missing.Count));
+                _ = AppLog.WriteAsync("info", "asr", "ASR_AUTOFILL_GAP",
+                    FormattableString.Invariant($"start={target.StartMicroseconds}us end={target.EndMicroseconds}us missing={missing.Count} cues={document.ActiveTrack?.Cues.Count ?? 0}"));
+                StartPipeline(target.StartMicroseconds, false, true, target.EndMicroseconds, isAutoFill: true);
+            }, document, CancellationToken.None);
+        }
+        catch (OperationCanceledException swallowed) { AppLog.Swallow(swallowed); }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("warning", "asr", "ASR_AUTOFILL_GAP_ERROR", exception.Message, exception);
+        }
+        finally
+        {
+            if (!handedOff) _autoFillScheduled = false;
+        }
     }
 
     private void SetRetryableOperation(AiRetryRequest? retry)

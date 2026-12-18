@@ -13,8 +13,8 @@ internal static class AsrAudioDecoder
 
     internal static IAsyncEnumerable<float[]> DecodeAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int? audioStreamIndex,
-        CancellationToken cancellationToken = default) =>
-        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, chunkSamples, audioStreamIndex, cancellationToken);
+        CancellationToken cancellationToken = default, long? endMicroseconds = null) =>
+        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, chunkSamples, audioStreamIndex, endMicroseconds, cancellationToken);
 
     /// <summary>
     /// Decodes with a shorter first chunk so the first subtitle cue can be produced
@@ -22,20 +22,23 @@ internal static class AsrAudioDecoder
     /// </summary>
     internal static IAsyncEnumerable<float[]> DecodeWithFirstChunkAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
-        CancellationToken cancellationToken = default) =>
-        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples, audioStreamIndex, cancellationToken);
+        CancellationToken cancellationToken = default, long? endMicroseconds = null) =>
+        DecodeCoreAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples, audioStreamIndex, endMicroseconds, cancellationToken);
 
     private static async IAsyncEnumerable<float[]> DecodeCoreAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
+        long? endMicroseconds,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        if (startMicroseconds < 0) throw new ArgumentOutOfRangeException(nameof(startMicroseconds));
+        if (endMicroseconds is { } endBound && endBound < startMicroseconds) throw new ArgumentOutOfRangeException(nameof(endMicroseconds));
         if (chunkSamples <= 0) throw new ArgumentOutOfRangeException(nameof(chunkSamples));
         if (firstChunkSamples <= 0 || firstChunkSamples > chunkSamples) throw new ArgumentOutOfRangeException(nameof(firstChunkSamples));
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
             var receivedAudio = false;
             await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
-                audioStreamIndex, attempt > 0, false, cancellationToken).ConfigureAwait(false))
+                audioStreamIndex, attempt > 0, false, endMicroseconds, cancellationToken).ConfigureAwait(false))
             {
                 receivedAudio = true;
                 yield return chunk;
@@ -50,17 +53,17 @@ internal static class AsrAudioDecoder
         {
             // Preserve the WebM/Opus empty-seek fallback without retaining the prefix.
             await foreach (var chunk in DecodeOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
-                audioStreamIndex, true, true, cancellationToken).ConfigureAwait(false))
+                audioStreamIndex, true, true, endMicroseconds, cancellationToken).ConfigureAwait(false))
                 yield return chunk;
         }
     }
 
     private static async IAsyncEnumerable<float[]> DecodeOnceAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
-        bool probeMore, bool discardPrefix,
+        bool probeMore, bool discardPrefix, long? endMicroseconds,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex);
+        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex, endMicroseconds);
         // Cancellation must also kill a decoder blocked on a full stdout pipe while
         // the caller is running inference or has paused enumeration.
         using var registration = cancellationToken.Register(() => TryTerminate(process));
@@ -106,15 +109,17 @@ internal static class AsrAudioDecoder
     /// </summary>
     internal static async IAsyncEnumerable<DecodedSpeechChunk> DecodeSpeechAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default, long? endMicroseconds = null)
     {
+        if (startMicroseconds < 0) throw new ArgumentOutOfRangeException(nameof(startMicroseconds));
+        if (endMicroseconds is { } endBound && endBound < startMicroseconds) throw new ArgumentOutOfRangeException(nameof(endMicroseconds));
         if (chunkSamples <= 0) throw new ArgumentOutOfRangeException(nameof(chunkSamples));
         if (firstChunkSamples <= 0 || firstChunkSamples > chunkSamples) throw new ArgumentOutOfRangeException(nameof(firstChunkSamples));
         for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
             var receivedAudio = false;
             await foreach (var chunk in DecodeSpeechOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
-                audioStreamIndex, attempt > 0, false, cancellationToken).ConfigureAwait(false))
+                audioStreamIndex, attempt > 0, false, endMicroseconds, cancellationToken).ConfigureAwait(false))
             {
                 receivedAudio = true;
                 yield return chunk;
@@ -127,17 +132,17 @@ internal static class AsrAudioDecoder
         if (startMicroseconds > 0)
         {
             await foreach (var chunk in DecodeSpeechOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
-                audioStreamIndex, true, true, cancellationToken).ConfigureAwait(false))
+                audioStreamIndex, true, true, endMicroseconds, cancellationToken).ConfigureAwait(false))
                 yield return chunk;
         }
     }
 
     private static async IAsyncEnumerable<DecodedSpeechChunk> DecodeSpeechOnceAsync(
         string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
-        bool probeMore, bool discardPrefix,
+        bool probeMore, bool discardPrefix, long? endMicroseconds,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex);
+        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex, endMicroseconds);
         using var registration = cancellationToken.Register(() => TryTerminate(process));
         var errorTask = ReadErrorTailAsync(process.StandardError);
         try
@@ -190,7 +195,7 @@ internal static class AsrAudioDecoder
         }
     }
 
-    private static Process CreateDecoderProcess(string ffmpeg, string input, long startMicroseconds, bool probeMore, int? audioStreamIndex)
+    private static Process CreateDecoderProcess(string ffmpeg, string input, long startMicroseconds, bool probeMore, int? audioStreamIndex, long? endMicroseconds = null)
     {
         var process = new Process
         {
@@ -200,7 +205,7 @@ internal static class AsrAudioDecoder
                 RedirectStandardOutput = true, RedirectStandardError = true
             }
         };
-        foreach (var argument in BuildArguments(input, startMicroseconds, probeMore, audioStreamIndex))
+        foreach (var argument in BuildArguments(input, startMicroseconds, probeMore, audioStreamIndex, endMicroseconds))
             process.StartInfo.ArgumentList.Add(argument);
         try
         {
@@ -220,14 +225,18 @@ internal static class AsrAudioDecoder
         }
     }
 
-    internal static IReadOnlyList<string> BuildArguments(string input, long startMicroseconds, bool probeMore, int? audioStreamIndex)
+    internal static IReadOnlyList<string> BuildArguments(string input, long startMicroseconds, bool probeMore, int? audioStreamIndex, long? endMicroseconds = null)
     {
         if (audioStreamIndex < 0) throw new ArgumentOutOfRangeException(nameof(audioStreamIndex));
+        if (startMicroseconds < 0) throw new ArgumentOutOfRangeException(nameof(startMicroseconds));
+        if (endMicroseconds is { } bound && bound < startMicroseconds) throw new ArgumentOutOfRangeException(nameof(endMicroseconds));
         var arguments = new List<string> { "-hide_banner", "-loglevel", "error", "-nostdin" };
         if (probeMore) CollectionExtensions.AddRange(arguments, ["-probesize", "100000000", "-analyzeduration", "10000000"]);
         CollectionExtensions.AddRange(arguments, ["-i", input]);
         if (startMicroseconds > 0)
             CollectionExtensions.AddRange(arguments, ["-ss", (startMicroseconds / 1_000_000d).ToString("0.######", CultureInfo.InvariantCulture)]);
+        if (endMicroseconds is { } end && end > startMicroseconds)
+            CollectionExtensions.AddRange(arguments, ["-t", ((end - startMicroseconds) / 1_000_000d).ToString("0.######", CultureInfo.InvariantCulture)]);
         // ff-index is an absolute stream index, not the mpv track ID or audio ordinal.
         CollectionExtensions.AddRange(arguments, ["-map", audioStreamIndex is { } index ? $"0:{index}" : "0:a:0?",
             "-vn", "-ac", "1", "-ar", SampleRate.ToString(CultureInfo.InvariantCulture), "-f", "f32le", "pipe:1"]);

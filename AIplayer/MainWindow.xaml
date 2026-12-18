@@ -191,7 +191,7 @@
                         <MenuFlyoutItem x:Uid="OpenMedia" Text="Open media…" Click="OnOpenMediaClick" /><MenuFlyoutItem x:Uid="OpenUrl" Text="Open URL…" Click="OnOpenUrlClick" />
                         <MenuFlyoutSubItem x:Uid="RecentMedia" x:Name="RecentMenu" Text="Recent media" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="LoadSubtitle" Text="Load subtitle…" Click="OnLoadSubtitleClick" />
-                        <MenuFlyoutItem x:Uid="SaveSubtitle" x:Name="SaveSubtitleMenuItem" Text="Save subtitle" Click="OnSaveSubtitleClick" /><MenuFlyoutItem x:Uid="SaveAs" x:Name="SaveSubtitleAsMenuItem" Text="Save subtitle as…" Click="OnSaveSubtitleAsClick" />
+                        <MenuFlyoutItem x:Uid="SaveSubtitle" x:Name="SaveSubtitleMenuItem" Text="Save subtitle" Click="OnSaveSubtitleClick" /><MenuFlyoutItem x:Uid="SaveAs" x:Name="SaveSubtitleAsMenuItem" Text="Save subtitle as…" Click="OnSaveSubtitleAsClick" /><MenuFlyoutItem x:Uid="ExportCompleteSrt" x:Name="ExportCompleteSrtMenuItem" Text="Export complete SRT…" IsEnabled="False" Click="OnExportCompleteSrtClick" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="Exit" x:Name="ExitMenuItem" Text="Exit" Click="OnExitClick" />
                     </MenuBarItem>
                     <MenuBarItem x:Uid="PlaybackMenu" Title="Playback">
@@ -420,8 +420,15 @@
                             </Grid>
                             <Grid x:Name="SubtitlesSection" Visibility="Collapsed" Padding="12,10,12,12">
                                 <Grid RowSpacing="8">
-                                    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                    <ListView x:Name="SubtitleList" Grid.Row="0" Style="{StaticResource RightPanelListStyle}" ItemContainerStyle="{StaticResource SubtitleListItemStyle}" SelectionMode="Multiple" IsItemClickEnabled="True" ItemClick="OnSubtitleItemClick">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Border x:Name="CompleteSubtitleBanner" Grid.Row="0" Visibility="Collapsed" Background="{ThemeResource RightPanelSubtleFillBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <TextBlock x:Uid="CompleteSubtitleReadyText" x:Name="CompleteSubtitleReadyText" Text="Complete subtitles ready to export" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12.5" FontWeight="SemiBold" />
+                                            <Button x:Uid="ExportCompleteSrtButton" x:Name="ExportCompleteSrtInlineButton" Grid.Column="1" Content="Export SRT" Click="OnExportCompleteSrtClick" FontSize="12" Padding="10,4" MinHeight="28" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <ListView x:Name="SubtitleList" Grid.Row="1" Style="{StaticResource RightPanelListStyle}" ItemContainerStyle="{StaticResource SubtitleListItemStyle}" SelectionMode="Multiple" IsItemClickEnabled="True" ItemClick="OnSubtitleItemClick">
                                         <ListView.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Background="{ThemeResource RightPanelSubtleFillBrush}" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="1" CornerRadius="11" Padding="10,8">
@@ -442,7 +449,7 @@
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
                                     </ListView>
-                                    <CommandBar Grid.Row="1" Style="{StaticResource RightPanelCommandBarStyle}">
+                                    <CommandBar Grid.Row="2" Style="{StaticResource RightPanelCommandBarStyle}">
                                         <AppBarButton x:Uid="LoadSubtitleButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="OpenFile" Label="Load subtitle" Click="OnLoadSubtitleClick" />
                                         <AppBarButton x:Uid="SaveSubtitleButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Save" Label="Save subtitle" Click="OnSaveSubtitleClick" />
                                         <AppBarSeparator />

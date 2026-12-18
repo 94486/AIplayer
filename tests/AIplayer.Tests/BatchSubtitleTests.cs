@@ -186,7 +186,7 @@ public sealed class BatchSubtitleTests : IDisposable
         { LoadCount++; return Task.CompletedTask; }
         public async IAsyncEnumerable<AsrEvent> TranscribeFileAsync(string path, string language, double chunkDurationSeconds = 30,
             bool useVad = true, AsrSegmentationOptions? segmentation = null, long startMicroseconds = 0,
-            [EnumeratorCancellation] CancellationToken cancellationToken = default, int? audioStreamIndex = null, long? durationMicroseconds = null)
+            [EnumeratorCancellation] CancellationToken cancellationToken = default, int? audioStreamIndex = null, long? durationMicroseconds = null, long? endMicroseconds = null)
         {
             Inputs.Add(path);
             await Task.Yield();

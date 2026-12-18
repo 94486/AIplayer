@@ -192,6 +192,7 @@ public sealed partial class MainWindow
     private async Task LoadSubtitleFromPathAsync(string path) => await _subtitleSession.LoadAsync(path);
     private async void OnSaveSubtitleClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveCurrentAsync();
     private async void OnSaveSubtitleAsClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveAsAsync();
+    private async void OnExportCompleteSrtClick(object sender, RoutedEventArgs e) => await _subtitleSession.ExportCompleteSrtAsync();
 
     private void OnAddCueClick(object sender, RoutedEventArgs e)
         => _subtitleEditor.AddCue();

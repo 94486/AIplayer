@@ -83,4 +83,98 @@ public sealed class SubtitleCoverageTests
 
         Assert.False(map.IsCovered(0));
     }
+
+    [Fact]
+    public void MissingRangesClipCoverageToDuration()
+    {
+        var map = new SubtitleCoverageMap();
+        map.Add(0, 100);
+        map.Add(300, null);
+
+        var missing = map.GetMissingRanges(500);
+
+        Assert.Equal([new SubtitleTimeRange(100, 300)], missing);
+        Assert.Equal(300, map.GetCoveredMicroseconds(500));
+        Assert.False(map.CoversAll(500));
+    }
+
+    [Fact]
+    public void MissingRangesAreReturnedChronologicallyForSeveralGaps()
+    {
+        var map = new SubtitleCoverageMap();
+        map.Add(200, 300);
+        map.Add(500, 600);
+
+        var missing = map.GetMissingRanges(700);
+
+        Assert.Equal([
+            new SubtitleTimeRange(0, 200),
+            new SubtitleTimeRange(300, 500),
+            new SubtitleTimeRange(600, 700)
+        ], missing);
+    }
+
+    [Fact]
+    public void ExistingCuesCountAsCoverageSoManualOrGeneratedCaptionsLeaveNoFalseHole()
+    {
+        var map = new SubtitleCoverageMap();
+        map.Add(0, 100);
+        map.Add(300, null);
+        var cue = new SubtitleCue { StartMicroseconds = 100, EndMicroseconds = 300, Text = "bridge" };
+
+        Assert.True(map.CoversAll(500, [cue]));
+        Assert.Empty(map.GetMissingRanges(500, [cue]));
+        Assert.Equal(500, map.GetCoveredMicroseconds(500, [cue]));
+    }
+
+    [Fact]
+    public void CueOverlapExtendsBeyondCoverageAndStillMerges()
+    {
+        var map = new SubtitleCoverageMap();
+        map.Add(400, 500);
+        var cues = new[]
+        {
+            new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 250, Text = "a" },
+            new SubtitleCue { StartMicroseconds = 240, EndMicroseconds = 420, Text = "b" }
+        };
+
+        Assert.True(map.CoversAll(500, cues));
+        Assert.Empty(map.GetMissingRanges(500, cues));
+    }
+
+    [Fact]
+    public void SeekInterruptionLeavesGapThatBoundedFillCompletes()
+    {
+        var map = new SubtitleCoverageMap();
+        var duration = TimeSpan.FromSeconds(120).Ticks / 10;
+        map.Add(0, TimeSpan.FromSeconds(30).Ticks / 10);
+        // The user dragged to 01:00 and that run reached EOF.
+        map.Add(TimeSpan.FromSeconds(60).Ticks / 10, null);
+        var cues = new[]
+        {
+            new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 29_000_000, Text = "before seek" },
+            new SubtitleCue { StartMicroseconds = 60_000_000, EndMicroseconds = 119_000_000, Text = "after seek" }
+        };
+
+        var gap = Assert.Single(map.GetMissingRanges(duration, cues));
+        Assert.Equal(TimeSpan.FromSeconds(30).Ticks / 10, gap.StartMicroseconds);
+        Assert.Equal(TimeSpan.FromSeconds(60).Ticks / 10, gap.EndMicroseconds);
+        Assert.False(map.CoversAll(duration, cues));
+
+        // The automatic bounded fill decodes only the missing [00:30, 01:00) slice.
+        map.Add(gap.StartMicroseconds, gap.EndMicroseconds);
+
+        Assert.True(map.CoversAll(duration, cues));
+        Assert.Empty(map.GetMissingRanges(duration, cues));
+    }
+
+    [Fact]
+    public void UnknownZeroDurationIsNeverConsideredComplete()
+    {
+        var map = new SubtitleCoverageMap();
+        map.Add(0, null);
+
+        Assert.False(map.CoversAll(0));
+        Assert.Empty(map.GetMissingRanges(0));
+    }
 }

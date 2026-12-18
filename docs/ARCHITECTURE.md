@@ -62,6 +62,13 @@ AIplayer.slnx
 - **翻译流水线**：默认 `VoxNexus`；`LlmService` 对 VoxNexus 与 TranslationModel 路径先通过 `SubtitleTranslationUnitPlanner` 合并完整句（最多 12 cue / 280 字符 / 2.5 s 间隔 / 2 句上下文），翻译后按目标句边界或原文长度权重拆分回原 cue；`TranslationGlossary` 用 `[[T0]]` 占位保护术语并在译后容错还原。LLM JSON 路径保持动态批次与上下文，并同样保护术语占位；术语表为空时请求载荷不变。
 - **模型与预设**：ASR 支持 Qwen3-ASR 1.7B、Qwen3-ASR 0.6B（`Qwen3-ASR-0.6B-Q4_K_M.gguf`，需要 Q8_0 对齐器）与 Parakeet TDT 0.6B v3；翻译默认 VoxNexus，可选 Hy-MT3 / llama.cpp 等本地 OpenAI 兼容服务。≥12 GB NVIDIA 预设 1.7B CUDA + VoxNexus GPU；8 GB NVIDIA 预设 0.6B CUDA + VoxNexus CPU（避免与对齐器/播放器争显存）；CPU/无 CUDA 预设 0.6B + VoxNexus CPU。推荐模型文件缺失时回退到已安装的可用模型，避免首次导入旧资源包后无法启动字幕。
 
+## 完整字幕覆盖、自动补齐与导出（2.5.0）
+
+- **覆盖与缺口**：`SubtitleCoverageMap` 在 `[Start, End)` 半开区间上维护已完成转写范围；`GetCoveredRanges / GetMissingRanges / CoversAll` 按媒体时长裁剪，并把现有 cue 区间并入覆盖，使手动补句或已生成句子不会形成假缺口，同时作为“全片完整”的统一判定依据。
+- **缺口自动补齐**：`AiWorkflowController` 在一次非 Gemini Live 的字幕/翻译流水线正常完成后，若仍存在缺失区间且字幕生成开启、未被用户取消，则 350 ms 后从最早缺口启动有界补齐。`IAsrEngine.TranscribeFileAsync(..., endMicroseconds)` 与 `AsrAudioDecoder` 将结束时间转成 FFmpeg `-t`，只解码 `[start, end)` 并回填对应绝对时间戳；完成后写入该区间覆盖并继续检查下一个缺口。拖动到未覆盖位置会取消当前任务并优先处理新位置，拖动到已覆盖位置不会打断后台补齐；用户取消会抑制等待中的补齐，同一缺口连续无进展时停止重试并提示可通过「重试 AI 操作」继续补齐。
+- **时间轴归一化**：生成/补齐结束及导出前由 `SubtitleTrackNormalizer` 排序并去重：相同文本且重叠的识别片段合并（保留更早起点、更长结尾，并回收重复片段的译文），高度重叠或完全被包含的不同文本片段丢弃，不同文本仅裁掉边界重叠；空 cue 与非法时间被移除。导出使用归一化副本，不改变编辑中的活动字幕对象。
+- **界面入口**：主窗口字幕面板在完整字幕就绪后显示导出提示条，文件菜单启用「导出完整 SRT…」，状态栏提示可导出；导出仍遵循当前字幕显示模式（原文/译文/双语），只输出 `.srt`。
+
 ## 外部依赖与完整性
 
 - `global.json` 锁定 .NET SDK 11.0.100（`rollForward: latestFeature`，不允许预览版）。
