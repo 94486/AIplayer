@@ -10,6 +10,7 @@ using AIplayer.Diagnostics;
 using AIplayer.Localization;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -260,7 +261,7 @@ public sealed partial class MainWindow
 
     private void CompleteSubtitleLoad(SubtitleDocument document)
     {
-        _rightPanel.Show(RightPanelSection.Subtitles);
+        ShowSubtitlePanelForWorkspace();
         // Keep the native player and editable document on the same rendered track.
         ScheduleSubtitleOverlaySync();
         StatusText.Text = F("StatusSubtitlesLoaded", document.ActiveTrack?.Cues.Count ?? 0);
@@ -476,6 +477,8 @@ public sealed partial class MainWindow
         _chrome.ApplyTheme(settings.General.Theme);
         _rightPanel.RefreshLabels();
         _shortcuts.RefreshHints();
+        UpdateWorkspaceModeUi();
+        RefreshWorkspaceModeTooltips();
         if (!_playback.IsAvailable) return;
         TryPlayback(() =>
         {
@@ -530,7 +533,67 @@ public sealed partial class MainWindow
     {
         await CancelAiPipelineAsync();
         _subtitleSession.DecodeAndBind(subtitle.Path, subtitle.Bytes);
-        if (subtitle.ShowSubtitlePanel) _rightPanel.Show(RightPanelSection.Subtitles);
+        if (subtitle.ShowSubtitlePanel) ShowSubtitlePanelForWorkspace();
+    }
+
+    private void OnPlayerModeClick(object sender, RoutedEventArgs e) => SetWorkspaceMode(WorkspaceMode.Player);
+    private void OnSubtitleEditModeClick(object sender, RoutedEventArgs e) => SetWorkspaceMode(WorkspaceMode.SubtitleEdit);
+
+    private void SetWorkspaceMode(WorkspaceMode mode)
+    {
+        _settings.Window.WorkspaceMode = mode;
+        if (mode == WorkspaceMode.Player)
+        {
+            _panels.IsRightVisible = false;
+            _panels.IsBottomVisible = false;
+            _rightPanel.Select(RightPanelSection.Subtitles);
+        }
+        else
+        {
+            _panels.IsRightVisible = true;
+            _panels.IsBottomVisible = true;
+            _rightPanel.Show(RightPanelSection.Subtitles);
+        }
+        ApplyPanelVisibility();
+        UpdateWorkspaceModeUi();
+        if (mode == WorkspaceMode.Player) FocusPlaybackSurface();
+        else SubtitleList.Focus(FocusState.Programmatic);
+        _ = SaveWorkspaceModeAsync();
+    }
+
+    private void ShowSubtitlePanelForWorkspace() => ShowPanelForWorkspace(RightPanelSection.Subtitles);
+
+    private void ShowPanelForWorkspace(RightPanelSection section)
+    {
+        // Player mode keeps the video full-width: background work and shell opens only
+        // select the destination tab, so it is ready when the user switches to editing.
+        if (_settings.Window.WorkspaceMode == WorkspaceMode.SubtitleEdit) _rightPanel.Show(section);
+        else _rightPanel.Select(section);
+    }
+
+    private void UpdateWorkspaceModeUi()
+    {
+        var isPlayer = _settings.Window.WorkspaceMode == WorkspaceMode.Player;
+        PlayerModeButton.IsChecked = isPlayer;
+        SubtitleEditModeButton.IsChecked = !isPlayer;
+        PlayerModeMenuItem.IsChecked = isPlayer;
+        SubtitleEditModeMenuItem.IsChecked = !isPlayer;
+    }
+
+    private void RefreshWorkspaceModeTooltips()
+    {
+        var playerTooltip = L("PlayerModeTooltip");
+        var editTooltip = L("SubtitleEditModeTooltip");
+        ToolTipService.SetToolTip(PlayerModeButton, playerTooltip);
+        ToolTipService.SetToolTip(SubtitleEditModeButton, editTooltip);
+        AutomationProperties.SetName(PlayerModeButton, playerTooltip);
+        AutomationProperties.SetName(SubtitleEditModeButton, editTooltip);
+    }
+
+    private async Task SaveWorkspaceModeAsync()
+    {
+        try { await SettingsService.CreateDefault().SaveAsync(_settings); }
+        catch (Exception exception) { await AppLog.WriteAsync("warning", "settings", "WORKSPACE_MODE_SAVE_ERROR", exception.Message, exception); }
     }
 
     private void ScheduleSubtitleOverlaySync(bool force = false)

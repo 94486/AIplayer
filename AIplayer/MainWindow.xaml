@@ -62,6 +62,14 @@
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
+            <Style x:Key="ModeSegmentButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource PanelToggleButtonStyle}">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="Padding" Value="9,0" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="CornerRadius" Value="7" />
+            </Style>
             <Style x:Key="VerticalPanelSplitterStyle" TargetType="primitives:Thumb">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Template">
@@ -185,8 +193,8 @@
             <Grid>
                 <MenuBar x:Name="MainMenuBar" Background="Transparent" FontSize="12.5" HorizontalAlignment="Left" VerticalAlignment="Center">
                     <MenuBarItem x:Uid="FileMenu" Title="File">
-                        <MenuFlyoutItem x:Uid="OpenMedia" Text="Open media…" Click="OnOpenMediaClick" /><MenuFlyoutItem x:Uid="OpenUrl" Text="Open URL…" Click="OnOpenUrlClick" />
-                        <MenuFlyoutSubItem x:Uid="RecentMedia" x:Name="RecentMenu" Text="Recent media" />
+                        <MenuFlyoutItem x:Uid="OpenMedia" Text="Open file…" Click="OnOpenMediaClick" /><MenuFlyoutItem x:Uid="OpenUrl" Text="Open URL…" Click="OnOpenUrlClick" />
+                        <MenuFlyoutSubItem x:Uid="RecentMedia" x:Name="RecentMenu" Text="Recent" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="LoadSubtitle" Text="Load subtitle…" Click="OnLoadSubtitleClick" />
                         <MenuFlyoutItem x:Uid="SaveSubtitle" x:Name="SaveSubtitleMenuItem" Text="Save subtitle" Click="OnSaveSubtitleClick" /><MenuFlyoutItem x:Uid="SaveAs" x:Name="SaveSubtitleAsMenuItem" Text="Save subtitle as…" Click="OnSaveSubtitleAsClick" /><MenuFlyoutItem x:Uid="ExportCompleteSrt" x:Name="ExportCompleteSrtMenuItem" Text="Export complete SRT…" IsEnabled="False" Click="OnExportCompleteSrtClick" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="Exit" x:Name="ExitMenuItem" Text="Exit" Click="OnExitClick" />
@@ -195,33 +203,41 @@
                         <MenuFlyoutItem x:Uid="PlayPause" x:Name="PlayPauseMenuItem" Text="Play / Pause" Click="OnPlayPauseClick" /><MenuFlyoutItem x:Uid="Stop" Text="Stop" Click="OnStopClick" />
                         <MenuFlyoutItem x:Uid="FrameStep" Text="Frame step" Click="OnFrameStepClick" />
                         <MenuFlyoutItem x:Uid="SaveScreenshot" Text="Save current frame…" Click="OnSaveScreenshotClick" />
-                        <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="SetAPoint" x:Name="SetAbStartMenuItem" Text="Set A point" Click="OnSetAbStartClick" /><MenuFlyoutItem x:Uid="SetBPoint" x:Name="SetAbEndMenuItem" Text="Set B point" Click="OnSetAbEndClick" /><MenuFlyoutItem x:Uid="ClearAb" x:Name="ClearAbMenuItem" Text="Clear A/B repeat" Click="OnClearAbClick" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSubItem x:Uid="AbRepeatMenu" Text="A-B repeat">
+                            <MenuFlyoutItem x:Uid="SetAPoint" x:Name="SetAbStartMenuItem" Text="Set A point" Click="OnSetAbStartClick" />
+                            <MenuFlyoutItem x:Uid="SetBPoint" x:Name="SetAbEndMenuItem" Text="Set B point" Click="OnSetAbEndClick" />
+                            <MenuFlyoutItem x:Uid="ClearAb" x:Name="ClearAbMenuItem" Text="Clear A/B repeat" Click="OnClearAbClick" />
+                        </MenuFlyoutSubItem>
                     </MenuBarItem>
                     <MenuBarItem x:Uid="SubtitleMenu" Title="Subtitle">
                         <ToggleMenuFlyoutItem x:Uid="SubtitleVisibility" x:Name="SubtitleVisibilityMenuItem" Text="Show subtitles" IsChecked="True" Click="OnToggleSubtitleVisibilityClick" />
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Uid="AddCue" Text="Add at playhead" Click="OnAddCueClick" /><MenuFlyoutItem x:Uid="SplitCue" Text="Split" Click="OnSplitCueClick" />
-                        <MenuFlyoutItem x:Uid="MergeCue" Text="Merge with next" Click="OnMergeCueClick" /><MenuFlyoutItem x:Uid="DeleteCue" x:Name="DeleteCueMenuItem" Text="Delete" Click="OnDeleteCueClick" />
-                        <MenuFlyoutItem x:Uid="DuplicateCue" Text="Duplicate" Click="OnDuplicateCueClick" /><MenuFlyoutItem x:Uid="ShiftCue" Text="Shift…" Click="OnShiftCueClick" /><MenuFlyoutItem x:Uid="AdjustSubtitleSync" Text="Adjust subtitle sync…" Click="OnAdjustSubtitleSyncClick" />
-                        <MenuFlyoutItem x:Uid="PreviousSubtitle" x:Name="PreviousSubtitleMenuItem" Text="Previous subtitle" Click="OnPreviousSubtitleClick" /><MenuFlyoutItem x:Uid="NextSubtitle" x:Name="NextSubtitleMenuItem" Text="Next subtitle" Click="OnNextSubtitleClick" />
+                        <MenuFlyoutItem x:Uid="AddCue" Text="Add subtitle" Click="OnAddCueClick" /><MenuFlyoutItem x:Uid="SplitCue" Text="Split" Click="OnSplitCueClick" />
+                        <MenuFlyoutItem x:Uid="MergeCue" Text="Merge next" Click="OnMergeCueClick" /><MenuFlyoutItem x:Uid="DeleteCue" x:Name="DeleteCueMenuItem" Text="Delete" Click="OnDeleteCueClick" />
+                        <MenuFlyoutItem x:Uid="DuplicateCue" Text="Create copy" Click="OnDuplicateCueClick" /><MenuFlyoutItem x:Uid="ShiftCue" Text="Shift…" Click="OnShiftCueClick" /><MenuFlyoutItem x:Uid="AdjustSubtitleSync" Text="Subtitle offset…" Click="OnAdjustSubtitleSyncClick" />
+                        <MenuFlyoutItem x:Uid="PreviousSubtitle" x:Name="PreviousSubtitleMenuItem" Text="Previous" Click="OnPreviousSubtitleClick" /><MenuFlyoutItem x:Uid="NextSubtitle" x:Name="NextSubtitleMenuItem" Text="Next" Click="OnNextSubtitleClick" />
                         <MenuFlyoutItem x:Uid="SelectAll" Text="Select all" Click="OnSelectAllCuesClick" /><MenuFlyoutItem x:Uid="Copy" Text="Copy" Click="OnCopyCuesClick" /><MenuFlyoutItem x:Uid="Paste" Text="Paste" Click="OnPasteCuesClick" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="Undo" x:Name="UndoMenuItem" Text="Undo" Click="OnUndoClick" /><MenuFlyoutItem x:Uid="Redo" x:Name="RedoMenuItem" Text="Redo" Click="OnRedoClick" />
                     </MenuBarItem>
-                    <MenuBarItem x:Uid="AiMenu" Title="AI">
+                    <MenuBarItem x:Uid="TranscriptMenu" Title="Transcript">
+                        <ToggleMenuFlyoutItem x:Uid="GenerateSubtitles" x:Name="GenerateSubtitlesMenuItem" Text="Generate subtitles" Click="OnGenerateSubtitleClick" />
+                        <ToggleMenuFlyoutItem x:Uid="Translate" x:Name="TranslateMenuItem" Text="Translate subtitles" Click="OnTranslateClick" />
+                        <MenuFlyoutItem x:Uid="Summarize" Text="Summary…" Click="OnSummarizeClick" />
                         <MenuFlyoutItem x:Uid="BatchSubtitles" Text="Batch subtitles…" Click="OnBatchSubtitlesClick" />
                         <MenuFlyoutSeparator />
-                        <ToggleMenuFlyoutItem x:Uid="GenerateSubtitles" x:Name="GenerateSubtitlesMenuItem" Text="Generate subtitles" Click="OnGenerateSubtitleClick" />
-                        <ToggleMenuFlyoutItem x:Uid="Translate" x:Name="TranslateMenuItem" Text="Translate" Click="OnTranslateClick" />
-                        <MenuFlyoutItem x:Uid="Summarize" Text="Summarize…" Click="OnSummarizeClick" /><MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Uid="RetryAi" x:Name="RetryAiMenuItem" Text="Retry AI operation" Click="OnRetryAiClick" />
-                        <MenuFlyoutItem x:Uid="CancelAi" x:Name="CancelAiMenuItem" Text="Cancel current AI operation" IsEnabled="False" Click="OnCancelAiClick" />
+                        <MenuFlyoutItem x:Uid="RetryAi" x:Name="RetryAiMenuItem" Text="Retry" Click="OnRetryAiClick" />
+                        <MenuFlyoutItem x:Uid="CancelAi" x:Name="CancelAiMenuItem" Text="Cancel" IsEnabled="False" Click="OnCancelAiClick" />
                     </MenuBarItem>
                     <MenuBarItem x:Uid="ViewMenu" Title="View">
+                        <ToggleMenuFlyoutItem x:Uid="PlayerModeMenu" x:Name="PlayerModeMenuItem" Text="Player mode" Click="OnPlayerModeClick" />
+                        <ToggleMenuFlyoutItem x:Uid="SubtitleEditModeMenu" x:Name="SubtitleEditModeMenuItem" Text="Subtitle editing" Click="OnSubtitleEditModeClick" />
+                        <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Uid="Fullscreen" x:Name="FullscreenMenuItem" Text="Fullscreen" Click="OnFullscreenClick" />
                         <MenuFlyoutSeparator />
                         <ToggleMenuFlyoutItem x:Uid="ShowBottomPanel" x:Name="ShowBottomPanelMenuItem" Text="Timeline" IsChecked="True" Click="OnToggleBottomPanelClick" />
                         <ToggleMenuFlyoutItem x:Uid="ShowStatusPanel" x:Name="ShowStatusPanelMenuItem" Text="Status bar" IsChecked="True" Click="OnToggleStatusPanelClick" />
-                        <ToggleMenuFlyoutItem x:Uid="ShowRightPanel" x:Name="ShowRightPanelMenuItem" Text="Show side panel" IsChecked="True" Click="OnToggleRightPanelClick" />
+                        <ToggleMenuFlyoutItem x:Uid="ShowRightPanel" x:Name="ShowRightPanelMenuItem" Text="Side panel" IsChecked="True" Click="OnToggleRightPanelClick" />
                     </MenuBarItem>
                     <MenuBarItem x:Uid="ToolsMenu" Title="Tools">
                         <MenuFlyoutItem x:Uid="CameraCaptions" Text="Camera and live captions…" Click="OnCameraClick" />
@@ -266,6 +282,9 @@
                             </ResourceDictionary.ThemeDictionaries>
                         </ResourceDictionary>
                     </StackPanel.Resources>
+                    <ToggleButton x:Name="PlayerModeButton" x:Uid="PlayerModeLabel" Content="Player" Style="{StaticResource ModeSegmentButtonStyle}" Click="OnPlayerModeClick" />
+                    <ToggleButton x:Name="SubtitleEditModeButton" x:Uid="SubtitleEditModeLabel" Content="Subtitles" Style="{StaticResource ModeSegmentButtonStyle}" Click="OnSubtitleEditModeClick" />
+                    <Border Width="1" Height="16" Margin="4,0" VerticalAlignment="Center" Background="{ThemeResource RightPanelMutedTextBrush}" Opacity="0.35" />
                     <ToggleButton x:Name="BottomPanelToggleButton" Style="{StaticResource PanelToggleButtonStyle}" IsChecked="True" Click="OnBottomPanelToggleButtonClick" AutomationProperties.Name="Toggle bottom panel">
                         <Image x:Name="BottomPanelToggleIcon" Width="14" Height="14">
                             <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Panels/bottom-panel.svg" /></Image.Source>

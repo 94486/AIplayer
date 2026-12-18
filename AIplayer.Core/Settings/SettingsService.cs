@@ -263,6 +263,7 @@ private static AppSettings Normalize(AppSettings? settings)
         settings.Window.Height = Math.Clamp(settings.Window.Height, 420, 4320);
         settings.Window.RightPanelWidth = Math.Clamp(settings.Window.RightPanelWidth, 240, 1200);
         settings.Window.BottomPanelHeight = Math.Clamp(settings.Window.BottomPanelHeight, WindowLayoutSettings.MinimumBottomPanelHeight, 800);
+        if (!Enum.IsDefined(settings.Window.WorkspaceMode)) settings.Window.WorkspaceMode = WorkspaceMode.Player;
         settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
         return settings;
     }

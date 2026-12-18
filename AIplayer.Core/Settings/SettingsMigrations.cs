@@ -21,6 +21,7 @@ public static class SettingsMigrations
         new(10, MigrateToVersion10AsrModelFromFileName),
         new(12, MigrateToVersion12DevicePreset),
         new(13, MigrateToVersion13CompactPlayerLayout),
+        new(14, MigrateToVersion14WorkspaceMode),
     ];
 
     /// <summary>
@@ -108,5 +109,16 @@ public static class SettingsMigrations
         settings.Window.IsRightPanelVisible = false;
         settings.Window.IsBottomPanelVisible = false;
         settings.Window.IsStatusPanelVisible = true;
+    }
+
+    // Schema 14 records the explicit workspace mode. Profiles that already re-opened
+    // the side panel or timeline adopt subtitle-editing mode instead of being reset
+    // to the compact player layout on the next launch.
+    private static void MigrateToVersion14WorkspaceMode(AppSettings settings)
+    {
+        settings.Window ??= new WindowLayoutSettings();
+        settings.Window.WorkspaceMode = settings.Window.IsRightPanelVisible || settings.Window.IsBottomPanelVisible
+            ? WorkspaceMode.SubtitleEdit
+            : WorkspaceMode.Player;
     }
 }

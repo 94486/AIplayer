@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AIplayer.Playback;
 using AIplayer.Settings;
 using AIplayer.Subtitle.Writing;
@@ -21,8 +22,14 @@ internal sealed class SubtitleOverlayController : IDisposable
     private readonly Action<string> _setStatus;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly SemaphoreSlim _overlayWriteLock = new(1, 1);
-    private readonly string _editorOverlayPath = Path.Combine(
-        Path.GetTempPath(), $"AIplayer-{Environment.ProcessId}-{Guid.NewGuid():N}.ass");
+    // Windows keeps the ASS file locked while mpv has the track loaded, so every update
+    // gets a fresh file name. The engine removes the previous editor track and this
+    // controller deletes the retired file once mpv releases it.
+    private readonly string _editorOverlayDirectory = ResolveOverlayDirectory();
+    private readonly string _editorOverlayPrefix = $"AIplayer-{Environment.ProcessId}-{Guid.NewGuid():N}";
+    private readonly ConcurrentDictionary<string, byte> _ownedOverlayFiles = new(StringComparer.OrdinalIgnoreCase);
+    private string? _editorOverlayPath;
+    private int _editorOverlaySequence;
     private CancellationTokenSource? _syncCancellation;
     private string? _renderedContent;
     private string? _renderedFontFamily;
@@ -241,14 +248,29 @@ internal sealed class SubtitleOverlayController : IDisposable
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(_document(), document)) return;
-                await File.WriteAllTextAsync(
-                    _editorOverlayPath, content, new System.Text.UTF8Encoding(false), cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!ReferenceEquals(_document(), document)) return;
-                _playback.UpdateEditorSubtitle(_editorOverlayPath);
+                var overlayPath = CreateEditorOverlayPath();
+                try
+                {
+                    await WriteOverlayFileAsync(overlayPath, content, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!ReferenceEquals(_document(), document))
+                    {
+                        ScheduleOverlayCleanup(overlayPath);
+                        return;
+                    }
+                    _playback.UpdateEditorSubtitle(overlayPath);
+                }
+                catch
+                {
+                    ScheduleOverlayCleanup(overlayPath);
+                    throw;
+                }
+                var previousPath = _editorOverlayPath;
+                _editorOverlayPath = overlayPath;
                 _renderedContent = content;
                 _renderedFontFamily = fontFamily;
                 _renderedDisplayMode = displayMode;
+                if (previousPath is not null) ScheduleOverlayCleanup(previousPath);
             }
             finally
             {
@@ -258,7 +280,113 @@ internal sealed class SubtitleOverlayController : IDisposable
         catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception)
         {
+            _ = AIplayer.Diagnostics.AppLog.WriteAsync("warning", "subtitle", "SUBTITLE_OVERLAY_UPDATE_ERROR", exception.Message, exception);
             _dispatcherQueue.TryEnqueue(() => _setStatus($"Subtitle overlay update failed: {exception.Message}"));
+        }
+    }
+
+    private string CreateEditorOverlayPath()
+    {
+        var path = Path.Combine(
+            _editorOverlayDirectory, $"{_editorOverlayPrefix}-{++_editorOverlaySequence}.ass");
+        _ownedOverlayFiles[path] = 0;
+        return path;
+    }
+
+    // Prefer the portable app's own cache directory; some security suites deny
+    // unsigned desktop apps access to the shared user Temp folder. Fall back to
+    // LocalAppData for read-only installs, then to Temp as a last resort.
+    private static string ResolveOverlayDirectory()
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "Cache"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "Cache"),
+            Path.Combine(Path.GetTempPath(), "AIplayer")
+        };
+        foreach (var candidate in candidates)
+        {
+            try
+            {
+                Directory.CreateDirectory(candidate);
+                var probe = Path.Combine(candidate, $".write-probe-{Guid.NewGuid():N}");
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+                CleanupStaleOverlayFiles(candidate);
+                return candidate;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return Path.GetTempPath();
+    }
+
+    // Overlay files left behind by a crash or by mpv holding the file during shutdown
+    // are removed on the next launch once their owning process is gone.
+    private static void CleanupStaleOverlayFiles(string directory)
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(directory, "AIplayer-*-*.ass"))
+            {
+                var parts = Path.GetFileNameWithoutExtension(file).Split('-');
+                if (parts.Length < 4 || !int.TryParse(parts[1], out var ownerPid) ||
+                    ownerPid == Environment.ProcessId) continue;
+                var ownerRunning = false;
+                try
+                {
+                    using var owner = System.Diagnostics.Process.GetProcessById(ownerPid);
+                    ownerRunning = string.Equals(owner.ProcessName, "AIplayer", StringComparison.OrdinalIgnoreCase);
+                }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+
+                if (!ownerRunning)
+                {
+                    try { File.Delete(file); }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void ScheduleOverlayCleanup(string path)
+    {
+        // mpv processes sub-remove asynchronously; retry briefly until the file handle
+        // is released, then delete the retired overlay so Temp does not accumulate files.
+        _ = Task.Run(async () =>
+        {
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                try
+                {
+                    if (File.Exists(path)) File.Delete(path);
+                    _ownedOverlayFiles.TryRemove(path, out _);
+                    return;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    await Task.Delay(100).ConfigureAwait(false);
+                }
+            }
+        });
+    }
+
+    // A file may still be scanned or briefly locked by the OS right after creation;
+    // retry a few times before surfacing a status error.
+    private static async Task WriteOverlayFileAsync(string path, string content, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await File.WriteAllTextAsync(path, content, new System.Text.UTF8Encoding(false), cancellationToken);
+                return;
+            }
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && attempt < 6)
+            {
+                await Task.Delay(40 * (attempt + 1), cancellationToken);
+            }
         }
     }
 
@@ -274,7 +402,11 @@ internal sealed class SubtitleOverlayController : IDisposable
         _disposed = true;
         CancelPendingSync();
         _overlayWriteLock.Dispose();
-        try { File.Delete(_editorOverlayPath); }
-        catch (IOException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
+        foreach (var path in _ownedOverlayFiles.Keys)
+        {
+            try { File.Delete(path); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { AIplayer.Diagnostics.AppLog.Swallow(exception); }
+        }
+        _ownedOverlayFiles.Clear();
     }
 }

@@ -70,6 +70,11 @@ public sealed partial class SettingsWindow
             _settings.Llm.Provider = ProviderCombo.SelectedItem?.ToString() ?? LlmSettings.DefaultLocalProvider; _settings.Llm.Model = EmptyToNull(ModelBox.Text) ?? (_settings.Llm.Provider == "VoxNexus" ? LlmSettings.DefaultVoxNexusModel : null); _settings.Llm.VoxNexusRuntimeDirectory = EmptyToNull(VoxNexusRuntimeBox.Text); _settings.Llm.VoxNexusModelPath = EmptyToNull(VoxNexusModelBox.Text); _settings.Llm.VoxNexusAcceleration = (VoxNexusAcceleration)(VoxNexusAccelerationCombo.SelectedItem ?? VoxNexusAcceleration.Auto); _settings.Llm.ThinkingLevel = (ThinkingLevel)(ThinkingCombo.SelectedItem ?? ThinkingLevel.Default); _settings.Llm.TranslationLanguage = TranslationLanguages.ResolveValue(TranslationLanguageCombo.Text) is { Length: > 0 } translationTarget ? translationTarget : LlmSettings.DefaultTranslationLanguage; _settings.Llm.BaseUrl = EmptyToNull(BaseUrlBox.Text); _settings.Llm.TranslationEngine = TranslationEngineCombo.SelectedIndex == 1 ? TranslationEngine.TranslationModel : TranslationEngine.Llm; _settings.Llm.Glossary = (GlossaryBox.Text ?? string.Empty).Trim(); _settings.Llm.LiveTranslate = LiveTranslateMode.LocalLlm;
             DevicePresetService.RecordUserChoices(_settings, _hardware, IsAsrModelInstalled);
             if (!string.IsNullOrEmpty(ApiKeyBox.Password)) _credentials.Save(CredentialIdentifier.ForLlm(_settings.Llm.Provider), _settings.Llm.Provider, ApiKeyBox.Password);
+            // Window layout and workspace mode are owned by the main window (and may have
+            // changed while Preferences was open); never overwrite them with this dialog's
+            // startup snapshot.
+            try { _settings.Window = (await _service.LoadAsync()).Window; }
+            catch (Exception exception) { await AppLog.WriteAsync("warning", "settings", "SETTINGS_WINDOW_PRESERVE_ERROR", exception.Message, exception); }
             await _service.SaveAsync(_settings);
             SettingsSaved?.Invoke(this, _settings);
             if (_settings.General.Language != previousLanguage)

@@ -54,8 +54,22 @@ internal sealed class RightPanelController : IDisposable
     public void Show(RightPanelSection section)
     {
         _ensurePanelVisible();
+        Select(section);
+    }
+
+    /// <summary>
+    /// Selects a section without forcing the side panel visible. Used in player mode
+    /// so background subtitle work does not open the panel over the video; switching
+    /// to subtitle-editing mode later reveals the already-selected tab.
+    /// </summary>
+    public void Select(RightPanelSection section)
+    {
+        if (_view.SectionList.SelectedIndex == (int)section)
+        {
+            Apply(section, notify: true);
+            return;
+        }
         _view.SectionList.SelectedIndex = (int)section;
-        Apply(section, notify: true);
     }
 
     public void Dispose()

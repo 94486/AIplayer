@@ -184,7 +184,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 ApplyDownloadedWebDavSubtitleAsync,
                 source => _mediaSession.WaitForFirstFrameAsync(source),
                 position => SeekAndRestartAi(position, () => _playback.Seek(position, true)),
-                _rightPanel.Show,
+                ShowPanelForWorkspace,
                 message => StatusText.Text = message,
                 ShowMessageAsync,
                 dialog =>
@@ -347,6 +347,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         PositionSlider.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnPositionSliderPointerReleased), true);
         PositionSlider.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler(OnPositionSliderPointerReleased), true);
         _subtitleSession.Bind(_subtitleSession.Document);
+        UpdateWorkspaceModeUi();
+        RefreshWorkspaceModeTooltips();
         // Subscribe before Activate so the reveal cannot be skipped by other Loaded work.
         _ = WaitForFirstUiFrameAsync();
     }
@@ -380,6 +382,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         ArgumentNullException.ThrowIfNull(layout);
         _panels.Load(layout);
         ApplyPanelVisibility();
+        UpdateWorkspaceModeUi();
         _chrome.ApplySavedWindowPlacement(layout);
     }
 
@@ -408,6 +411,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             SubtitleVisibilityMenuItem.IsChecked = _settings.Playback.ShowSubtitles;
             _playbackController.InitializeView();
             _shortcuts.RefreshHints();
+            UpdateWorkspaceModeUi();
+            RefreshWorkspaceModeTooltips();
             // Shell activation previously issued loadfile from the constructor, before WinUI
             // had presented its first frame. Let one complete composition pass finish first so
             // decoder/GPU startup cannot delay painting the window chrome and controls.
@@ -609,7 +614,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         _subtitleTracks.SetDisplayMode(displayMode, refreshOverlay);
     void IAiWorkflowHost.ShowSubtitlePanel()
     {
-        _rightPanel.Show(RightPanelSection.Subtitles);
+        ShowSubtitlePanelForWorkspace();
     }
     void IAiWorkflowHost.DrawTimeline() => DrawTimeline();
     void IAiWorkflowHost.ScheduleSubtitleOverlaySync(bool force) => ScheduleSubtitleOverlaySync(force);

@@ -474,11 +474,21 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
             {
                 EnsureAvailable();
                 var wasPlaying = _state == PlaybackState.Playing;
+                var previousPath = _editorSubtitlePath;
                 var trackIds = FindExternalSubtitleTrackIds(fullPath);
                 _editorSubtitlePath = fullPath;
 
                 SetProperty("sid", "no");
                 SetProperty("secondary-sid", "no");
+
+                // Overlay updates use a fresh file each time because Windows keeps the
+                // previous ASS file locked while loaded. Drop the retired editor track
+                // before queuing the replacement so it cannot linger in the track list.
+                if (!string.IsNullOrWhiteSpace(previousPath) && !PathsEqual(previousPath, fullPath))
+                {
+                    foreach (var staleTrackId in FindExternalSubtitleTrackIds(previousPath).OrderByDescending(id => id))
+                        MpvInterop.CommandAsync(_context, NextCommandId(), "no-osd", "sub-remove", staleTrackId.ToString(CultureInfo.InvariantCulture));
+                }
 
                 if (trackIds.Count == 0)
                 {

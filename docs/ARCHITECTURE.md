@@ -77,6 +77,12 @@ AIplayer.slnx
 - **播放界面布局**：`MainWindow.xaml` 采用 mpv 风格：标题栏/菜单栏 `Auto` 行高（全屏隐藏 chrome 后可完全收起），视频区全出血无边框，右侧栏与时间线默认隐藏，状态条为透明细条，底部播放条 docked 到窗口底部。`NativeVideoHost` 初始 `_mediaVisible=false`，打开非本地音频媒体时才显示，`AudioPresentationController.Reset()` 会重新隐藏宿主，确保空闲 XAML 空状态与根 Grid 的拖放接收可用。
 - **设置页信息架构**：8 个独立分区（常规、播放、字幕、语音识别、翻译、截图、网络、关联），每页包含卡片标题、说明与统一行布局；`LocalizedEnumConverter` 将枚举值与字幕位置映射到四语言资源键，供 `ItemTemplate` 与下拉选择框使用；ASR 模型说明按 `AsrModelChoice` 读取本地化文案。
 
+## 工作区双模式与字幕覆盖层（2.7.0）
+
+- **双模式状态**：`AppSettings.WindowLayout.WorkspaceMode`（`Player` / `SubtitleEdit`，默认 `Player`），schema 14 迁移在旧配置右侧栏或时间线可见时推断为 `SubtitleEdit`。`MainWindow.Interactions.cs` 的 `SetWorkspaceMode` 每次切换立即保存设置，并同步右上分段按钮、「视图」菜单勾选与 tooltip；`IAiWorkflowHost` 与 `MediaNavigationHost` 的面板打开统一走 `ShowPanelForWorkspace`，播放模式只切换页签、不弹出面板。
+- **字幕覆盖层写入**：`SubtitleOverlayController` 每次内容变化生成新的 `AIplayer-{pid}-{guid}-{seq}.ass` 写入独立文件；`MpvPlaybackEngine.UpdateEditorSubtitle` 在新旧路径不同时先 `sub-remove` 旧编辑器轨道再 `sub-add` 新轨道，旧文件由 `ScheduleOverlayCleanup` 重试删除。写入目录由 `ResolveOverlayDirectory` 按 `程序目录\Cache` → `LocalAppData\AIplayer\Cache` → `%TEMP%\AIplayer` 探测回退（避开安全软件拦截桌面程序写用户 Temp），启动时清理已退出进程遗留的覆盖层文件。
+- **菜单文案**：顶级菜单 `文件 / 播放 / 字幕 / 转写 / 视图 / 工具 / 设置 / 帮助`，A-B 操作收进 `AbRepeatMenu` 子菜单，`PlayerModeMenuItem` / `SubtitleEditModeMenuItem` 与分段按钮保持双向勾选同步。
+
 ## 启动路径与硬件探测（2.6.1）
 
 - **启动关键路径**：`App` 构造函数中同步调用 `SettingsService.Load()` 一次完成主题/语言/全部设置读取；`OnLaunched` 直接创建 `MainWindow`，不再等待硬件探测。`MainWindow` 以 cloak 状态创建并等首帧渲染后 `SetWindowCloak(false)` 显示，同时通过 `IAiWorkflowHost.StartupPreparation` 把后台设备预设任务交给 AI 流水线；`RunPipelineAsync` 在读取 ASR/翻译配置前等待该任务完成。首次 AI 流水线启动前的用户手动设置在 `SettingsWindow` 保存时仍按原逻辑覆盖预设。

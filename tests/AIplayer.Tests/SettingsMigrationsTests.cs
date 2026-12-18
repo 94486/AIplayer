@@ -120,10 +120,33 @@ public sealed class SettingsMigrationsTests
         Assert.False(settings.Window.IsRightPanelVisible);
         Assert.False(settings.Window.IsBottomPanelVisible);
         Assert.True(settings.Window.IsStatusPanelVisible);
+        Assert.Equal(WorkspaceMode.Player, settings.Window.WorkspaceMode);
 
         settings.Window.IsRightPanelVisible = true;
         SettingsMigrations.Migrate(settings, AppSettings.CurrentSchemaVersion);
         Assert.True(settings.Window.IsRightPanelVisible);
+    }
+
+    [Fact]
+    public void Version13InfersWorkspaceModeFromVisiblePanels()
+    {
+        var editing = new AppSettings { SchemaVersion = 13 };
+        editing.Window.IsRightPanelVisible = true;
+        editing.Window.IsBottomPanelVisible = false;
+        SettingsMigrations.Migrate(editing, editing.SchemaVersion);
+        Assert.Equal(WorkspaceMode.SubtitleEdit, editing.Window.WorkspaceMode);
+
+        var timelineOnly = new AppSettings { SchemaVersion = 13 };
+        timelineOnly.Window.IsRightPanelVisible = false;
+        timelineOnly.Window.IsBottomPanelVisible = true;
+        SettingsMigrations.Migrate(timelineOnly, timelineOnly.SchemaVersion);
+        Assert.Equal(WorkspaceMode.SubtitleEdit, timelineOnly.Window.WorkspaceMode);
+
+        var player = new AppSettings { SchemaVersion = 13 };
+        player.Window.IsRightPanelVisible = false;
+        player.Window.IsBottomPanelVisible = false;
+        SettingsMigrations.Migrate(player, player.SchemaVersion);
+        Assert.Equal(WorkspaceMode.Player, player.Window.WorkspaceMode);
     }
 
     [Fact]

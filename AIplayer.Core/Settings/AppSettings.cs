@@ -24,10 +24,16 @@ public enum TranslationEngine { Llm, TranslationModel }
 // pipeline (ASR + optional translation) runs and reveals cues as they are produced.
 public enum PlaybackCaptionMode { Manual, Auto }
 
+// Two workspace layouts that can be switched at any time: a clean player that hides
+// the side panel and timeline, and a subtitle-editing layout that shows both.
+public enum WorkspaceMode { Player, SubtitleEdit }
+
 public sealed class AppSettings
 {
     // Schema 12 adds hardware-based ASR/translation presets and the Qwen3-ASR 0.6B model.
-    public const int CurrentSchemaVersion = 13;
+    // Schema 13 adds the compact player layout. Schema 14 records the workspace mode
+    // (player vs. subtitle editing) so the two layouts switch and persist as one unit.
+    public const int CurrentSchemaVersion = 14;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -214,6 +220,7 @@ public sealed class WindowLayoutSettings
     public int Width { get; set; } = 1280;
     public int Height { get; set; } = 820;
     public bool IsMaximized { get; set; }
+    public WorkspaceMode WorkspaceMode { get; set; } = WorkspaceMode.Player;
     public bool IsRightPanelVisible { get; set; }
     public bool IsBottomPanelVisible { get; set; }
     public bool IsStatusPanelVisible { get; set; } = true;

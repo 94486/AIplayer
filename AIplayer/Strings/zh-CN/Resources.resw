@@ -4,13 +4,13 @@
   <data name="FileMenu.Title"><value>文件</value></data>
   <data name="PlaybackMenu.Title"><value>播放</value></data>
   <data name="SubtitleMenu.Title"><value>字幕</value></data>
-  <data name="AiMenu.Title"><value>AI</value></data>
+  <data name="TranscriptMenu.Title"><value>转写</value></data>
   <data name="ViewMenu.Title"><value>视图</value></data>
   <data name="ToolsMenu.Title"><value>工具</value></data>
   <data name="SettingsMenu.Title"><value>设置</value></data>
-  <data name="OpenMedia.Text"><value>打开媒体…</value></data>
-  <data name="OpenUrl.Text"><value>打开 URL…</value></data>
-  <data name="RecentMedia.Text"><value>最近媒体</value></data>
+  <data name="OpenMedia.Text"><value>打开文件…</value></data>
+  <data name="OpenUrl.Text"><value>打开链接…</value></data>
+  <data name="RecentMedia.Text"><value>最近打开</value></data>
   <data name="AddFavorite.Text"><value>将当前媒体加入收藏</value></data>
   <data name="LoadSubtitle.Text"><value>加载字幕…</value></data>
   <data name="SaveSubtitle.Text"><value>保存字幕</value></data>
@@ -48,26 +48,27 @@
   <data name="FrameStep.Text"><value>逐帧</value></data>
   <data name="SetAPoint.Text"><value>设置 A 点</value></data>
   <data name="SetBPoint.Text"><value>设置 B 点</value></data>
-  <data name="ClearAb.Text"><value>清除 A/B 循环</value></data>
-  <data name="AddCue.Text"><value>在播放头处添加</value></data>
+  <data name="ClearAb.Text"><value>清除循环</value></data>
+  <data name="AbRepeatMenu.Text"><value>A-B 循环</value></data>
+  <data name="AddCue.Text"><value>添加字幕</value></data>
   <data name="SplitCue.Text"><value>拆分</value></data>
-  <data name="MergeCue.Text"><value>与下一条合并</value></data>
+  <data name="MergeCue.Text"><value>合并下一条</value></data>
   <data name="DeleteCue.Text"><value>删除</value></data>
-  <data name="DuplicateCue.Text"><value>复制一条</value></data>
+  <data name="DuplicateCue.Text"><value>创建副本</value></data>
   <data name="ShiftCue.Text"><value>平移…</value></data>
-  <data name="AdjustSubtitleSync.Text"><value>调整字幕同步…</value></data>
-  <data name="PreviousSubtitle.Text"><value>上一条字幕</value></data>
-  <data name="NextSubtitle.Text"><value>下一条字幕</value></data>
+  <data name="AdjustSubtitleSync.Text"><value>字幕偏移…</value></data>
+  <data name="PreviousSubtitle.Text"><value>上一条</value></data>
+  <data name="NextSubtitle.Text"><value>下一条</value></data>
   <data name="SelectAll.Text"><value>全选</value></data>
   <data name="Copy.Text"><value>复制</value></data>
   <data name="Paste.Text"><value>粘贴</value></data>
   <data name="Undo.Text"><value>撤销</value></data>
   <data name="Redo.Text"><value>重做</value></data>
   <data name="GenerateSubtitles.Text"><value>生成字幕</value></data>
-  <data name="Translate.Text"><value>翻译</value></data>
-  <data name="Summarize.Text"><value>生成摘要…</value></data>
-  <data name="RetryAi.Text"><value>重试 AI 操作</value></data>
-  <data name="CancelAi.Text"><value>取消当前 AI 操作</value></data>
+  <data name="Translate.Text"><value>翻译字幕</value></data>
+  <data name="Summarize.Text"><value>摘要…</value></data>
+  <data name="RetryAi.Text"><value>重试</value></data>
+  <data name="CancelAi.Text"><value>取消</value></data>
   <data name="Fullscreen.Text"><value>全屏</value></data>
   <data name="WebDavBrowser.Text"><value>WebDAV</value></data>
   <data name="CameraCaptions.Text"><value>摄像头与实时字幕…</value></data>
@@ -326,9 +327,15 @@
   <data name="ClearApiKeyButton.Content"><value>清除已保存的密钥</value></data>
   <data name="CredentialRemovedTitle"><value>凭据已移除</value></data>
   <data name="CredentialRemovedMessage"><value>已移除 {0} 的已保存密钥。</value></data>
-  <data name="ShowRightPanel.Text"><value>显示侧边栏</value></data>
+  <data name="ShowRightPanel.Text"><value>侧边栏</value></data>
   <data name="ShowBottomPanel.Text"><value>时间轴</value></data>
   <data name="ShowStatusPanel.Text"><value>状态栏</value></data>
+  <data name="PlayerModeLabel.Content"><value>播放模式</value></data>
+  <data name="SubtitleEditModeLabel.Content"><value>字幕编辑</value></data>
+  <data name="PlayerModeTooltip"><value>播放模式：收起侧栏与时间轴</value></data>
+  <data name="SubtitleEditModeTooltip"><value>字幕编辑模式：显示字幕列表与时间轴</value></data>
+  <data name="PlayerModeMenu.Text"><value>播放模式</value></data>
+  <data name="SubtitleEditModeMenu.Text"><value>字幕编辑</value></data>
   <data name="TooltipToggleRightPanel"><value>切换侧边栏（{0}）</value></data>
   <data name="TooltipToggleBottomPanel"><value>切换时间轴面板（{0}）</value></data>
   <data name="TooltipToggleStatusPanel"><value>切换状态栏（{0}）</value></data>
@@ -518,7 +525,7 @@
   <data name="DictationStopped"><value>语音输入已停止。</value></data>
   <data name="DictationInputFailed"><value>无法将文字插入目标应用。</value></data>
   <data name="AsrRuntimeSelectionDescription.Text"><value>“自动”会在有 GPU 时使用 GPU；“CPU”强制在 CPU 上识别。精度由 GGUF 模型决定，强制对齐会自动选择设备。</value></data>
-  <data name="BatchSubtitles.Text" xml:space="preserve"><value>批量字幕…</value></data>
+  <data name="BatchSubtitles.Text" xml:space="preserve"><value>批量生成字幕…</value></data>
   <data name="BatchWindowTitle" xml:space="preserve"><value>批量字幕</value></data>
   <data name="BatchHeading.Text" xml:space="preserve"><value>批量字幕</value></data>
   <data name="BatchDescription.Text" xml:space="preserve"><value>添加视频或音频文件，或将它们拖到此处。SRT 文件会保存在每个媒体文件旁边，已存在的文件将以编号名称保留。</value></data>
@@ -579,9 +586,9 @@ SHA-256：{3}
   <data name="VoxNexusAccelerationSetting.Text"><value>VoxNexus 硬件加速</value></data>
   <data name="SubtitleOffsetSetting.Text"><value>字幕同步偏移 (毫秒)</value></data>
   <data name="TitleBarBadge.Text" xml:space="preserve"><value>本地 AI</value></data>
-  <data name="EmptyStateTitle.Text" xml:space="preserve"><value>拖入媒体文件即可开始播放</value></data>
-  <data name="EmptyStateHint.Text" xml:space="preserve"><value>支持本地文件、网络流与字幕。可通过菜单打开、直接拖入文件，或在右侧面板中选择。</value></data>
-  <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>本地媒体库与 AI 工作区</value></data>
+  <data name="EmptyStateTitle.Text" xml:space="preserve"><value>拖入媒体开始播放</value></data>
+  <data name="EmptyStateHint.Text" xml:space="preserve"><value>也可以从菜单或侧栏打开媒体与字幕。</value></data>
+  <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>本地媒体与字幕</value></data>
   <data name="SettingsHeaderTitle.Text" xml:space="preserve"><value>设置</value></data>
   <data name="SettingsHeaderSubtitle.Text" xml:space="preserve"><value>调整播放、字幕、本地语音识别与离线翻译体验。</value></data>
   <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
@@ -627,7 +634,7 @@ SHA-256：{3}
 <data name="CompleteSubtitleReadyText.Text"><value>完整字幕已生成 · 可导出 SRT</value></data>
 <data name="StatusCompleteSubtitleReady"><value>完整字幕已生成（{0} 条），可导出 SRT</value></data>
 <data name="StatusFillingMissingSubtitles"><value>正在补齐 {0} 处缺失字幕区间…</value></data>
-<data name="StatusIncompleteSubtitleRanges"><value>仍有 {0} 处字幕区间未补齐，可执行“重试 AI 操作”继续补齐</value></data>
+<data name="StatusIncompleteSubtitleRanges"><value>仍有 {0} 处字幕区间未补齐，可在“转写”菜单中重试补齐</value></data>
 <data name="StatusExportedCompleteSrt"><value>已导出完整 SRT（{0} 条）：{1}</value></data>
   <data name="OfflinePackSelectTitle" xml:space="preserve"><value>选择要导入的模型</value></data>
   <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>运行时组件始终安装；勾选语音识别引擎会自动带上配套模型。</value></data>
