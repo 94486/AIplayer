@@ -9,7 +9,7 @@ Two ways to satisfy the dependency manifest (see dependencies.json):
      extracted green package, or an asr-worker folder):
         pwsh scripts\fetch-deps.ps1 -FromDirectory dist\AIplayer-2.0.0-portable-win-x64
 
-  2. Download the publicly hosted files (4 GGUF models, CrispASR archive, FFmpeg zip)
+  2. Download the publicly hosted files (5 GGUF models, CrispASR archive, FFmpeg zip)
      from the URLs recorded in dependencies.json:
         pwsh scripts\fetch-deps.ps1 -Download
 

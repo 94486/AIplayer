@@ -14,7 +14,7 @@ pwsh scripts\package-resource-pack.ps1 -WorkerDirectory D:\build\asr-worker -Pac
 [CmdletBinding()]
 param(
     [string]$WorkerDirectory,
-    [string]$PackVersion = "1.0.0",
+    [string]$PackVersion = "1.1.0",
     [string]$OutputPath,
     [string]$DependenciesPath
 )

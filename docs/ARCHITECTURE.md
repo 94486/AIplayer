@@ -54,6 +54,7 @@ AIplayer.slnx
 - `SettingsMigrations` 是按目标版本排序的幂等步骤数组；`SettingsService.Normalize` 先补全 null 子对象，再执行所有待应用步骤，最后做当前版本的默认值/夹取。
 - 新增 schema 版本：追加一个 `Step(目标版本, 迁移方法)` 并在 `SettingsMigrationsTests` 中补充对应测试。
 - Schema 12（2.4.0）：新增 `DevicePreset`（Applied / AsrManuallySet / TranslationManuallySet 与硬件快照）。旧配置若保持旧默认值，启动时按硬件应用推荐；已自定义的 ASR（模型/设备/精度）或翻译加速则标记为手动并保留。
+- Schema 13（2.6.0）：`MigrateToVersion13CompactPlayerLayout` 对旧配置一次性应用紧凑播放布局（隐藏右侧栏与底部时间线、显示状态条、右栏宽度重置为 360）；新配置默认即使用该布局。
 
 ## 识别、翻译与设备预设（2.4.0）
 
@@ -69,6 +70,13 @@ AIplayer.slnx
 - **时间轴归一化**：生成/补齐结束及导出前由 `SubtitleTrackNormalizer` 排序并去重：相同文本且重叠的识别片段合并（保留更早起点、更长结尾，并回收重复片段的译文），高度重叠或完全被包含的不同文本片段丢弃，不同文本仅裁掉边界重叠；空 cue 与非法时间被移除。导出使用归一化副本，不改变编辑中的活动字幕对象。
 - **界面入口**：主窗口字幕面板在完整字幕就绪后显示导出提示条，文件菜单启用「导出完整 SRT…」，状态栏提示可导出；导出仍遵循当前字幕显示模式（原文/译文/双语），只输出 `.srt`。
 
+## 离线资源包选择性导入、界面重做（2.6.0）
+
+- **资源包内容**：v1.1.0 资源包包含 5 个模型与完整 `asr-worker` 运行时；`OfflinePackService.ImportAsync(packPath, selectedPaths, progress, ct)` 始终安装全部 runtime 文件，只校验/解压/提交选中的模型文件。空白选择抛 `NO_FILES_SELECTED`，包含未知路径抛 `INVALID_SELECTION`；v1.0.0 旧包允许缺 `asr-worker/models/` 下的模型，但 runtime 文件必须齐全且所有提交文件精确匹配 `pack.json` 与钉定清单（`MANIFEST_MISMATCH`）。
+- **导入对话框与模型联动**：`OfflinePackSelectionDialog` 展示各模型的「本机推荐 / 已安装 / 将安装 / 当前未包含」状态。勾选 Qwen3-ASR 1.7B 或 0.6B 时自动选中并锁定 Qwen3 ForcedAligner 0.6B Q8_0；取消全部 Qwen3 后对齐器解锁并取消勾选；Parakeet 不依赖对齐器。主按钮实时显示将安装的文件数；导入后若当前 ASR 模型缺失，自动切换到已导入的可用模型（优先本机推荐）。
+- **播放界面布局**：`MainWindow.xaml` 采用 mpv 风格：标题栏/菜单栏 `Auto` 行高（全屏隐藏 chrome 后可完全收起），视频区全出血无边框，右侧栏与时间线默认隐藏，状态条为透明细条，底部播放条 docked 到窗口底部。`NativeVideoHost` 初始 `_mediaVisible=false`，打开非本地音频媒体时才显示，`AudioPresentationController.Reset()` 会重新隐藏宿主，确保空闲 XAML 空状态与根 Grid 的拖放接收可用。
+- **设置页信息架构**：8 个独立分区（常规、播放、字幕、语音识别、翻译、截图、网络、关联），每页包含卡片标题、说明与统一行布局；`LocalizedEnumConverter` 将枚举值与字幕位置映射到四语言资源键，供 `ItemTemplate` 与下拉选择框使用；ASR 模型说明按 `AsrModelChoice` 读取本地化文案。
+
 ## 外部依赖与完整性
 
 - `global.json` 锁定 .NET SDK 11.0.100（`rollForward: latestFeature`，不允许预览版）。
@@ -77,7 +85,7 @@ AIplayer.slnx
 - `scripts/verify-deps.ps1`：按 `dependencies.json` 校验字节数与 SHA-256（`-AllowMissing` 用于仓库根目录检查，缺失只报告不失败；`-ExcludeAsrWorker` 用于校验不含 `asr-worker` 的 lite 包）。
 - `scripts/package-portable.ps1`：版本号从 `AIplayer/Package.appxmanifest` 读取（`-Version` 不一致即失败），打包前校验输出目录、复制清单与文档，zip 后生成 `.sha256`；`-SkipWorker` 生成不含 `asr-worker` 的 `...-portable-win-x64-lite.zip` 程序包。
 - `scripts/package-resource-pack.ps1`：校验 `asr-worker` 源文件与 `dependencies.json` 一致后，生成根目录含 `pack.json`（`schemaVersion=1`、`kind="asr-worker"`、`version`、`createdAt`、`files[].path/bytes/sha256`）的离线资源包 `dist/AIplayer-resource-pack-v<PackVersion>-win-x64.zip` 及 `.sha256`。
-- `AIplayer.Core` 通过 `EmbeddedResource` 嵌入 `dependencies.json`（`DependencyManifest`）；`OfflinePackService` 读取离线资源包 `pack.json` 并与钉定清单逐项比对，解压到 `WorkerDirectory\.offline-import-<guid>` 边写边算 SHA-256，全部通过后 `File.Move(overwrite:true)` 原子提交，异常统一为 `OfflinePackException{Code}`（`INVALID_PACK` / `UNSUPPORTED_PACK` / `MANIFEST_MISMATCH` / `INSUFFICIENT_SPACE` / `EXTRACT_FAILED` / `INSTALL_FAILED`）。
+- `AIplayer.Core` 通过 `EmbeddedResource` 嵌入 `dependencies.json`（`DependencyManifest`）；`OfflinePackService` 读取离线资源包 `pack.json` 并与钉定清单逐项比对，解压到 `WorkerDirectory\.offline-import-<guid>` 边写边算 SHA-256，全部通过后 `File.Move(overwrite:true)` 原子提交，异常统一为 `OfflinePackException{Code}`（`INVALID_PACK` / `UNSUPPORTED_PACK` / `MANIFEST_MISMATCH` / `NO_FILES_SELECTED` / `INVALID_SELECTION` / `INSUFFICIENT_SPACE` / `EXTRACT_FAILED` / `INSTALL_FAILED`）。
 - 应用内模型下载（`AsrInstallationService.DownloadModelAsync`）使用 `ModelIntegrity` 的钉定大小与 SHA-256：支持 HTTP Range 断点续传（`.download` 临时文件），下载完成后先校验 SHA-256 再跑 GGUF 校验器，通过后才落盘；已存在但哈希不符的模型会被删除重下。
 
 ## 进程与网络资源

@@ -159,3 +159,12 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 实机 smoke test：便携包复制到 scratch 空目录启动 6 秒存活、未崩溃；自动生成 `settings.json`（SchemaVersion 12，Tier `nvidia-12gb-plus`，`Asr.Model=Qwen3Asr17B`），未写入 `%LOCALAPPDATA%\AIplayer`。
 - 有界解码验证：FFmpeg 对 10 秒单声道 16 kHz 合成音频执行 `-ss 2 -t 3.5` 输出 224,000 字节 f32le PCM（精确 3.5 秒），与单元测试中的 `BuildArguments` 断言一致。
 - 说明：本机桌面接管授权仍关闭，未进行 GUI 截图级视觉检查；XAML 编译、四语言资源键一致性、397 项单元测试、GitHub 便携包启动 smoke test 已通过，未在真实拖动场景下做人工端到端验收。
+
+## 13. 2.6.0 离线包 0.6B、选择性导入与 mpv 风格 UI 重做（2026-12-18）
+
+- 内容：Qwen3-ASR 0.6B（`Qwen3-ASR-0.6B-Q4_K_M.gguf`，669,367,968 字节）纳入 `dependencies.json`、`ModelIntegrity`、`THIRD_PARTY_NOTICES.md` 与离线资源包 v1.1.0；新增 `OfflinePackSelectionDialog` 按模型勾选导入（Qwen3-ASR 自动锁定配套 Q8_0 对齐器，运行时文件始终安装），`OfflinePackService.ImportAsync` 支持选择性校验/解压/提交并兼容旧 v1.0.0 包；播放界面参考 mpv 重做为全出血视频区、紧凑 chrome、贴底 docked 播放条与默认收起的侧栏/时间线（schema 13 迁移）；设置页重排为 8 分区并本地化全部枚举选项与 ASR 模型说明；修复空闲时原生视频宿主遮挡空状态。
+- 版本：`AIplayer/Package.appxmanifest` 为 `2.6.0.0`；发布包 `AIplayer.exe` FileVersion `2.6.0.0`；Debug 与 Release `-warnaserror` 均 0 警告 0 错误；单元测试 `TOTAL=401 PASSED=401 FAILED=0 SKIPPED=0`（新增离线包选择性导入、空/非法选择、旧包兼容、schema 13 迁移等用例）。
+- 程序包（lite）：`dist/AIplayer-2.6.0-portable-win-x64-lite/`（不含 `asr-worker`，含更新后的 `screenshot.png`），压缩包 `dist/AIplayer-2.6.0-portable-win-x64-lite.zip`（142,102,426 字节），SHA-256 为 `e917f3c274a4078d4a66e0451bbc556a352a8af3ecebf02273565128548a2fe2`，与 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过；包内无 `settings.json` / `recent.json` / `Logs`。
+- 离线资源包：`dist/AIplayer-resource-pack-v1.1.0-win-x64.zip`（4,721,258,296 字节，约 4.40 GiB），SHA-256 为 `50c4f8d10b7d26e14a0720e275b81ee71dd8f1485efe5331f0a236dbaa31c521`，与 `.sha256` 一致；`pack.json` 版本 `1.1.0`，共 25 个文件（20 个运行时 + 5 个模型），5 个模型权重合计 4,042,917,184 字节。
+- 实机 GUI 验证（便携包，Windows 200% DPI 缩放，1810×1000 物理像素 / 905×500 DIP 窗口）：启动后空状态（圆环播放图标 + 标题 + 提示）正确显示；以命令行参数打开 5 秒合成 H.264/AAC 测试视频后原生视频画面正常显示，贴底播放条、时间进度共行、音轨/字幕下拉与遥测单行排列；设置窗口 8 个分区逐页截图检查，枚举下拉显示中文本地化标签（跟随系统 / 深色 / 自动（推荐）/ 关闭），ASR 模型说明显示中文；「导入离线资源包…」选择 v1.1.0 资源包后正确弹出模型选择框（资源包版本 1.1.0 · 25 个文件 · 解压后 4.94 GB；默认勾选 Qwen3-ASR 1.7B + 锁定对齐器 + VoxNexus = 已选 3 项 / 23 个文件 / 3.93 GB；滚动后可见 0.6B、Parakeet 与锁定的 Q8_0 对齐器行），点击取消未执行安装，目标目录未产生 `asr-worker`。
+- 说明：本机为 Tesla T10 16 GB，8 GB NVIDIA 实机显存/吞吐仍未实测；离线包选择对话框验证到「选择模型并取消」为止，未在本机真实写入 4.5 GB 模型（选择性导入的校验、提交与错误分支由单元测试覆盖）；旧 `AIplayer-resource-pack-v1.0.0-win-x64.zip` 仍保留在 `dist` 供兼容验证。

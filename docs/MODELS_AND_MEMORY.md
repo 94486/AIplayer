@@ -1,35 +1,34 @@
 # AIplayer 模型清单与内存/显存需求
 
-> 适用版本：**AIplayer 2.5.0**（2026-12-18）  
+> 适用版本：**AIplayer 2.6.0 / 离线资源包 v1.1.0**（2026-12-18）  
 > 口径：模型文件大小取自 `dependencies.json` 与模型卡；CPU 内存为进程工作集/峰值 RSS，CUDA 显存为模型会话增量。除特别标注“实测”外，均为按文件体积与运行时开销做的**工程估算**，不是保证值。
 
 ## 1. 结论速览
 
-- 当前应用使用的本地 AI 模型共 **5 个 GGUF**：3 个 ASR、1 个强制对齐器、1 个翻译模型。
-- `AIplayer-resource-pack-v1.0.0` 离线资源包实际包含其中 **4 个**（不含 `Qwen3-ASR-0.6B`）；0.6B 目前由设置页的在线安装器下载。
+- 当前应用使用的本地 AI 模型共 **5 个 GGUF**：3 个 ASR、1 个强制对齐器、1 个翻译模型；**v1.1.0 离线资源包已全部包含**，导入时可勾选需要的模型（Qwen3-ASR 会自动带上 Q8_0 对齐器）。v1.0.0 旧包只含其中 4 个（不含 `Qwen3-ASR-0.6B`），仍可导入但需按需在线补装 0.6B。
 - 没有云端模型，也没有内置 OCR / 摘要 / 向量模型权重。截图 OCR 使用 Windows 自带 `Windows.Media.Ocr`；VLM OCR 与字幕摘要需要用户自行配置外部本地 LLM。
 - 显存最紧张的是 **Qwen3-ASR + Q8_0 对齐器** 同驻留：对齐器不跟 ASR 的 CPU/CUDA 选择走，机器有可用 CUDA 时默认走 GPU，且首次使用后常驻进程直到退出。
 - 随包 VoxNexus 是 **CPU 版 CLI**，默认不占显存；即使预设写 `GPU/Auto`，GPU 启动失败也会回退 CPU。只有自行替换为 CUDA 版 CLI 后才需要给 VoxNexus 留显存。
 
 ## 2. 模型清单（名称 / 量化 / 大小）
 
-| 用途 | 模型 | 量化（应用显示 / 实际） | 文件名 | 大小 | v1.0.0 离线包 |
+| 用途 | 模型 | 量化（应用显示 / 实际） | 文件名 | 大小 | v1.1.0 离线包 |
 |---|---|---|---|---:|---|
 | 默认 ASR | Qwen3-ASR 1.7B | 标称 `Q4_K_M`；源文件/模型卡为 `Q4_K` 混合量化 | `Qwen3-ASR-1.7B-Q4_K_M.gguf` | 1,607,208,832 B<br>≈ 1.50 GiB（1.61 GB） | 有 |
-| 轻量 ASR | Qwen3-ASR 0.6B | 标称 `Q4_K_M`；源文件 `q4_k`，同 1.7B 混合配方 | `Qwen3-ASR-0.6B-Q4_K_M.gguf` | 669,367,968 B<br>≈ 0.62 GiB（0.67 GB） | **无**（在线安装器下载） |
+| 轻量 ASR | Qwen3-ASR 0.6B | 标称 `Q4_K_M`；源文件 `q4_k`，同 1.7B 混合配方 | `Qwen3-ASR-0.6B-Q4_K_M.gguf` | 669,367,968 B<br>≈ 0.62 GiB（0.67 GB） | 有 |
 | 可选 ASR | Parakeet TDT 0.6B v3 | 标称 `Q4_K_M`；源文件/模型卡为 `Q4_K` | `parakeet-tdt-0.6b-v3-Q4_K_M.gguf` | 417,894,912 B<br>≈ 0.39 GiB（0.42 GB） | 有 |
 | Qwen3 强制对齐 | Qwen3-ForcedAligner 0.6B | `Q8_0` | `qwen3-forced-aligner-0.6b-q8_0.gguf` | 985,594,624 B<br>≈ 0.92 GiB（0.99 GB） | 有 |
 | 默认翻译 | VoxNexus-MT 0.6B | `Q4_0` | `VoxNexus-MT-0.6B-Q4_0.gguf` | 362,850,848 B<br>≈ 0.34 GiB（0.36 GB） | 有 |
 
 > 量化说明：Qwen3-ASR 的 `Q4_K/Q4_K_M` 不是整模统一 4-bit。按 cstr 模型卡的配方，LLM 主体为 Q4_K，`attn_v`/`ffn_down` 等敏感张量为 Q6_K，音频编码器保留 Q8_0，部分音频投影为 F16；Parakeet 源文件与模型卡标注为 Q4_K（应用显示 Q4_K_M）。  
-> 磁盘总量：v1.0.0 离线包内 4 个模型合计 **3,373,549,216 B ≈ 3.14 GiB（3.37 GB）**；再加上 0.6B 后全部 5 个模型合计 **4,042,917,184 B ≈ 3.77 GiB（4.04 GB）**。这只是权重文件，`asr-worker` 运行时（CrispASR + CUDA DLL、FFmpeg、VoxNexus CLI）另占磁盘约 1.3 GiB，不会整份常驻内存。
+> 磁盘总量：v1.1.0 离线包内 5 个模型合计 **4,042,917,184 B ≈ 3.77 GiB（4.04 GB）**（v1.0.0 旧包 4 个模型合计 3,373,549,216 B ≈ 3.14 GiB）。这只是权重文件，`asr-worker` 运行时（CrispASR + CUDA DLL、FFmpeg、VoxNexus CLI）另占磁盘约 1.3 GiB，不会整份常驻内存；资源包 zip 约 4.5 GB。
 
 ### 2.1 来源与校验
 
 | 模型 | 来源 | SHA-256 |
 |---|---|---|
 | Qwen3-ASR 1.7B Q4_K_M | <https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF> | `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` |
-| Qwen3-ASR 0.6B Q4_K_M | <https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF> | `968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91`（HF 元数据；未随包，未做本机复验） |
+| Qwen3-ASR 0.6B Q4_K_M | <https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF> | `968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91`（本机下载后复验，与 HF 元数据一致） |
 | Parakeet TDT 0.6B v3 Q4_K_M | <https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF> | `addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1` |
 | Qwen3-ForcedAligner 0.6B Q8_0 | <https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF> | `539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636` |
 | VoxNexus-MT 0.6B Q4_0 | <https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF> | `8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97` |
@@ -81,7 +80,7 @@
 
 ### 4.2 必须注意的两个问题
 
-1. **旧离线资源包缺少 0.6B 的回退风险**：`AIplayer-resource-pack-v1.0.0` 不含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`。如果 8 GB N 卡用户导入旧包且没有在线补装 0.6B，`DevicePresetService.EffectiveAsrModel` 会回退到已安装的 1.7B。此时 1.7B CUDA + 对齐器 + 播放器的总显存估算约 **6.9–8.9 GB**，8 GB 卡可能紧张或触发溢出/回退。使用 8 GB 档前请先在设置页确认 0.6B 已安装。
+1. **旧离线资源包 v1.0.0 缺少 0.6B 的回退风险**：`AIplayer-resource-pack-v1.0.0` 不含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`。如果 8 GB N 卡用户导入旧包且没有在线补装 0.6B，`DevicePresetService.EffectiveAsrModel` 会回退到已安装的 1.7B。此时 1.7B CUDA + 对齐器 + 播放器的总显存估算约 **6.9–8.9 GB**，8 GB 卡可能紧张或触发溢出/回退。请优先使用 **v1.1.0 资源包**，并在设置页确认 0.6B 已安装。
 2. **VoxNexus 的“GPU”预设与包内容不一致**：设置预设会给 ≥12 GB 档写 `VoxNexusAcceleration = Gpu`，但当前绿色包内是 CPU 版 `voxnexus-mt-cli.exe`；`Auto` 会尝试 `--n-gpu-layers -1` 后失败并回退 CPU。想真正使用 GPU 翻译，需要按 `docs/PERFORMANCE.md` §1.3 自行编译 CUDA 版并替换 `asr-worker/voxnexus`，并额外预留每 worker 约 0.8–1.2 GB 显存。
 
 ## 5. 按机器档位的快速建议
@@ -89,8 +88,8 @@
 | 机器档位 | 建议使用方式 | 不建议 |
 |---|---|---|
 | 4–8 GB RAM，无独显 | 仅播放；或 Parakeet CPU 字幕不翻译 | 本地翻译；Qwen3 1.7B；GPU 选项 |
-| 8 GB RAM，无独显 | Parakeet CPU + VoxNexus CPU（AI 约 2.1 GB）最稳；Qwen3 0.6B CPU + 对齐器 + VoxNexus 约 3–4 GB，接近上限且须确保 0.6B 已安装 | 同时开多个 VoxNexus 语言对；4K 多任务 |
-| 8 GB NVIDIA + 16 GB RAM | 默认预设：0.6B CUDA + 对齐器 + VoxNexus CPU；先安装 0.6B | 1.7B CUDA；对齐器 + GPU 翻译同驻留；Hy-MT3 同卡 |
+| 8 GB RAM，无独显 | Parakeet CPU + VoxNexus CPU（AI 约 2.1 GB）最稳；Qwen3 0.6B CPU + 对齐器 + VoxNexus 约 3–4 GB，接近上限，导入资源包时勾选 Qwen3-ASR 0.6B 会自动带上对齐器 | 同时开多个 VoxNexus 语言对；4K 多任务 |
+| 8 GB NVIDIA + 16 GB RAM | 默认预设：0.6B CUDA + 对齐器 + VoxNexus CPU；导入时至少勾选 Qwen3-ASR 0.6B（配套对齐器自动选中） | 1.7B CUDA；对齐器 + GPU 翻译同驻留；Hy-MT3 同卡 |
 | 12–16 GB NVIDIA + 16–32 GB RAM | 默认预设：1.7B CUDA + 对齐器 + VoxNexus CPU；12 GB 刚够，16 GB 余量充足；需要 GPU 翻译再换 CUDA CLI | 同时常驻其他大模型；4K 高码率 + 浏览器 + 游戏 |
 | 8 GB NVIDIA 想用 Hy-MT3-1.8B | 用 llama.cpp CPU 或部分 offload，并接受速度下降 | 与 ASR + 对齐器一起全量上同一张 8 GB 卡 |
 
@@ -105,7 +104,7 @@
 
 - 本次未在 **8 GB N 卡实机**上测吞吐与显存峰值；8 GB 档为按显存预算做的工程策略。
 - Qwen3-ASR 0.6B 与 Qwen3-ForcedAligner 0.6B 的 RAM/显存为估算，尚无同机实测记录；VoxNexus CUDA 版未做 GPU 实测。
-- `dependencies.json` 与 `THIRD_PARTY_NOTICES.md` 目前只登记了 4 个模型（1.7B、Parakeet、对齐器、VoxNexus）；后续重打离线资源包时建议把 `Qwen3-ASR-0.6B-Q4_K_M.gguf` 一并纳入依赖校验、第三方声明与 `pack.json`，避免新用户继续遇到 8 GB 档缺 0.6B 回退 1.7B 的问题。
+- `dependencies.json`、`ModelIntegrity.cs` 与 `THIRD_PARTY_NOTICES.md` 已登记全部 5 个模型（含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`），v1.1.0 离线资源包已将其纳入 `pack.json` 与哈希校验。
 - 本机实测数据与复现命令见 [`docs/PERFORMANCE.md`](PERFORMANCE.md)；发布验证记录见 [`docs/PACKAGE_VERIFICATION.md`](PACKAGE_VERIFICATION.md)。
 
 ## 8. 本机复核方法

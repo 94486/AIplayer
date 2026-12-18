@@ -27,7 +27,7 @@ public enum PlaybackCaptionMode { Manual, Auto }
 public sealed class AppSettings
 {
     // Schema 12 adds hardware-based ASR/translation presets and the Qwen3-ASR 0.6B model.
-    public const int CurrentSchemaVersion = 12;
+    public const int CurrentSchemaVersion = 13;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -214,9 +214,9 @@ public sealed class WindowLayoutSettings
     public int Width { get; set; } = 1280;
     public int Height { get; set; } = 820;
     public bool IsMaximized { get; set; }
-    public bool IsRightPanelVisible { get; set; } = true;
-    public bool IsBottomPanelVisible { get; set; } = true;
+    public bool IsRightPanelVisible { get; set; }
+    public bool IsBottomPanelVisible { get; set; }
     public bool IsStatusPanelVisible { get; set; } = true;
-    public double RightPanelWidth { get; set; } = 350;
+    public double RightPanelWidth { get; set; } = 360;
     public double BottomPanelHeight { get; set; } = 140;
 }

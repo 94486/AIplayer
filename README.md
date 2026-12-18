@@ -16,7 +16,7 @@
 - SRT / WebVTT / ASS / SAMI 字幕导入、时间轴编辑、字幕样式设置与**仅显示用字幕同步偏移**（±3000 ms，不改写字幕时间戳）。
 
 ### 本地 AI 能力
-- **语音识别**：默认 `Qwen3-ASR 1.7B Q4_K_M`（30 种语言 + 22 种中文方言，配套 Qwen3 强制对齐模型输出词级时间戳）；可切换 `Parakeet TDT 0.6B v3 Q4_K_M`（25 种欧洲语言，TDT 原生词级时间戳，无需对齐模型）。
+- **语音识别**：按显卡预设自动选择——≥12 GB 显存用 `Qwen3-ASR 1.7B Q4_K_M`（30 种语言 + 22 种中文方言），8 GB 显存 / CPU 用 `Qwen3-ASR 0.6B Q4_K_M`（同为 Qwen3 系列，配套 Qwen3 强制对齐模型输出词级时间戳）；可手动切换 `Parakeet TDT 0.6B v3 Q4_K_M`（25 种欧洲语言，TDT 原生词级时间戳，无需对齐模型）。
 - **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。
 - **实时字幕与同声翻译**：Windows 实时字幕、摄像头实时字幕、播放中实时字幕；支持语音活动检测（VAD）和自适应解码节流。
 - **批量字幕 / OCR / 摘要**：批量生成并翻译字幕；VLM OCR 与字幕摘要需在设置中配置本地通用 LLM 服务（VoxNexus 为专用翻译模型，不承担这些任务）。
@@ -35,22 +35,21 @@
 | Qwen3-ASR 1.7B Q8 / CUDA（旧模型参考） | 22.2 s 音频 0.68 s，RTF ≈ 0.031（≈33× 实时） |
 | VoxNexus 0.6B Q4 / CPU（4 线程） | 普通字幕句 0.1–0.3 s/句，~100 tokens/s |
 
-### 2.0 界面重做
-- **主窗口**：全新墨黑/瓷白双主题色板；品牌化自定义标题栏（图标、`AIplayer`、本地 AI 徽标、媒体名、`by 略懂的大龙猫`）；空状态引导。
-- **侧栏**：顶部信息区 + 图标/文字胶囊标签页（资源管理器 / 播放列表 / WebDAV / 收藏 / 字幕）；命令栏、列表、分割线重新设计样式。
-- **播放控制**：悬浮圆角播放栏、品牌紫强调播放大按钮、进度/音量/倍速布局优化。
-- **状态栏**：统一圆角状态条，内嵌音轨/字幕轨选择与实时性能读数（RTF / ASR / MT）。
-- **设置页**：品牌侧边导航（图标 + 文字 + 当前选中高亮）、分组卡片、统一圆角控件、底部固定操作栏、响应式宽度、署名页脚。
+### 界面（2.6.0 mpv 风格重做）
+- **主窗口**：参考 mpv 的克制布局——紧凑自定义标题栏（图标、`AIplayer`、媒体名、`by 略懂的大龙猫`）、36 DIP 标题栏 + 32 DIP 菜单栏、全出血无圆角视频区与细圆环空状态；空闲时原生视频窗口隐藏，空状态与文件拖放正常显示。
+- **播放条**：贴底 docked 布局，顶部 1px 发丝线；时间与进度共用一行，控制按钮 34×32 圆角，播放键 38×34；音量、倍速、全屏等常用操作单行排开。右侧栏与时间线默认收起，可在视图菜单或工具栏切换。
+- **状态条**：透明细条，左侧状态文本、右侧音轨/字幕轨下拉与紧凑遥测（RTF / ASR / MT）。
+- **设置页**：8 个独立分区（常规 / 播放 / 字幕 / 语音识别 / 翻译 / 截图 / 网络 / 关联），每页带说明与卡片分组；枚举下拉选项、ASR 模型说明与高级折叠区全部本地化（中/英/日/韩）；术语表、硬件推荐配置与离线包模型勾选导入集中在对应分区。
 - **关于对话框**：展示图标、版本、开发者 **略懂的大龙猫**、上游 `AIMediaWorker` 致谢、技术栈与第三方许可。
-- **高 DPI 修复**：初始窗口与设置窗口按显示器 DPI 缩放，在 150%–300% 缩放的 4K 屏幕上不再被压缩重叠。
-- **全新应用图标**：靛蓝→紫→青渐变圆角方块 + 播放/声波/星芒图形，同步生成全部 Windows 磁贴、启动画面与 `.ico`。
+- **高 DPI 适配**：初始窗口与设置窗口按显示器 DPI 缩放，在 150%–300% 缩放的屏幕上保持完整可用。
+- **应用图标**：靛蓝→紫→青渐变圆角方块 + 播放/声波/星芒图形，同步生成全部 Windows 磁贴、启动画面与 `.ico`。
 
 ## 绿色版结构（portable / green）
 
 发布包解压即用，无需安装，不写注册表（文件关联需在设置中手动登记）。提供两种分发方式：
 
 - **完整绿色包**（`AIplayer-<版本>-portable-win-x64.zip`）：已包含 `asr-worker/`，解压即用。
-- **分包下载**：**程序包**（`AIplayer-<版本>-portable-win-x64-lite.zip`，不含 `asr-worker`，约 135 MB）+ **离线资源包**（`AIplayer-resource-pack-v<包版本>-win-x64.zip`，约 4 GB，含全部运行时与模型）。先解压程序包，再在设置页「自动语音识别」→ **导入离线资源包…** 选择资源包 zip；程序会按 `dependencies.json` 钉定的字节数与 SHA-256 逐文件校验，全部通过后才替换旧文件，已存在且校验通过的文件会自动跳过。资源包结构为 zip 根目录的 `pack.json` + `asr-worker/...`，由 `scripts/package-resource-pack.ps1` 生成。
+- **分包下载**：**程序包**（`AIplayer-<版本>-portable-win-x64-lite.zip`，不含 `asr-worker`，约 135 MB）+ **离线资源包**（`AIplayer-resource-pack-v<包版本>-win-x64.zip`，v1.1.0 约 4.5 GB，含全部运行时与 5 个模型）。先解压程序包，再在设置页「语音识别」→ **导入离线资源包…** 选择资源包 zip；在弹出的模型选择对话框中按需勾选要导入的模型（Qwen3-ASR 会自动带上并锁定配套的 Q8_0 强制对齐器，Parakeet 无需对齐器），运行时文件始终完整安装。程序会按 `pack.json` 与 `dependencies.json` 钉定的字节数和 SHA-256 逐文件校验，全部通过后才替换旧文件；旧 v1.0.0 资源包可继续导入，但缺少的 0.6B 会标记为未包含。资源包结构为 zip 根目录的 `pack.json` + `asr-worker/...`，由 `scripts/package-resource-pack.ps1` 生成。
 
 完整绿色包 / 导入离线资源包后的目录结构：
 
@@ -63,8 +62,9 @@ AIplayer/
 │  ├─ ffmpeg/                       # ffmpeg.exe / ffprobe.exe
 │  ├─ voxnexus/                     # voxnexus-mt-cli.exe + DLL（CPU 版）
 │  └─ models/
-│     ├─ Qwen3-ASR-1.7B-Q4_K_M.gguf              # 默认 ASR（~1.53 GB）
-│     ├─ qwen3-forced-aligner-0.6b-q8_0.gguf     # Qwen3 强制对齐（~985 MB）
+│     ├─ Qwen3-ASR-1.7B-Q4_K_M.gguf              # 默认 ASR（~1.61 GB）
+│     ├─ Qwen3-ASR-0.6B-Q4_K_M.gguf              # 轻量 ASR，8 GB 显存 / CPU 预设（~669 MB）
+│     ├─ qwen3-forced-aligner-0.6b-q8_0.gguf     # Qwen3 强制对齐（~986 MB）
 │     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 可选 ASR（~418 MB）
 │     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
 ├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
@@ -74,7 +74,7 @@ AIplayer/
 ```
 
 使用说明：
-1. 解压到任意目录，双击 `AIplayer.exe`。首次启动默认使用 **Qwen3-ASR Q4 + VoxNexus-MT Q4**，设置页「自动语音识别」或「AI」可切换。
+1. 解压到任意目录，双击 `AIplayer.exe`。首次启动按显卡自动预设 ASR 与翻译（导入资源包后启用），可在设置页「语音识别」与「翻译」中手动切换任意引擎或模型。
 2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。
 3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
 4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。

@@ -145,7 +145,7 @@ public sealed partial class SettingsWindow : Window
 
         // Keep a compact icon-friendly navigation rail on small displays while
         // preserving the full branded sidebar on desktop widths.
-        SettingsSidebarColumn.Width = new GridLength(narrow ? 176 : compact ? 204 : 232);
+        SettingsSidebarColumn.Width = new GridLength(narrow ? 168 : compact ? 190 : 212);
 
         var labelWidth = narrow ? 132 : compact ? 164 : 200;
         var columnSpacing = narrow ? 12 : compact ? 16 : 20;
@@ -171,8 +171,8 @@ public sealed partial class SettingsWindow : Window
 
     private void OnSettingsSectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var selectedIndex = Math.Clamp(SettingsSectionList.SelectedIndex, 0, 6);
-        FrameworkElement[] sections = [GeneralSection, PlaybackSection, SubtitleSection, AiSection, CaptureSection, NetworkSection, AssociationsSection];
+        var selectedIndex = Math.Clamp(SettingsSectionList.SelectedIndex, 0, 7);
+        FrameworkElement[] sections = [GeneralSection, PlaybackSection, SubtitleSection, AiSection, TranslationSection, CaptureSection, NetworkSection, AssociationsSection];
         for (var index = 0; index < sections.Length; index++) sections[index].Visibility = index == selectedIndex ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -198,11 +198,11 @@ public sealed partial class SettingsWindow : Window
         var dark = theme == ElementTheme.Dark;
         // Mirrors TitleBarBrush and text tones in App.xaml so the custom title
         // bar blends into the redesigned header instead of showing a gray band.
-        var background = dark ? Windows.UI.Color.FromArgb(255, 16, 20, 29) : Windows.UI.Color.FromArgb(255, 251, 252, 254);
-        var foreground = dark ? Windows.UI.Color.FromArgb(255, 244, 246, 255) : Windows.UI.Color.FromArgb(255, 20, 24, 38);
-        var inactiveForeground = dark ? Windows.UI.Color.FromArgb(255, 143, 152, 176) : Windows.UI.Color.FromArgb(255, 127, 134, 155);
-        var hover = dark ? Windows.UI.Color.FromArgb(255, 30, 37, 53) : Windows.UI.Color.FromArgb(255, 238, 241, 248);
-        var pressed = dark ? Windows.UI.Color.FromArgb(255, 40, 49, 73) : Windows.UI.Color.FromArgb(255, 227, 231, 242);
+        var background = dark ? Windows.UI.Color.FromArgb(255, 10, 13, 19) : Windows.UI.Color.FromArgb(255, 247, 248, 251);
+        var foreground = dark ? Windows.UI.Color.FromArgb(255, 240, 243, 250) : Windows.UI.Color.FromArgb(255, 20, 24, 38);
+        var inactiveForeground = dark ? Windows.UI.Color.FromArgb(255, 138, 147, 166) : Windows.UI.Color.FromArgb(255, 115, 123, 144);
+        var hover = dark ? Windows.UI.Color.FromArgb(255, 22, 27, 38) : Windows.UI.Color.FromArgb(255, 235, 238, 245);
+        var pressed = dark ? Windows.UI.Color.FromArgb(255, 32, 39, 54) : Windows.UI.Color.FromArgb(255, 224, 228, 238);
         titleBar.BackgroundColor = background;
         titleBar.ForegroundColor = foreground;
         titleBar.InactiveBackgroundColor = background;
@@ -463,7 +463,21 @@ public sealed partial class SettingsWindow : Window
         AsrModelBox.Text = descriptor.FileName;
         AlignerBox.Text = descriptor.UsesForcedAligner ? AsrSettings.DefaultAlignerId : "—";
         if (AsrRuntimeSelectionDescriptionText is not null)
-            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {descriptor.Description}";
+            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {AsrModelDescription(descriptor)}";
+    }
+
+    private static string AsrModelDescription(AsrModelDescriptor descriptor)
+    {
+        var key = descriptor.Choice switch
+        {
+            AsrModelChoice.Qwen3Asr17B => "AsrModelDescriptionQwen3",
+            AsrModelChoice.Qwen3Asr06B => "AsrModelDescriptionQwen3Lite",
+            AsrModelChoice.ParakeetTdt06B => "AsrModelDescriptionParakeet",
+            _ => string.Empty
+        };
+        if (key.Length == 0) return descriptor.Description;
+        var localized = L(key);
+        return string.Equals(localized, key, StringComparison.Ordinal) ? descriptor.Description : localized;
     }
 
     private bool IsAsrModelInstalled(AsrModelChoice choice)
@@ -678,16 +692,15 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        var confirmation = new ContentDialog
+        var recommendedModel = DevicePresetService.Recommend(_hardware).AsrModel;
+        var selection = new OfflinePackSelectionDialog(info, workerDirectory, _settings.Asr.Model, recommendedModel)
         {
             XamlRoot = Root.XamlRoot,
-            Title = L("OfflinePackConfirmTitle"),
-            Content = F("OfflinePackConfirmMessage", info.Version, info.Files.Count, FormatBytes(info.TotalBytes), workerDirectory),
-            PrimaryButtonText = L("OfflinePackConfirmPrimary"),
-            CloseButtonText = L("CancelButtonText"),
-            DefaultButton = ContentDialogButton.Primary
+            RequestedTheme = Root.ActualTheme
         };
-        if (await confirmation.ShowAsync() != ContentDialogResult.Primary) return;
+        if (await selection.ShowAsync() != ContentDialogResult.Primary) return;
+        var selectedPaths = selection.SelectedPaths;
+        if (selectedPaths.Count == 0) return;
 
         _asrInstallCancellation = new CancellationTokenSource();
         InstallAsrButton.IsEnabled = false;
@@ -699,8 +712,13 @@ public sealed partial class SettingsWindow : Window
         try
         {
             var progress = new Progress<OfflinePackProgress>(UpdateOfflinePackProgress);
-            var result = await service.ImportAsync(file.Path, progress, _asrInstallCancellation.Token);
+            var result = await service.ImportAsync(file.Path, selectedPaths, progress, _asrInstallCancellation.Token);
             AsrRuntimePaths.SetWorkerDirectory(workerDirectory);
+            if (!IsConfiguredAsrModelPresent() && TryPickImportedAsrModel(selectedPaths, recommendedModel, out var importedModel))
+            {
+                _settings.Asr.Model = importedModel;
+                AsrModelCombo.SelectedIndex = IndexOfAsrChoice(importedModel);
+            }
             _settings.Asr.WorkerDirectory = EmptyToNull(AsrWorkerFolderBox.Text);
             CrispAsrRuntimeBox.Text = AsrRuntimePaths.CrispAsrRuntimeDirectory;
             AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory;
@@ -755,6 +773,50 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
+    private bool IsConfiguredAsrModelPresent()
+    {
+        try
+        {
+            var path = Path.Combine(AsrRuntimePaths.ModelsDirectory, AsrModels.FileNameFor(_settings.Asr.Model));
+            var file = new FileInfo(path);
+            return file.Exists && file.Length > 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryPickImportedAsrModel(IReadOnlyCollection<string> selectedPaths, AsrModelChoice recommended, out AsrModelChoice model)
+    {
+        var selectedNames = selectedPaths
+            .Where(path => OfflinePackService.IsModelFile(path))
+            .Select(Path.GetFileName)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var preferred = new[] { recommended }
+            .Concat(AsrModels.All.Select(item => item.Choice))
+            .Distinct();
+        foreach (var choice in preferred)
+        {
+            var fileName = AsrModels.FileNameFor(choice);
+            if (!selectedNames.Contains(fileName)) continue;
+            try
+            {
+                var file = new FileInfo(Path.Combine(AsrRuntimePaths.ModelsDirectory, fileName));
+                if (!file.Exists || file.Length <= 0) continue;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                continue;
+            }
+            model = choice;
+            return true;
+        }
+        model = default;
+        return false;
+    }
+
     private void UpdateOfflinePackProgress(OfflinePackProgress update)
     {
         if (update.Progress is { } value)
@@ -798,6 +860,7 @@ public sealed partial class SettingsWindow : Window
         {
             "INSUFFICIENT_SPACE" => F("OfflinePackErrorSpace", exception.Message),
             "MANIFEST_MISMATCH" => F("OfflinePackErrorMismatch", exception.Message),
+            "NO_FILES_SELECTED" or "INVALID_SELECTION" => F("OfflinePackErrorSelection", exception.Message),
             "UNSUPPORTED_PACK" or "INVALID_PACK" => F("OfflinePackErrorInvalid", exception.Message),
             "EXTRACT_FAILED" => F("OfflinePackErrorExtract", exception.Message),
             "INSTALL_FAILED" => F("OfflinePackErrorInstall", exception.Message),

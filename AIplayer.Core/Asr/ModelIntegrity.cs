@@ -16,6 +16,9 @@ public static class ModelIntegrity
     private const long Qwen3Bytes = 1_607_208_832;
     private const string Qwen3Sha256 = "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626";
 
+    private const long Qwen3LiteBytes = 669_367_968;
+    private const string Qwen3LiteSha256 = "968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91";
+
     private const long AlignerBytes = 985_594_624;
     private const string AlignerSha256 = "539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636";
 
@@ -29,6 +32,7 @@ public static class ModelIntegrity
     public static ExpectedFile? Find(string fileName) => Path.GetFileName(fileName) switch
     {
         AsrModels.Qwen3FileName => new ExpectedFile(Qwen3Bytes, Qwen3Sha256),
+        AsrModels.Qwen3LiteFileName => new ExpectedFile(Qwen3LiteBytes, Qwen3LiteSha256),
         AsrModels.AlignerFileName => new ExpectedFile(AlignerBytes, AlignerSha256),
         AsrModels.ParakeetFileName => new ExpectedFile(ParakeetBytes, ParakeetSha256),
         VoxNexusRuntimePaths.ModelFileName => new ExpectedFile(VoxNexusBytes, VoxNexusSha256),

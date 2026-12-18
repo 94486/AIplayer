@@ -22,6 +22,7 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 | 模型 | 随包文件 | 来源 | 大小 / SHA-256（完整性校验） | 许可 |
 |---|---|---|---|---|
 | **Qwen3-ASR 1.7B Q4_K_M**（rebaked，音频编码器保留 Q8_0） | `asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf` | <https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF>（`qwen3-asr-1.7b-q4_k.gguf`） | 1,607,208,832 B / `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` | Apache-2.0（以模型卡为准） |
+| **Qwen3-ASR 0.6B Q4_K_M**（rebaked，音频编码器保留 Q8_0） | `asr-worker/models/Qwen3-ASR-0.6B-Q4_K_M.gguf` | <https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF>（`qwen3-asr-0.6b-q4_k.gguf`） | 669,367,968 B / `968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91` | Apache-2.0（以模型卡为准） |
 | **Qwen3-ForcedAligner 0.6B Q8_0** | `asr-worker/models/qwen3-forced-aligner-0.6b-q8_0.gguf` | <https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF> | 985,594,624 B / `539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636` | Apache-2.0（以模型卡为准） |
 | **Parakeet TDT 0.6B v3 Q4_K_M** | `asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf` | <https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF>（`parakeet-tdt-0.6b-v3-q4_k.gguf`） | 417,894,912 B / `addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1` | CC-BY-4.0（NVIDIA，需署名；以模型卡为准） |
 | **VoxNexus-MT 0.6B Q4_0** | `asr-worker/models/VoxNexus-MT-0.6B-Q4_0.gguf` | <https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF> | 362,850,848 B / `8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97` | VoxNexus MT Community License 1.0 + Gemma Terms of Use（以模型卡为准） |

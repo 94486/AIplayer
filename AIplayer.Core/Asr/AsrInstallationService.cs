@@ -11,11 +11,12 @@ public sealed record AsrInstallationProgress(string Stage, string Message, doubl
 
 public sealed class AsrInstallationService
 {
-    // The installer provisions both supported CrispASR speech models in Q4:
-    // Qwen3-ASR 1.7B Q4_K_M (multilingual + Chinese dialects) and Parakeet
-    // TDT 0.6B v3 Q4_K_M (25 European languages), plus the Qwen3 forced aligner.
-    // The VoxNexus translation model is installed alongside them so the
-    // dedicated translation engine works after a single install pass.
+    // The installer provisions the supported CrispASR speech models in Q4:
+    // Qwen3-ASR 1.7B Q4_K_M (multilingual + Chinese dialects), Qwen3-ASR
+    // 0.6B Q4_K_M (8 GB GPU / CPU preset), and Parakeet TDT 0.6B v3 Q4_K_M
+    // (25 European languages), plus the Qwen3 forced aligner. The VoxNexus
+    // translation model is installed alongside them so the dedicated
+    // translation engine works after a single install pass.
     private const string AlignerModelUrl = "https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF/resolve/main/qwen3-forced-aligner-0.6b-q8_0.gguf?download=true";
 
     // Keep the native runtime version aligned with the prebuilt runtime already

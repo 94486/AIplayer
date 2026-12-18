@@ -200,7 +200,7 @@ public sealed class OfflinePackServiceTests : IDisposable
             .Where(path => path.StartsWith("asr-worker/", StringComparison.Ordinal))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        Assert.Equal(24, workerPaths.Length);
+        Assert.Equal(25, workerPaths.Length);
 
         // A pack built from the real manifest paths but dummy content must still fail on content before it can be reported as missing entries.
         var dummy = new byte[] { 1 };
@@ -232,6 +232,85 @@ public sealed class OfflinePackServiceTests : IDisposable
         Assert.Contains("verify-existing", stages);
         Assert.Contains("extract", stages);
         Assert.Contains("complete", stages);
+    }
+
+    [Fact]
+    public async Task ImportWithSelectionInstallsRuntimeAndSelectedModelsOnly()
+    {
+        var runtime = Encoding.UTF8.GetBytes("runtime");
+        var modelA = Encoding.UTF8.GetBytes("model-a");
+        var modelB = Encoding.UTF8.GetBytes("model-b");
+        var (service, manifest) = CreateService(
+            ("asr-worker/crispasr/runtime.dll", runtime),
+            ("asr-worker/models/a.gguf", modelA),
+            ("asr-worker/models/b.gguf", modelB));
+        var pack = BuildPack("selective.zip", manifest,
+            ("asr-worker/crispasr/runtime.dll", runtime),
+            ("asr-worker/models/a.gguf", modelA),
+            ("asr-worker/models/b.gguf", modelB));
+
+        var first = await service.ImportAsync(pack, ["asr-worker/models/b.gguf"]);
+
+        Assert.Equal(2, first.InstalledFiles);
+        Assert.Equal(0, first.SkippedFiles);
+        Assert.Equal(runtime.Length + modelB.Length, first.InstalledBytes);
+        Assert.True(File.Exists(Path.Combine(_worker, "crispasr", "runtime.dll")));
+        Assert.Equal(modelB, await File.ReadAllBytesAsync(Path.Combine(_worker, "models", "b.gguf")));
+        Assert.False(File.Exists(Path.Combine(_worker, "models", "a.gguf")));
+
+        var second = await service.ImportAsync(pack, ["asr-worker/models/a.gguf"]);
+        Assert.Equal(1, second.InstalledFiles);
+        Assert.Equal(1, second.SkippedFiles);
+        Assert.Equal(modelA.Length, second.InstalledBytes);
+        Assert.Equal(modelA, await File.ReadAllBytesAsync(Path.Combine(_worker, "models", "a.gguf")));
+        Assert.Equal(modelB, await File.ReadAllBytesAsync(Path.Combine(_worker, "models", "b.gguf")));
+    }
+
+    [Fact]
+    public async Task ImportSelectionRejectsEmptyOrUnknownPathsBeforeChangingFiles()
+    {
+        var runtime = Encoding.UTF8.GetBytes("runtime");
+        var model = Encoding.UTF8.GetBytes("model");
+        var (service, manifest) = CreateService(
+            ("asr-worker/crispasr/runtime.dll", runtime),
+            ("asr-worker/models/model.gguf", model));
+        var pack = BuildPack("selection-invalid.zip", manifest,
+            ("asr-worker/crispasr/runtime.dll", runtime),
+            ("asr-worker/models/model.gguf", model));
+
+        var empty = await Assert.ThrowsAsync<OfflinePackException>(() => service.ImportAsync(pack, []));
+        Assert.Equal("NO_FILES_SELECTED", empty.Code);
+
+        var unknown = await Assert.ThrowsAsync<OfflinePackException>(() => service.ImportAsync(pack, ["asr-worker/models/other.gguf"]));
+        Assert.Equal("INVALID_SELECTION", unknown.Code);
+
+        var outside = await Assert.ThrowsAsync<OfflinePackException>(() => service.ImportAsync(pack, ["../evil.bin"]));
+        Assert.Equal("INVALID_SELECTION", outside.Code);
+
+        Assert.False(File.Exists(Path.Combine(_worker, "crispasr", "runtime.dll")));
+        Assert.False(File.Exists(Path.Combine(_worker, "models", "model.gguf")));
+    }
+
+    [Fact]
+    public async Task LegacyPackWithoutOptionalModelRemainsImportable()
+    {
+        var runtime = Encoding.UTF8.GetBytes("runtime");
+        var model = Encoding.UTF8.GetBytes("model");
+        var pinnedManifest = BuildManifestJson("2.0.0",
+            ("asr-worker/crispasr/runtime.dll", runtime),
+            ("asr-worker/models/model.gguf", model));
+        var legacyManifest = BuildManifestJson("1.0.0", ("asr-worker/crispasr/runtime.dll", runtime));
+        var legacyPack = BuildPack("legacy.zip", legacyManifest, ("asr-worker/crispasr/runtime.dll", runtime));
+        var service = new OfflinePackService(_worker, pinnedManifest);
+
+        var info = service.ReadInfo(legacyPack);
+        Assert.Single(info.Files);
+        Assert.Equal("1.0.0", info.Version);
+
+        var result = await service.ImportAsync(legacyPack);
+        Assert.Equal(1, result.InstalledFiles);
+        Assert.Equal(runtime, await File.ReadAllBytesAsync(Path.Combine(_worker, "crispasr", "runtime.dll")));
+        Assert.False(File.Exists(Path.Combine(_worker, "models", "model.gguf")));
     }
 
     private (OfflinePackService Service, string ManifestJson) CreateService(params (string Path, byte[] Bytes)[] files)

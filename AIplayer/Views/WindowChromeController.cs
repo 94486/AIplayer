@@ -206,11 +206,11 @@ internal sealed class WindowChromeController
         var dark = theme == ElementTheme.Dark;
         // Mirrors TitleBarBrush and text tones in App.xaml so the custom title
         // bar blends into the redesigned header instead of showing a gray band.
-        var background = dark ? Windows.UI.Color.FromArgb(255, 16, 20, 29) : Windows.UI.Color.FromArgb(255, 251, 252, 254);
-        var foreground = dark ? Windows.UI.Color.FromArgb(255, 244, 246, 255) : Windows.UI.Color.FromArgb(255, 20, 24, 38);
-        var inactiveForeground = dark ? Windows.UI.Color.FromArgb(255, 143, 152, 176) : Windows.UI.Color.FromArgb(255, 127, 134, 155);
-        var hover = dark ? Windows.UI.Color.FromArgb(255, 30, 37, 53) : Windows.UI.Color.FromArgb(255, 238, 241, 248);
-        var pressed = dark ? Windows.UI.Color.FromArgb(255, 40, 49, 73) : Windows.UI.Color.FromArgb(255, 227, 231, 242);
+        var background = dark ? Windows.UI.Color.FromArgb(255, 10, 13, 19) : Windows.UI.Color.FromArgb(255, 247, 248, 251);
+        var foreground = dark ? Windows.UI.Color.FromArgb(255, 240, 243, 250) : Windows.UI.Color.FromArgb(255, 20, 24, 38);
+        var inactiveForeground = dark ? Windows.UI.Color.FromArgb(255, 138, 147, 166) : Windows.UI.Color.FromArgb(255, 115, 123, 144);
+        var hover = dark ? Windows.UI.Color.FromArgb(255, 22, 27, 38) : Windows.UI.Color.FromArgb(255, 235, 238, 245);
+        var pressed = dark ? Windows.UI.Color.FromArgb(255, 32, 39, 54) : Windows.UI.Color.FromArgb(255, 224, 228, 238);
         _view.TitleBarArea.Background = new SolidColorBrush(background);
         titleBar.BackgroundColor = background;
         titleBar.ForegroundColor = foreground;

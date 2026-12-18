@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "AIplayer 2.0.0 绿色包内第三方运行时与模型的唯一事实来源。scripts/verify-deps.ps1 按此校验；升级运行时或模型时同步更新 version / bytes / sha256。",
+  "description": "AIplayer 绿色包内第三方运行时与模型的唯一事实来源。scripts/verify-deps.ps1 按此校验；升级运行时或模型时同步更新 version / bytes / sha256。",
   "components": {
     "mpv": {
       "version": "shinchiro libmpv dev build (2026-12)",
@@ -25,9 +25,9 @@
       "note": "由源码 MSVC 构建的 Windows x64 CPU 版 CLI，无官方预编译包；从源码构建或从绿色包复制。"
     },
     "models": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "source": "Hugging Face (cstr / voxnexusai)",
-      "note": "四个 GGUF 模型的下载 URL 见 files[].downloadUrl。"
+      "note": "五个 GGUF 模型的下载 URL 见 files[].downloadUrl（含 Qwen3-ASR 0.6B）。"
     }
   },
   "files": [
@@ -131,6 +131,13 @@
       "bytes": 1607208832,
       "sha256": "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626",
       "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf?download=true"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/Qwen3-ASR-0.6B-Q4_K_M.gguf",
+      "bytes": 669367968,
+      "sha256": "968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91",
+      "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF/resolve/main/qwen3-asr-0.6b-q4_k.gguf?download=true"
     },
     {
       "component": "models",

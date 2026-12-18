@@ -108,6 +108,25 @@ public sealed class SettingsMigrationsTests
     }
 
     [Fact]
+    public void Version12AdoptsCompactPlayerLayoutOnce()
+    {
+        var settings = new AppSettings { SchemaVersion = 12 };
+        settings.Window.IsRightPanelVisible = true;
+        settings.Window.IsBottomPanelVisible = true;
+        settings.Window.IsStatusPanelVisible = false;
+
+        SettingsMigrations.Migrate(settings, settings.SchemaVersion);
+
+        Assert.False(settings.Window.IsRightPanelVisible);
+        Assert.False(settings.Window.IsBottomPanelVisible);
+        Assert.True(settings.Window.IsStatusPanelVisible);
+
+        settings.Window.IsRightPanelVisible = true;
+        SettingsMigrations.Migrate(settings, AppSettings.CurrentSchemaVersion);
+        Assert.True(settings.Window.IsRightPanelVisible);
+    }
+
+    [Fact]
     public void MigratingTwiceIsIdempotent()
     {
         var settings = new AppSettings { SchemaVersion = 2 };

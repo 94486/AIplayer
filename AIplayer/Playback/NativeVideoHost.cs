@@ -31,7 +31,7 @@ public sealed class NativeVideoHost : IDisposable
     private WindowProcedure? _windowProcedure;
     private bool _disposed;
     private bool _visible = true;
-    private bool _mediaVisible = true;
+    private bool _mediaVisible;
     private bool _dialogVisible = true;
     private bool _cursorHidden;
     private (int X, int Y, int Width, int Height)? _lastBounds;
@@ -71,6 +71,7 @@ public sealed class NativeVideoHost : IDisposable
         }
         DragAcceptFiles(_handle, true);
         UpdateBounds();
+        ApplyVisibility();
         return _handle;
     }
 

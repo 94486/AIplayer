@@ -27,15 +27,18 @@ public sealed class OfflinePackException : Exception
 
 /// <summary>
 /// Imports a self-contained "asr-worker" offline resource pack (zip with pack.json at the root)
-/// into the configured asr-worker directory. Every archive entry is verified against the pinned
-/// hashes embedded from dependencies.json before any file replaces an existing installation.
+/// into the configured asr-worker directory. Every selected archive entry is verified against the
+/// pinned hashes embedded from dependencies.json before any file replaces an existing installation.
+/// Runtime files are always installed; model files can be selected individually. Legacy packs that
+/// omit optional model files (for example v1.0.0 without Qwen3-ASR 0.6B) remain importable.
 /// </summary>
 public sealed class OfflinePackService
 {
     public const string PackKind = "asr-worker";
+    public const string WorkerPrefix = "asr-worker/";
+    private const string ModelsPrefix = WorkerPrefix + "models/";
     private const int ManifestSchemaVersion = 1;
     private const string ManifestEntryName = "pack.json";
-    private const string WorkerPrefix = "asr-worker/";
     private const int CopyBufferSize = 1024 * 1024;
     private const long ProgressReportBytes = 16L * 1024 * 1024;
     private const long FreeSpaceMarginBytes = 64L * 1024 * 1024;
@@ -84,17 +87,42 @@ public sealed class OfflinePackService
     }
 
     /// <summary>
-    /// Extracts and installs the pack. Files that already match the pinned size and SHA-256 are
+    /// Extracts and installs the whole pack. Files that already match the pinned size and SHA-256 are
     /// skipped; all extraction happens in a staging folder and is cleaned up on failure or cancel.
     /// </summary>
     public Task<OfflinePackImportResult> ImportAsync(string packPath, IProgress<OfflinePackProgress>? progress = null, CancellationToken cancellationToken = default)
+        => ImportWithSelectionAsync(packPath, selectedPaths: null, progress, cancellationToken);
+
+    /// <summary>
+    /// Installs only the selected model files plus all runtime files in the pack. Every selected
+    /// model file is still fully verified against the pinned manifest before anything is replaced.
+    /// </summary>
+    public Task<OfflinePackImportResult> ImportAsync(
+        string packPath,
+        IReadOnlyCollection<string> selectedPaths,
+        IProgress<OfflinePackProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(selectedPaths);
+        return ImportWithSelectionAsync(packPath, selectedPaths, progress, cancellationToken);
+    }
+
+    private Task<OfflinePackImportResult> ImportWithSelectionAsync(
+        string packPath,
+        IReadOnlyCollection<string>? selectedPaths,
+        IProgress<OfflinePackProgress>? progress,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(packPath);
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.Run(() => ImportCoreAsync(packPath, progress, cancellationToken), cancellationToken);
+        return Task.Run(() => ImportCoreAsync(packPath, selectedPaths, progress, cancellationToken), cancellationToken);
     }
 
-    private async Task<OfflinePackImportResult> ImportCoreAsync(string packPath, IProgress<OfflinePackProgress>? progress, CancellationToken cancellationToken)
+    private async Task<OfflinePackImportResult> ImportCoreAsync(
+        string packPath,
+        IReadOnlyCollection<string>? selectedPaths,
+        IProgress<OfflinePackProgress>? progress,
+        CancellationToken cancellationToken)
     {
         ZipArchive archive;
         try
@@ -118,11 +146,12 @@ public sealed class OfflinePackService
                 throw new OfflinePackException("INVALID_PACK", $"The offline resource pack manifest is invalid: {exception.Message}", exception);
             }
             ValidateAgainstPinnedManifest(info);
+            var targetFiles = ResolveTargetFiles(info, selectedPaths);
 
             var entries = IndexEntries(archive, info);
             var targets = new List<(OfflinePackFile File, string Destination, ZipArchiveEntry Entry, bool Skip)>();
             progress?.Report(new OfflinePackProgress("verify-existing", string.Empty, null, 0, 0));
-            foreach (var file in info.Files)
+            foreach (var file in targetFiles)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var destination = ResolveDestination(file.Path);
@@ -241,6 +270,42 @@ public sealed class OfflinePackService
         return new OfflinePackInfo(PackKind, version.Trim(), createdAt, totalBytes, files);
     }
 
+    /// <summary>True when the pack path is one of the selectable model files under asr-worker/models/.</summary>
+    public static bool IsModelFile(string packPath)
+        => packPath.StartsWith(ModelsPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Runtime files are mandatory and always installed regardless of the model selection.</summary>
+    public static bool IsRuntimeFile(string packPath) => !IsModelFile(packPath);
+
+    private static IReadOnlyList<OfflinePackFile> ResolveTargetFiles(OfflinePackInfo info, IReadOnlyCollection<string>? selectedPaths)
+    {
+        if (selectedPaths is null) return info.Files;
+        if (selectedPaths.Count == 0)
+            throw new OfflinePackException("NO_FILES_SELECTED", "Select at least one file to import from the offline resource pack.");
+
+        var available = info.Files.Select(file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var requested in selectedPaths)
+        {
+            string normalized;
+            try
+            {
+                normalized = NormalizePackPath(requested ?? string.Empty);
+            }
+            catch (OfflinePackException exception)
+            {
+                throw new OfflinePackException("INVALID_SELECTION", $"Selected path '{requested}' is not valid in this pack.", exception);
+            }
+            if (!available.Contains(normalized))
+                throw new OfflinePackException("INVALID_SELECTION", $"Selected file '{normalized}' is not part of this pack.");
+            selected.Add(normalized);
+        }
+
+        return info.Files
+            .Where(file => IsRuntimeFile(file.Path) || selected.Contains(file.Path))
+            .ToArray();
+    }
+
     private static string NormalizePackPath(string path)
     {
         var normalized = path.Trim().Replace('\\', '/');
@@ -258,16 +323,23 @@ public sealed class OfflinePackService
 
     private void ValidateAgainstPinnedManifest(OfflinePackInfo info)
     {
+        var expectedByPath = _expectedWorkerFiles.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         var byPath = info.Files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
-        if (byPath.Count != _expectedWorkerFiles.Count)
-            throw new OfflinePackException("MANIFEST_MISMATCH",
-                $"The pack lists {byPath.Count} asr-worker files, but this AIplayer build expects {_expectedWorkerFiles.Count}.");
-        foreach (var expected in _expectedWorkerFiles)
+        foreach (var actual in info.Files)
         {
-            if (!byPath.TryGetValue(expected.Path, out var actual))
-                throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack is missing '{expected.Path}'.");
+            if (!expectedByPath.TryGetValue(actual.Path, out var expected))
+                throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack lists '{actual.Path}', which is not part of the pinned asr-worker manifest.");
             if (actual.Bytes != expected.Bytes || !string.Equals(actual.Sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack entry '{expected.Path}' does not match the pinned size or SHA-256.");
+        }
+
+        foreach (var expected in _expectedWorkerFiles)
+        {
+            // Model files are optional for backward compatibility: v1.0.0 resource packs do not
+            // include Qwen3-ASR 0.6B, while their runtime binaries still match this build.
+            if (IsModelFile(expected.Path)) continue;
+            if (!byPath.ContainsKey(expected.Path))
+                throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack is missing required runtime file '{expected.Path}'.");
         }
     }
 

@@ -20,6 +20,7 @@ public static class SettingsMigrations
         new(8, MigrateToVersion8SwapLegacyShortcutDefaults),
         new(10, MigrateToVersion10AsrModelFromFileName),
         new(12, MigrateToVersion12DevicePreset),
+        new(13, MigrateToVersion13CompactPlayerLayout),
     ];
 
     /// <summary>
@@ -97,5 +98,15 @@ public static class SettingsMigrations
         settings.DevicePreset.TranslationManuallySet =
             settings.Llm.VoxNexusAcceleration != VoxNexusAcceleration.Auto ||
             !settings.Llm.Provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Schema 13: adopt the content-first mpv-style layout once. The media canvas owns
+    // the window; the AI workspace and cue timeline stay one click away in the menu/toggles.
+    private static void MigrateToVersion13CompactPlayerLayout(AppSettings settings)
+    {
+        settings.Window ??= new WindowLayoutSettings();
+        settings.Window.IsRightPanelVisible = false;
+        settings.Window.IsBottomPanelVisible = false;
+        settings.Window.IsStatusPanelVisible = true;
     }
 }

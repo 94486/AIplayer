@@ -6,7 +6,7 @@
   <data name="SubtitleEditor.Text"><value>字幕エディター</value></data><data name="AudioLabel.Text"><value>音声</value></data><data name="SubtitlesLabel.Text"><value>字幕</value></data><data name="SubtitleOptionOriginal"><value>原文</value></data><data name="SubtitleOptionTranslation"><value>翻訳</value></data><data name="SubtitleOptionBoth"><value>原文＋翻訳</value></data><data name="InitialVideoStatus.Text"><value>ローカルファイルまたはストリームURLを開いてください</value></data><data name="ReadyStatus.Text"><value>準備完了</value></data>
   <data name="CameraWindow.Title"><value>カメラとリアルタイム字幕</value></data><data name="WebDavWindow.Title"><value>WebDAVブラウザー</value></data><data name="SettingsWindow.Title"><value>環境設定</value></data>
   <data name="CameraLabel.Text"><value>カメラ</value></data><data name="MicrophoneLabel.Text"><value>マイク</value></data><data name="RefreshButton.Content"><value>更新</value></data><data name="StartPreview.Content"><value>プレビュー開始</value></data><data name="StartRecording.Content"><value>録画開始</value></data><data name="StartCaptions.Content"><value>リアルタイム字幕開始</value></data>
-  <data name="PreferencesTitle.Text"><value>環境設定</value></data><data name="GeneralExpander.Header"><value>一般</value></data><data name="PlaybackExpander.Header"><value>再生</value></data><data name="SubtitleExpander.Header"><value>字幕</value></data><data name="AsrExpander.Header"><value>自動音声認識</value></data><data name="LlmExpander.Header"><value>LLM</value></data><data name="SaveButton.Content"><value>保存</value></data><data name="CancelButton.Content"><value>キャンセル</value></data>
+  <data name="PreferencesTitle.Text"><value>環境設定</value></data><data name="GeneralExpander.Header"><value>一般</value></data><data name="PlaybackExpander.Header"><value>再生</value></data><data name="SubtitleExpander.Header"><value>字幕</value></data><data name="AsrExpander.Header"><value>自動音声認識</value></data><data name="LlmExpander.Header"><value>オフライン翻訳</value></data><data name="SaveButton.Content"><value>保存</value></data><data name="CancelButton.Content"><value>キャンセル</value></data>
   <data name="Favorites.Text"><value>お気に入り</value></data><data name="AddFavoriteFolder.Text"><value>ローカルフォルダーをお気に入りに追加…</value></data>
   <data name="PlayPause.Text"><value>再生 / 一時停止</value></data><data name="Stop.Text"><value>停止</value></data><data name="FrameStep.Text"><value>コマ送り</value></data><data name="SetAPoint.Text"><value>A点を設定</value></data><data name="SetBPoint.Text"><value>B点を設定</value></data><data name="ClearAb.Text"><value>A/Bリピートを解除</value></data>
   <data name="AddCue.Text"><value>再生位置に追加</value></data><data name="SplitCue.Text"><value>分割</value></data><data name="MergeCue.Text"><value>次の字幕と結合</value></data><data name="DeleteCue.Text"><value>削除</value></data><data name="DuplicateCue.Text"><value>複製</value></data><data name="ShiftCue.Text"><value>時間を移動…</value></data><data name="AdjustSubtitleSync.Text"><value>字幕同期を調整…</value></data><data name="PreviousSubtitle.Text"><value>前の字幕</value></data><data name="NextSubtitle.Text"><value>次の字幕</value></data><data name="SelectAll.Text"><value>すべて選択</value></data><data name="Copy.Text"><value>コピー</value></data><data name="Paste.Text"><value>貼り付け</value></data><data name="Undo.Text"><value>元に戻す</value></data><data name="Redo.Text"><value>やり直す</value></data>
@@ -55,7 +55,7 @@
   <data name="SettingsAsrSection.Text"><value>自動音声認識</value></data>
   <data name="SettingsNetworkSection.Text"><value>ネットワーク</value></data>
   <data name="SettingsCaptureSection.Text"><value>キャプチャ</value></data>
-  <data name="SettingsAiSection.Text"><value>AI</value></data>
+  <data name="SettingsAiSection.Text" xml:space="preserve"><value>音声認識</value></data>
   <data name="RightPanelExplorer"><value>エクスプローラー</value></data>
   <data name="RightPanelPlaylist"><value>プレイリスト</value></data>
   <data name="RightPanelWebDav"><value>WebDAV</value></data>
@@ -268,7 +268,7 @@ SHA-256: {3}
   <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>ローカルライブラリと AI ワークスペース</value></data>
   <data name="SettingsHeaderTitle.Text" xml:space="preserve"><value>設定</value></data>
   <data name="SettingsHeaderSubtitle.Text" xml:space="preserve"><value>再生、字幕、ローカル音声認識、オフライン翻訳を調整します。</value></data>
-  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer 2.0 · 略懂的大龙猫</value></data>
+  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
   <data name="SettingsSidebarLocal.Text" xml:space="preserve"><value>100% ローカル推論</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>ローカルファーストの AI メディアプレーヤー</value></data>
   <data name="AboutAuthor" xml:space="preserve"><value>開発・メンテナンス：略懂的大龙猫</value></data>
@@ -313,4 +313,75 @@ SHA-256: {3}
 <data name="StatusFillingMissingSubtitles"><value>不足している {0} か所の字幕区間を補完中…</value></data>
 <data name="StatusIncompleteSubtitleRanges"><value>未補完の字幕区間が {0} か所残っています。「AI処理を再試行」で続けられます。</value></data>
 <data name="StatusExportedCompleteSrt"><value>完全な SRT を書き出しました（{0}件）: {1}</value></data>
+  <data name="OfflinePackSelectTitle" xml:space="preserve"><value>インポートするモデルを選択</value></data>
+  <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>ランタイムは常にインストールされます。音声認識エンジンを選ぶと、対応する補助モデルも自動で選択されます。</value></data>
+  <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>パック版 {0} · アーカイブ内 {1} ファイル · 展開後 {2}&#10;保存先: {3}</value></data>
+  <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>コアランタイム（CrispASR、FFmpeg、VoxNexus）: {0} ファイル（{1}）、常に検証してインストールします。</value></data>
+  <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>音声認識エンジン</value></data>
+  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>補助モデル</value></data>
+  <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>翻訳エンジン</value></data>
+  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>多言語と中国語方言の精度を優先。12 GB 以上の VRAM を推奨します。</value></data>
+  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>軽量な既定モデル。8 GB GPU と CPU のみの環境に推奨します。</value></data>
+  <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
+  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 の欧州言語に対応し、TDT が単語タイムスタンプを生成。アライナー不要でメモリ使用量も最小です。</value></data>
+  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 ForcedAligner 0.6B · Q8_0</value></data>
+  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Qwen3-ASR の単語時刻補助モデル。Qwen3-ASR を選ぶと自動でインポートされます。</value></data>
+  <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
+  <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>既定のオフライン翻訳モデル。文脈を考慮して文単位で翻訳します。</value></data>
+  <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>このパックには含まれません（後でオンラインインストール可能）</value></data>
+  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>このパックには Qwen3 アライナーがありません</value></data>
+  <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>インストール済み（検証後にスキップ）</value></data>
+  <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>インストール予定</value></data>
+  <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>この PC の推奨</value></data>
+  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>Qwen3-ASR に合わせて自動選択</value></data>
+  <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>この PC の推奨を選択</value></data>
+  <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>利用可能なものをすべて選択</value></data>
+  <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>{0} モデルを選択（補助 {1} を含む）· {2} ファイル · {3}</value></data>
+  <data name="OfflinePackSelectionHint" xml:space="preserve"><value>常にインストールされる {0} のランタイムを含みます。SHA-256 検証に合格した既存ファイルはスキップされます。</value></data>
+  <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>インポートするモデルを 1 つ以上選択してください。</value></data>
+  <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>選択項目をインポート（{0} ファイル）</value></data>
+  <data name="OfflinePackErrorSelection" xml:space="preserve"><value>選択したモデルが無効です: {0}</value></data>
+  <data name="SettingsTranslationSection.Text" xml:space="preserve"><value>翻訳</value></data>
+  <data name="SettingsGeneralDescription.Text" xml:space="preserve"><value>言語、外観、起動時の動作。</value></data>
+  <data name="SettingsPlaybackDescription.Text" xml:space="preserve"><value>デコード、HDR、超解像、既定の再生動作。</value></data>
+  <data name="SettingsSubtitleDescription.Text" xml:space="preserve"><value>字幕の外観、同期オフセット、AI の分割ルール。</value></data>
+  <data name="SettingsSpeechDescription.Text" xml:space="preserve"><value>ローカル音声認識エンジン、言語ヒント、セグメンテーション。</value></data>
+  <data name="SettingsCaptureDescription.Text" xml:space="preserve"><value>カメラ録画、ライブ字幕のスタイル、保存先。</value></data>
+  <data name="SettingsNetworkDescription.Text" xml:space="preserve"><value>ストリーミング再生とモデルダウンロードのタイムアウトとプロキシ。</value></data>
+  <data name="SettingsHardwarePresetTitle.Text" xml:space="preserve"><value>ハードウェアと推奨設定</value></data>
+  <data name="SettingsHardwarePresetDescription.Text" xml:space="preserve"><value>この GPU に最適なローカル音声認識と翻訳設定を選びます。下の各エンジンは手動で変更できます。</value></data>
+  <data name="SettingsApplyRecommendedPreset.Content" xml:space="preserve"><value>推奨設定を適用</value></data>
+  <data name="SettingsAdvancedModelRuntime.Header" xml:space="preserve"><value>モデルファイルとランタイム</value></data>
+  <data name="SettingsAdvancedResourceFolder.Header" xml:space="preserve"><value>リソースフォルダー</value></data>
+  <data name="SettingsAdvancedVoxNexus.Header" xml:space="preserve"><value>VoxNexus パス</value></data>
+  <data name="SettingsTranslationDescription.Text" xml:space="preserve"><value>既定の VoxNexus は文脈を考慮して文単位で翻訳し、用語は訳後に復元します。Hy-MT3 と llama.cpp は任意のローカルエンジンです。</value></data>
+  <data name="SettingsGlossaryTitle.Text" xml:space="preserve"><value>用語集（任意）</value></data>
+  <data name="SettingsGlossaryDescription.Text" xml:space="preserve"><value>1 行に「原文=訳文」を 1 組。翻訳前に用語を保護し、訳後に復元します。# で始まる行はコメントです。例: 大龙猫=龙猫</value></data>
+  <data name="SettingsGlossaryBox.PlaceholderText" xml:space="preserve"><value>大龙猫=龙猫&#10;AIplayer=AI Player</value></data>
+  <data name="SettingsOptionThemeSystem" xml:space="preserve"><value>システムに従う</value></data>
+  <data name="SettingsOptionThemeLight" xml:space="preserve"><value>ライト</value></data>
+  <data name="SettingsOptionThemeDark" xml:space="preserve"><value>ダーク</value></data>
+  <data name="SettingsOptionAuto" xml:space="preserve"><value>自動</value></data>
+  <data name="SettingsOptionOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="SettingsOptionOn" xml:space="preserve"><value>オン</value></data>
+  <data name="SettingsOptionDecoderAuto" xml:space="preserve"><value>自動（推奨）</value></data>
+  <data name="SettingsOptionDecoderD3D11VA" xml:space="preserve"><value>D3D11VA（ハードウェア）</value></data>
+  <data name="SettingsOptionDecoderNvdec" xml:space="preserve"><value>NVDEC（NVIDIA ハードウェア）</value></data>
+  <data name="SettingsOptionDecoderOff" xml:space="preserve"><value>ソフトウェアデコード</value></data>
+  <data name="SettingsOptionGpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="SettingsOptionThinkingDefault" xml:space="preserve"><value>モデル既定</value></data>
+  <data name="SettingsOptionThinkingOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="SettingsOptionThinkingLow" xml:space="preserve"><value>低</value></data>
+  <data name="SettingsOptionThinkingMedium" xml:space="preserve"><value>中</value></data>
+  <data name="SettingsOptionThinkingHigh" xml:space="preserve"><value>高</value></data>
+  <data name="SettingsOptionThinkingXHigh" xml:space="preserve"><value>とても高い</value></data>
+  <data name="SettingsOptionThinkingMax" xml:space="preserve"><value>最大</value></data>
+  <data name="SettingsOptionPositionTop" xml:space="preserve"><value>上部</value></data>
+  <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>中央</value></data>
+  <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>下部</value></data>
+  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>30 言語と 22 の中国語方言に対応。強制アラインメントで単語単位のタイムスタンプを生成します。</value></data>
+  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>8 GB の GPU と CPU フォールバック向けの軽量多言語 Qwen3-ASR。Qwen3 強制アライナーを使用します。</value></data>
+  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>25 の欧州言語に対応し、言語を自動判別。単語単位のタイムスタンプを内蔵し、アライナー不要です。</value></data>
 </root>

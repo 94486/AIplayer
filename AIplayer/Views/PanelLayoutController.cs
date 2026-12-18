@@ -37,9 +37,7 @@ internal sealed class PanelLayoutController
 
     public void Apply(bool persist)
     {
-        _view.VideoSurface.Margin = IsRightVisible
-            ? new Thickness(12, 4, 3, 4)
-            : new Thickness(12, 4, 12, 4);
+        _view.VideoSurface.Margin = new Thickness(0);
         _view.RightPanel.Visibility = IsRightVisible ? Visibility.Visible : Visibility.Collapsed;
         _view.RightPanelSplitter.Visibility = IsRightVisible ? Visibility.Visible : Visibility.Collapsed;
         _view.RightPanelSplitterColumn.Width = IsRightVisible ? new GridLength(6) : new GridLength(0);

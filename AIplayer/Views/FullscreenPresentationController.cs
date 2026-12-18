@@ -134,7 +134,7 @@ internal sealed class FullscreenPresentationController : IDisposable
             _view.MainMenuBarHost.Visibility = Visibility.Visible;
             _view.TitleBarArea.Visibility = Visibility.Visible;
             _view.PlaybackControls.Visibility = Visibility.Visible;
-            _view.VideoPlaceholder.Margin = new Thickness(12, 4, 3, 4);
+            _view.VideoPlaceholder.Margin = new Thickness(0);
             _applyWindowedPanelVisibility();
             IsChanging = false;
         }

@@ -10,61 +10,61 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
-                <!-- Light theme palette: porcelain surfaces with an indigo brand accent. -->
+                <!-- Light theme palette: cool porcelain surfaces with quiet separators. -->
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F1F3F9" />
-                    <SolidColorBrush x:Key="TitleBarBrush" Color="#FBFCFE" />
-                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#FBFCFE" />
-                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#180B1226" />
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#ECEFF4" />
+                    <SolidColorBrush x:Key="TitleBarBrush" Color="#F7F8FB" />
+                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#F7F8FB" />
+                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#F7F8FB" />
+                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#1A0B1226" />
                     <SolidColorBrush x:Key="RightPanelSurfaceBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#F5F6FB" />
-                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#F3F5FB" />
-                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#170B1226" />
-                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#7F869B" />
+                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#F1F3F8" />
+                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#EDF0F6" />
+                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#180B1226" />
+                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#737B90" />
                     <SolidColorBrush x:Key="BottomPanelSurfaceBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#F7F8FC" />
-                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#EEF0F7" />
+                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#F6F8FB" />
+                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#EDF0F6" />
                     <SolidColorBrush x:Key="TimelineGridLineBrush" Color="#120B1226" />
-                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#E0E7FF" />
-                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#C7D2FE" />
-                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#6366F1" />
+                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#DCE4FF" />
+                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#BFCBFF" />
+                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#4F5FE8" />
                     <SolidColorBrush x:Key="TimelinePlayheadBrush" Color="#F43F5E" />
-                    <SolidColorBrush x:Key="BrandAccentBrush" Color="#5B5BF0" />
-                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#165B5BF0" />
+                    <SolidColorBrush x:Key="BrandAccentBrush" Color="#5462F0" />
+                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#145462F0" />
                     <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#0EA5E9" />
-                    <SolidColorBrush x:Key="ChipBrush" Color="#0D0B1226" />
-                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#140B1226" />
+                    <SolidColorBrush x:Key="ChipBrush" Color="#0F0B1226" />
+                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#120B1226" />
                     <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
                 </ResourceDictionary>
-                <!-- Default/dark theme palette: deep ink surfaces with luminous accents. -->
+                <!-- Default/dark theme palette: neutral cinema surfaces, low-chroma chrome. -->
                 <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0B0E15" />
-                    <SolidColorBrush x:Key="TitleBarBrush" Color="#10141D" />
-                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#10141D" />
-                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#141926" />
-                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RightPanelSurfaceBrush" Color="#121722" />
-                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#171C29" />
-                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#1B2130" />
-                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#8F98B0" />
-                    <SolidColorBrush x:Key="BottomPanelSurfaceBrush" Color="#121722" />
-                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#0F131D" />
-                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#171D2B" />
+                    <SolidColorBrush x:Key="AppBackgroundBrush" Color="#06080C" />
+                    <SolidColorBrush x:Key="TitleBarBrush" Color="#0A0D13" />
+                    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="#0A0D13" />
+                    <SolidColorBrush x:Key="PlaybackBarBrush" Color="#0C1017" />
+                    <SolidColorBrush x:Key="PlaybackBarBorderBrush" Color="#1CFFFFFF" />
+                    <SolidColorBrush x:Key="RightPanelSurfaceBrush" Color="#0C1017" />
+                    <SolidColorBrush x:Key="RightPanelRailBrush" Color="#10151E" />
+                    <SolidColorBrush x:Key="RightPanelSubtleFillBrush" Color="#151B26" />
+                    <SolidColorBrush x:Key="RightPanelBorderBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="RightPanelMutedTextBrush" Color="#8A93A6" />
+                    <SolidColorBrush x:Key="BottomPanelSurfaceBrush" Color="#0A0E14" />
+                    <SolidColorBrush x:Key="TimelineCanvasBrush" Color="#090C12" />
+                    <SolidColorBrush x:Key="TimelineRulerBrush" Color="#121722" />
                     <SolidColorBrush x:Key="TimelineGridLineBrush" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#28345A" />
-                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#3452B8" />
-                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#8B95FF" />
-                    <SolidColorBrush x:Key="TimelinePlayheadBrush" Color="#FF667D" />
+                    <SolidColorBrush x:Key="TimelineCueFillBrush" Color="#25345C" />
+                    <SolidColorBrush x:Key="TimelineCueSelectedFillBrush" Color="#3550B4" />
+                    <SolidColorBrush x:Key="TimelineCueBorderBrush" Color="#8E9AFF" />
+                    <SolidColorBrush x:Key="TimelinePlayheadBrush" Color="#FF5A73" />
                     <SolidColorBrush x:Key="BrandAccentBrush" Color="#7C86FF" />
-                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#297C86FF" />
-                    <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#0B0E15" />
+                    <SolidColorBrush x:Key="BrandAccentSoftBrush" Color="#247C86FF" />
+                    <SolidColorBrush x:Key="BrandAccentForegroundBrush" Color="#06080C" />
                     <SolidColorBrush x:Key="BrandSecondaryBrush" Color="#38BDF8" />
-                    <SolidColorBrush x:Key="ChipBrush" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#151A26" />
+                    <SolidColorBrush x:Key="ChipBrush" Color="#12FFFFFF" />
+                    <SolidColorBrush x:Key="CardStrokeBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="CardSurfaceBrush" Color="#10141C" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <FontFamily x:Key="ContentControlThemeFontFamily">Noto Sans CJK JP</FontFamily>

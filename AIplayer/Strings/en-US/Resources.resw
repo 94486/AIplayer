@@ -6,7 +6,7 @@
   <data name="SubtitleEditor.Text"><value>Subtitle editor</value></data><data name="AudioLabel.Text"><value>Audio</value></data><data name="SubtitlesLabel.Text"><value>Subtitles</value></data><data name="SubtitleOptionOriginal"><value>Original</value></data><data name="SubtitleOptionTranslation"><value>Translation</value></data><data name="SubtitleOptionBoth"><value>Original + translation</value></data><data name="InitialVideoStatus.Text"><value>Open a local file or stream URL</value></data><data name="ReadyStatus.Text"><value>Ready</value></data>
   <data name="CameraWindow.Title"><value>Camera and live captions</value></data><data name="WebDavWindow.Title"><value>WebDAV browser</value></data><data name="SettingsWindow.Title"><value>Preferences</value></data>
   <data name="CameraLabel.Text"><value>Camera</value></data><data name="MicrophoneLabel.Text"><value>Microphone</value></data><data name="RefreshButton.Content"><value>Refresh</value></data><data name="StartPreview.Content"><value>Start preview</value></data><data name="StartRecording.Content"><value>Start recording</value></data><data name="StartCaptions.Content"><value>Start live captions</value></data>
-  <data name="PreferencesTitle.Text"><value>Preferences</value></data><data name="GeneralExpander.Header"><value>General</value></data><data name="PlaybackExpander.Header"><value>Playback</value></data><data name="SubtitleExpander.Header"><value>Subtitle</value></data><data name="AsrExpander.Header"><value>Automatic speech recognition</value></data><data name="LlmExpander.Header"><value>LLM</value></data><data name="SaveButton.Content"><value>Save</value></data><data name="CancelButton.Content"><value>Cancel</value></data>
+  <data name="PreferencesTitle.Text"><value>Preferences</value></data><data name="GeneralExpander.Header"><value>General</value></data><data name="PlaybackExpander.Header"><value>Playback</value></data><data name="SubtitleExpander.Header"><value>Subtitle</value></data><data name="AsrExpander.Header"><value>Automatic speech recognition</value></data><data name="LlmExpander.Header"><value>Offline translation</value></data><data name="SaveButton.Content"><value>Save</value></data><data name="CancelButton.Content"><value>Cancel</value></data>
   <data name="Favorites.Text"><value>Favorites</value></data><data name="AddFavoriteFolder.Text"><value>Add local folder to favorites…</value></data>
   <data name="PlayPause.Text"><value>Play / Pause</value></data><data name="Stop.Text"><value>Stop</value></data><data name="FrameStep.Text"><value>Frame step</value></data><data name="SetAPoint.Text"><value>Set A point</value></data><data name="SetBPoint.Text"><value>Set B point</value></data><data name="ClearAb.Text"><value>Clear A/B repeat</value></data>
   <data name="AddCue.Text"><value>Add at playhead</value></data><data name="SplitCue.Text"><value>Split</value></data><data name="MergeCue.Text"><value>Merge with next</value></data><data name="DeleteCue.Text"><value>Delete</value></data><data name="DuplicateCue.Text"><value>Duplicate</value></data><data name="ShiftCue.Text"><value>Shift…</value></data><data name="AdjustSubtitleSync.Text"><value>Adjust subtitle sync…</value></data><data name="PreviousSubtitle.Text"><value>Previous subtitle</value></data><data name="NextSubtitle.Text"><value>Next subtitle</value></data><data name="SelectAll.Text"><value>Select all</value></data><data name="Copy.Text"><value>Copy</value></data><data name="Paste.Text"><value>Paste</value></data><data name="Undo.Text"><value>Undo</value></data><data name="Redo.Text"><value>Redo</value></data>
@@ -55,7 +55,7 @@
   <data name="SettingsAsrSection.Text"><value>Automatic speech recognition</value></data>
   <data name="SettingsNetworkSection.Text"><value>Network</value></data>
   <data name="SettingsCaptureSection.Text"><value>Capture</value></data>
-  <data name="SettingsAiSection.Text"><value>AI</value></data>
+  <data name="SettingsAiSection.Text" xml:space="preserve"><value>Speech recognition</value></data>
   <data name="RightPanelExplorer"><value>Explorer</value></data>
   <data name="RightPanelPlaylist"><value>Playlist</value></data>
   <data name="RightPanelWebDav"><value>WebDAV</value></data>
@@ -268,7 +268,7 @@ Trust this certificate and connect?</value></data>
   <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>Local library &amp; AI workspace</value></data>
   <data name="SettingsHeaderTitle.Text" xml:space="preserve"><value>Settings</value></data>
   <data name="SettingsHeaderSubtitle.Text" xml:space="preserve"><value>Tune playback, subtitles, local speech recognition and offline translation.</value></data>
-  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer 2.0 · 略懂的大龙猫</value></data>
+  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
   <data name="SettingsSidebarLocal.Text" xml:space="preserve"><value>100% local inference</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>Local-first AI media player</value></data>
   <data name="AboutAuthor" xml:space="preserve"><value>Created and maintained by 略懂的大龙猫</value></data>
@@ -313,4 +313,75 @@ Trust this certificate and connect?</value></data>
 <data name="StatusFillingMissingSubtitles"><value>Filling {0} missing subtitle range(s)…</value></data>
 <data name="StatusIncompleteSubtitleRanges"><value>{0} missing subtitle range(s) remain. Use Retry AI operation to fill them.</value></data>
 <data name="StatusExportedCompleteSrt"><value>Exported complete SRT ({0} cues): {1}</value></data>
+  <data name="OfflinePackSelectTitle" xml:space="preserve"><value>Choose models to import</value></data>
+  <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>Runtime files are always installed. Selecting a speech recognition engine also selects its companion model.</value></data>
+  <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>Pack version {0} · {1} files in archive · {2} unpacked&#10;Destination: {3}</value></data>
+  <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>Core runtime (CrispASR, FFmpeg, VoxNexus): {0} files ({1}), always verified and installed.</value></data>
+  <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>Speech recognition engines</value></data>
+  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>Companion models</value></data>
+  <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>Translation engine</value></data>
+  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>Best accuracy for multilingual speech and Chinese dialects; recommended for 12 GB+ VRAM.</value></data>
+  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>Lightweight default; recommended for 8 GB NVIDIA GPUs and CPU-only systems.</value></data>
+  <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
+  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 European languages with native TDT word timestamps; no forced aligner required and lowest memory use.</value></data>
+  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 ForcedAligner 0.6B · Q8_0</value></data>
+  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Word-level timestamp companion for Qwen3-ASR; imported automatically when any Qwen3-ASR engine is selected.</value></data>
+  <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
+  <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>Default offline translation model; translates complete sentences with context.</value></data>
+  <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>Not included in this pack; install online later</value></data>
+  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>Missing required Qwen3 aligner in this pack</value></data>
+  <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>Already installed; skipped after verification</value></data>
+  <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>Will be installed</value></data>
+  <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>Recommended</value></data>
+  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>Auto-selected with Qwen3-ASR</value></data>
+  <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>Use this PC&apos;s recommendation</value></data>
+  <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>Select all available</value></data>
+  <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>Selected {0} models (including {1} companion) · {2} files · {3}</value></data>
+  <data name="OfflinePackSelectionHint" xml:space="preserve"><value>Includes {0} of runtime files that are always installed; matching installed files are skipped after SHA-256 verification.</value></data>
+  <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>Select at least one model to import.</value></data>
+  <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>Import selected ({0} files)</value></data>
+  <data name="OfflinePackErrorSelection" xml:space="preserve"><value>The selected model set is invalid: {0}</value></data>
+  <data name="SettingsTranslationSection.Text" xml:space="preserve"><value>Translation</value></data>
+  <data name="SettingsGeneralDescription.Text" xml:space="preserve"><value>Language, appearance and startup behaviour.</value></data>
+  <data name="SettingsPlaybackDescription.Text" xml:space="preserve"><value>Decoding, HDR, super resolution and default transport behaviour.</value></data>
+  <data name="SettingsSubtitleDescription.Text" xml:space="preserve"><value>Subtitle appearance, sync offset and AI segmentation limits.</value></data>
+  <data name="SettingsSpeechDescription.Text" xml:space="preserve"><value>Local speech recognition engine, language hints and segmentation.</value></data>
+  <data name="SettingsCaptureDescription.Text" xml:space="preserve"><value>Camera recording, live caption style and output folder.</value></data>
+  <data name="SettingsNetworkDescription.Text" xml:space="preserve"><value>Timeout and proxy used for streamed media and model downloads.</value></data>
+  <data name="SettingsHardwarePresetTitle.Text" xml:space="preserve"><value>Hardware recommendation</value></data>
+  <data name="SettingsHardwarePresetDescription.Text" xml:space="preserve"><value>Picks the best local speech recognition and translation setup for this GPU. You can still override every engine below.</value></data>
+  <data name="SettingsApplyRecommendedPreset.Content" xml:space="preserve"><value>Apply recommendation</value></data>
+  <data name="SettingsAdvancedModelRuntime.Header" xml:space="preserve"><value>Model files and runtime</value></data>
+  <data name="SettingsAdvancedResourceFolder.Header" xml:space="preserve"><value>Resource folder</value></data>
+  <data name="SettingsAdvancedVoxNexus.Header" xml:space="preserve"><value>VoxNexus paths</value></data>
+  <data name="SettingsTranslationDescription.Text" xml:space="preserve"><value>VoxNexus translates complete sentences with context and restores terms afterwards. Hy-MT3 and llama.cpp remain optional local engines.</value></data>
+  <data name="SettingsGlossaryTitle.Text" xml:space="preserve"><value>Glossary (optional)</value></data>
+  <data name="SettingsGlossaryDescription.Text" xml:space="preserve"><value>One source=target pair per line. Terms are shielded before translation and restored afterwards; lines starting with # are ignored.</value></data>
+  <data name="SettingsGlossaryBox.PlaceholderText" xml:space="preserve"><value>大龙猫=龙猫&#10;AIplayer=AI Player</value></data>
+  <data name="SettingsOptionThemeSystem" xml:space="preserve"><value>Use system setting</value></data>
+  <data name="SettingsOptionThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="SettingsOptionThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="SettingsOptionAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="SettingsOptionOff" xml:space="preserve"><value>Off</value></data>
+  <data name="SettingsOptionOn" xml:space="preserve"><value>On</value></data>
+  <data name="SettingsOptionDecoderAuto" xml:space="preserve"><value>Auto (recommended)</value></data>
+  <data name="SettingsOptionDecoderD3D11VA" xml:space="preserve"><value>D3D11VA (hardware)</value></data>
+  <data name="SettingsOptionDecoderNvdec" xml:space="preserve"><value>NVDEC (NVIDIA hardware)</value></data>
+  <data name="SettingsOptionDecoderOff" xml:space="preserve"><value>Software decoding</value></data>
+  <data name="SettingsOptionGpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="SettingsOptionThinkingDefault" xml:space="preserve"><value>Model default</value></data>
+  <data name="SettingsOptionThinkingOff" xml:space="preserve"><value>Off</value></data>
+  <data name="SettingsOptionThinkingLow" xml:space="preserve"><value>Low</value></data>
+  <data name="SettingsOptionThinkingMedium" xml:space="preserve"><value>Medium</value></data>
+  <data name="SettingsOptionThinkingHigh" xml:space="preserve"><value>High</value></data>
+  <data name="SettingsOptionThinkingXHigh" xml:space="preserve"><value>Very high</value></data>
+  <data name="SettingsOptionThinkingMax" xml:space="preserve"><value>Max</value></data>
+  <data name="SettingsOptionPositionTop" xml:space="preserve"><value>Top</value></data>
+  <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>30 languages + 22 Chinese dialects; forced alignment for word timestamps.</value></data>
+  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>Lightweight multilingual Qwen3-ASR for 8 GB GPUs and CPU fallback; uses the Qwen3 forced aligner.</value></data>
+  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>25 European languages with automatic language detection and word timestamps.</value></data>
 </root>

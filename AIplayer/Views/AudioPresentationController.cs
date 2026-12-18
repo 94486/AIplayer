@@ -61,7 +61,8 @@ internal sealed class AudioPresentationController : IDisposable
         ResetArtwork();
         StatusText = null;
         _currentAudioPath = null;
-        ApplyPresentation(false);
+        _view.Surface.Visibility = Visibility.Collapsed;
+        _getVideoHost()?.SetMediaVisible(false);
     }
 
     public void Dispose()

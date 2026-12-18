@@ -53,7 +53,7 @@ elseif (-not $WorkerDirectory) {
     else { throw "Specify -WorkerDirectory pointing at a prepared asr-worker folder (crispasr, ffmpeg, voxnexus, models), or pass -SkipWorker for an app-only (lite) package." }
 }
 if (-not $SkipWorker) {
-    foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf", "models\qwen3-forced-aligner-0.6b-q8_0.gguf", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
+    foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf", "models\Qwen3-ASR-0.6B-Q4_K_M.gguf", "models\qwen3-forced-aligner-0.6b-q8_0.gguf", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
         $p = Join-Path $WorkerDirectory $required
         if (-not (Test-Path $p)) { throw "Missing runtime asset: $p" }
     }

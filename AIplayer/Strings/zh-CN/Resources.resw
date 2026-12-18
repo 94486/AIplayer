@@ -38,7 +38,7 @@
   <data name="PlaybackExpander.Header"><value>播放</value></data>
   <data name="SubtitleExpander.Header"><value>字幕</value></data>
   <data name="AsrExpander.Header"><value>自动语音识别</value></data>
-  <data name="LlmExpander.Header"><value>LLM</value></data>
+  <data name="LlmExpander.Header"><value>离线翻译</value></data>
   <data name="SaveButton.Content"><value>保存</value></data>
   <data name="CancelButton.Content"><value>取消</value></data>
   <data name="Favorites.Text"><value>收藏</value></data>
@@ -347,7 +347,7 @@
   <data name="SettingsAsrSection.Text"><value>自动语音识别</value></data>
   <data name="SettingsNetworkSection.Text"><value>网络</value></data>
   <data name="SettingsCaptureSection.Text"><value>截图</value></data>
-  <data name="SettingsAiSection.Text"><value>AI</value></data>
+  <data name="SettingsAiSection.Text" xml:space="preserve"><value>语音识别</value></data>
   <data name="RightPanelExplorer"><value>资源管理器</value></data>
   <data name="RightPanelPlaylist"><value>播放列表</value></data>
   <data name="RightPanelWebDav"><value>WebDAV</value></data>
@@ -584,7 +584,7 @@ SHA-256：{3}
   <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>本地媒体库与 AI 工作区</value></data>
   <data name="SettingsHeaderTitle.Text" xml:space="preserve"><value>设置</value></data>
   <data name="SettingsHeaderSubtitle.Text" xml:space="preserve"><value>调整播放、字幕、本地语音识别与离线翻译体验。</value></data>
-  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer 2.0 · 略懂的大龙猫</value></data>
+  <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
   <data name="SettingsSidebarLocal.Text" xml:space="preserve"><value>100% 本地推理</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>本地优先的 AI 影音播放器</value></data>
   <data name="AboutAuthor" xml:space="preserve"><value>由 略懂的大龙猫 开发与维护</value></data>
@@ -629,4 +629,75 @@ SHA-256：{3}
 <data name="StatusFillingMissingSubtitles"><value>正在补齐 {0} 处缺失字幕区间…</value></data>
 <data name="StatusIncompleteSubtitleRanges"><value>仍有 {0} 处字幕区间未补齐，可执行“重试 AI 操作”继续补齐</value></data>
 <data name="StatusExportedCompleteSrt"><value>已导出完整 SRT（{0} 条）：{1}</value></data>
+  <data name="OfflinePackSelectTitle" xml:space="preserve"><value>选择要导入的模型</value></data>
+  <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>运行时组件始终安装；勾选语音识别引擎会自动带上配套模型。</value></data>
+  <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>资源包版本 {0} · 包内 {1} 个文件 · 解压后 {2}&#10;目标目录：{3}</value></data>
+  <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>核心运行时（CrispASR、FFmpeg、VoxNexus）：{0} 个文件（{1}），始终校验并安装。</value></data>
+  <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>语音识别引擎</value></data>
+  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>配套模型</value></data>
+  <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>翻译引擎</value></data>
+  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>多语言与中文方言准确率优先；建议 12 GB 以上显存。</value></data>
+  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
+  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>轻量默认；8 GB 显卡与纯 CPU 推荐。</value></data>
+  <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
+  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 种欧洲语言，TDT 自带词级时间戳；无需对齐器，内存占用最低。</value></data>
+  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 强制对齐器 0.6B · Q8_0</value></data>
+  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Qwen3-ASR 的词级时间戳配套模型；勾选任一 Qwen3-ASR 时自动导入。</value></data>
+  <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
+  <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>默认离线翻译模型；按完整句并结合上下文翻译。</value></data>
+  <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>本包未包含，可稍后在线安装</value></data>
+  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>本包缺少 Qwen3 对齐器</value></data>
+  <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>已安装，校验通过将跳过</value></data>
+  <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>将安装</value></data>
+  <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>本机推荐</value></data>
+  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>随 Qwen3-ASR 自动勾选</value></data>
+  <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>按本机推荐</value></data>
+  <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>全选可用</value></data>
+  <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>已选 {0} 项模型（含配套 {1} 项）· {2} 个文件 · {3}</value></data>
+  <data name="OfflinePackSelectionHint" xml:space="preserve"><value>包含始终安装的 {0} 运行时文件；已存在且 SHA-256 校验通过的文件会自动跳过。</value></data>
+  <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>请至少勾选一个模型。</value></data>
+  <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>导入所选（{0} 个文件）</value></data>
+  <data name="OfflinePackErrorSelection" xml:space="preserve"><value>所选模型无效：{0}</value></data>
+  <data name="SettingsTranslationSection.Text" xml:space="preserve"><value>翻译</value></data>
+  <data name="SettingsGeneralDescription.Text" xml:space="preserve"><value>界面语言、主题、字体与启动行为。</value></data>
+  <data name="SettingsPlaybackDescription.Text" xml:space="preserve"><value>解码、HDR、超分辨率与默认播放行为。</value></data>
+  <data name="SettingsSubtitleDescription.Text" xml:space="preserve"><value>字幕外观、时间轴偏移与 AI 断句规则。</value></data>
+  <data name="SettingsSpeechDescription.Text" xml:space="preserve"><value>本机语音识别引擎、语言提示与分段设置。</value></data>
+  <data name="SettingsCaptureDescription.Text" xml:space="preserve"><value>摄像头录制、实时字幕样式与输出目录。</value></data>
+  <data name="SettingsNetworkDescription.Text" xml:space="preserve"><value>流媒体播放与模型下载的超时和代理。</value></data>
+  <data name="SettingsHardwarePresetTitle.Text" xml:space="preserve"><value>硬件与推荐配置</value></data>
+  <data name="SettingsHardwarePresetDescription.Text" xml:space="preserve"><value>根据本机显卡自动选择最合适的语音识别与翻译方案，下方仍可手动覆盖所有引擎。</value></data>
+  <data name="SettingsApplyRecommendedPreset.Content" xml:space="preserve"><value>应用推荐配置</value></data>
+  <data name="SettingsAdvancedModelRuntime.Header" xml:space="preserve"><value>模型文件与运行时</value></data>
+  <data name="SettingsAdvancedResourceFolder.Header" xml:space="preserve"><value>资源与工作目录</value></data>
+  <data name="SettingsAdvancedVoxNexus.Header" xml:space="preserve"><value>VoxNexus 路径</value></data>
+  <data name="SettingsTranslationDescription.Text" xml:space="preserve"><value>默认使用内置 VoxNexus，按完整句与上下文翻译并在译后还原术语；Hy-MT3 / llama.cpp 作为可选本地引擎。</value></data>
+  <data name="SettingsGlossaryTitle.Text" xml:space="preserve"><value>术语表（可选）</value></data>
+  <data name="SettingsGlossaryDescription.Text" xml:space="preserve"><value>每行一条“原文=译文”，翻译前保护术语、译后还原；# 开头为注释。例如：大龙猫=龙猫</value></data>
+  <data name="SettingsGlossaryBox.PlaceholderText" xml:space="preserve"><value>大龙猫=龙猫&#10;AIplayer=AI Player</value></data>
+  <data name="SettingsOptionThemeSystem" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="SettingsOptionThemeLight" xml:space="preserve"><value>浅色</value></data>
+  <data name="SettingsOptionThemeDark" xml:space="preserve"><value>深色</value></data>
+  <data name="SettingsOptionAuto" xml:space="preserve"><value>自动</value></data>
+  <data name="SettingsOptionOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="SettingsOptionOn" xml:space="preserve"><value>开启</value></data>
+  <data name="SettingsOptionDecoderAuto" xml:space="preserve"><value>自动（推荐）</value></data>
+  <data name="SettingsOptionDecoderD3D11VA" xml:space="preserve"><value>D3D11VA（硬件解码）</value></data>
+  <data name="SettingsOptionDecoderNvdec" xml:space="preserve"><value>NVDEC（NVIDIA 硬件解码）</value></data>
+  <data name="SettingsOptionDecoderOff" xml:space="preserve"><value>软件解码</value></data>
+  <data name="SettingsOptionGpu" xml:space="preserve"><value>GPU（显卡）</value></data>
+  <data name="SettingsOptionThinkingDefault" xml:space="preserve"><value>模型默认</value></data>
+  <data name="SettingsOptionThinkingOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="SettingsOptionThinkingLow" xml:space="preserve"><value>低</value></data>
+  <data name="SettingsOptionThinkingMedium" xml:space="preserve"><value>中</value></data>
+  <data name="SettingsOptionThinkingHigh" xml:space="preserve"><value>高</value></data>
+  <data name="SettingsOptionThinkingXHigh" xml:space="preserve"><value>很高</value></data>
+  <data name="SettingsOptionThinkingMax" xml:space="preserve"><value>最高</value></data>
+  <data name="SettingsOptionPositionTop" xml:space="preserve"><value>顶部</value></data>
+  <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>居中</value></data>
+  <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>底部</value></data>
+  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>支持 30 种语言与 22 种中文方言，强制对齐提供词级时间戳。</value></data>
+  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>轻量多语 Qwen3-ASR，适合 8 GB 显卡与 CPU 回退，同样使用 Qwen3 强制对齐器。</value></data>
+  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>支持 25 种欧洲语言，自动识别语言并自带词级时间戳，无需对齐器。</value></data>
 </root>
