@@ -108,14 +108,14 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 # 5. 发布并打包完整绿色版（版本号从 Package.appxmanifest 读取，zip 旁生成 .sha256）
 .\scripts\package-portable.ps1 -WorkerDirectory <asr-worker 目录>
 
-# 6. 分包发布（任选其一或同时进行）
-#    6a. 程序包（不含 asr-worker，约 135 MB）
+# 6. 分包发布（任选其一或同时进行；-NoRestore 可用于离线构建）
+#    6a. 程序包（不含 asr-worker，约 134 MiB）
 .\scripts\package-portable.ps1 -SkipWorker
-#    6b. 离线资源包（约 4 GB，zip 内 pack.json + asr-worker/...，并生成 .sha256）
-.\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.0.0
+#    6b. 离线资源包（约 4.4 GiB，zip 内 pack.json + asr-worker/...，并生成 .sha256）
+.\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.1.0
 ```
 
-解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。详细分层、partial 拆分约定、设置迁移、依赖校验、日志与异常策略见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)。CI 配置位于 `.github/workflows/ci.yml`（Windows runner 上 `restore → build -warnaserror → test`）。
+解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。CI 配置位于 `.github/workflows/ci.yml`（Windows runner 上 `restore → build -warnaserror → test`）。
 
 测试覆盖：设置迁移与并发保存、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
 
@@ -137,7 +137,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 ## 源码获取（GPL-2.0 二进制分发说明）
 
-AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.2.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.7.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
 - `scripts/` 构建、依赖获取/校验与绿色包打包脚本；

@@ -1,6 +1,7 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
-测试日期：2026-12-17  
+测试日期：2026-12-17（模型与翻译基准），2026-12-18 更新适用版本与设备预设结论  
+适用版本：AIplayer 2.7.0 / 离线资源包 v1.1.0  
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
 系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
 
@@ -173,41 +174,9 @@ build-win-cpu\bin\voxnexus-mt-cli.exe -m VoxNexus-MT-0.6B-Q4_0.gguf --list-langu
 - 若要在 GPU 上同时跑其他大模型（如 Hy-MT3-1.8B Q4 或更大 LLM），建议额外预留 4–8 GB 显存与 8 GB 内存。
 
 
-## 6. 绿色便携包（AIplayer 2.0.0）内容与校验
+## 6. 设备预设与未实测项
 
-打包日期：2026-12-17；发布目录：`dist/AIplayer-2.0.0-portable-win-x64/` 与同名 `.zip`。
-
-### 6.1 随包模型（`asr-worker/models/`）
-
-| 文件 | 大小（字节） | SHA-256 | 说明 |
-|---|---:|---|---|
-| `Qwen3-ASR-1.7B-Q4_K_M.gguf` | 1,607,208,832 | `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` | 默认 ASR，`architecture=qwen3asr` |
-| `qwen3-forced-aligner-0.6b-q8_0.gguf` | 985,594,624 | `539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636` | Qwen3 词级强制对齐 |
-| `parakeet-tdt-0.6b-v3-Q4_K_M.gguf` | 417,894,912 | `addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1` | 可选 ASR，`architecture=parakeet` |
-| `VoxNexus-MT-0.6B-Q4_0.gguf` | 362,850,848 | `8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97` | 默认翻译，`architecture=t5gemma2` |
-
-> 注：`parakeet-tdt-0.6b-v3-Q4_K_M.gguf` 为部署重命名，实际文件即 cstr 仓库的 `parakeet-tdt-0.6b-v3-q4_k.gguf`（与 §3 相同哈希）。
-
-### 6.2 随包运行时
-
-- `asr-worker/crispasr/`：CrispASR v0.8.29 Windows x86_64 CUDA 运行库（`crispasr.dll`、`ggml*.dll`、`cudart64_12.dll`、`cublas64_12.dll`、`cublasLt64_12.dll` 等，约 931 MB）。
-- `asr-worker/ffmpeg/`：Gyan FFmpeg 9 essentials（`ffmpeg.exe`、`ffprobe.exe`，约 268 MB）。
-- `asr-worker/voxnexus/`：由 voxnexus-mt.cpp v0.1.3 源码构建的 Windows x64 CPU 版 CLI（`voxnexus-mt-cli.exe` 及 ggml/llama DLL，约 5.4 MB）。
-- 根目录 `mpv-2.dll`：由发布流程从 `Libs/` 复制到 exe 旁。
-
-### 6.3 启动与验证方法
-
-1. 解压绿色包，确认 `AIplayer.exe` 与 `asr-worker/` 同级；双击 `AIplayer.exe`，无需安装 .NET / Windows App SDK（发布为自包含）。
-2. 设置 → 自动语音识别：应显示默认模型 `Qwen3-ASR 1.7B Q4`、对齐模型 `qwen3-forced-aligner-0.6b-q8_0.gguf`、设备 `Auto`；运行目录应指向包内 `asr-worker\crispasr`。
-3. 设置 → AI：Provider 应为 `VoxNexus`，模型 `VoxNexus-MT-0.6B-Q4_0`，加速 `Auto`；运行目录指向包内 `asr-worker\voxnexus`。
-4. 打包验证记录见 `docs/PACKAGE_VERIFICATION.md`。
-
-## 7. 2.4.0 设备预设与显存分配
-
-- 本机实测：Tesla T10 16 GB，`nvidia-smi` 返回 16384 MB；启动 smoke test 自动写入 `DevicePreset.Tier = nvidia-12gb-plus`，ASR 选择 Qwen3-ASR 1.7B（CUDA）、翻译加速选择 VoxNexus GPU。
-- 预设规则（`DevicePresetService`）：
-  - NVIDIA CUDA 且显存 ≥ 12 GB：Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器 + VoxNexus GPU；可另装 Hy-MT3-1.8B Q4_K_M + llama.cpp 按需分阶段加载。
-  - NVIDIA CUDA 且显存 8–12 GB：Qwen3-ASR 0.6B（CUDA）+ VoxNexus CPU；为 Q8_0 对齐器、系统与播放器预留显存；可手动把 VoxNexus 切到 GPU，但不建议同时常驻 Hy-MT3。
-  - NVIDIA CUDA 且显存 3–8 GB：Qwen3-ASR 0.6B（CUDA）+ VoxNexus CPU。
-  - CPU / 无 CUDA：Qwen3-ASR 0.6B（CPU）+ VoxNexus CPU。
-- 8 GB 档位为基于显存预算的工程策略，本轮未在 8 GB 实机做吞吐/显存峰值实测；本机 16 GB 仅验证硬件探测与预设写入，不将其外推为 8 GB 实测结论。
+- 本机实测：Tesla T10 16 GB，`nvidia-smi` 返回 16384 MB；启动后设备预设写入 `tier=nvidia-12gb-plus`，ASR = Qwen3-ASR 1.7B（CUDA），翻译加速 = VoxNexus GPU（随包为 CPU CLI，实际回退 CPU）。
+- 8 GB NVIDIA 预设：Qwen3-ASR 0.6B（CUDA）+ Qwen3 ForcedAligner Q8_0 + VoxNexus CPU。该档位按显存预算实现并有单元测试覆盖，**未在 8 GB 真机做吞吐/显存峰值实测**。
+- 未实测项：Qwen3-ASR 0.6B 的 RAM/显存/吞吐、Qwen3 ForcedAligner 单独占用、VoxNexus CUDA 版 GPU 耗时、整机端到端（解码 + ASR + 对齐 + 翻译 + 播放）分段耗时。
+- 完整模型清单、量化与分场景内存/显存估算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)。
