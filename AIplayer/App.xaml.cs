@@ -41,7 +41,8 @@ namespace AIplayer
     public partial class App : Application
     {
         private Window? _window;
-        private readonly Task<AppSettings> _settingsLoadTask;
+        private readonly SettingsService _settingsService;
+        private readonly AppSettings _startupSettings;
         private readonly bool _captureOnly;
         private readonly object _activationGate = new();
         private readonly Queue<string[]> _pendingExternalActivations = new();
@@ -74,15 +75,16 @@ namespace AIplayer
             };
             StartupProfiler.Mark("app-constructor");
             System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
-            var settingsService = SettingsService.CreateDefault();
+            _settingsService = SettingsService.CreateDefault();
             // Application.RequestedTheme must be selected during startup. Doing this before
             // any Window XAML is created prevents the default light resources from producing
-            // a white first frame when the saved preference is Dark.
-            var startupTheme = settingsService.LoadTheme();
+            // a white first frame when the saved preference is Dark. The settings file is a
+            // few KB; one synchronous read is faster than reading it twice (theme + async load)
+            // and keeps hardware probing completely out of the window-creation critical path.
             StartupProfiler.Mark("settings-load-start");
-            // JSON metadata generation/JIT can complete synchronously for this small file.
-            // Force it off the UI thread so App XAML and native DLL loading can overlap it.
-            _settingsLoadTask = Task.Run(() => LoadSettingsAsync(settingsService));
+            _startupSettings = _settingsService.Load();
+            StartupProfiler.Mark("settings-load-end");
+            var startupTheme = _startupSettings.General.Theme;
             StartupProfiler.Mark("app-xaml-start");
             InitializeComponent();
             ApplyStartupTheme(startupTheme);
@@ -116,33 +118,30 @@ namespace AIplayer
             RequestedTheme = theme == AppTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark;
         }
 
-        private static async Task<AppSettings> LoadSettingsAsync(SettingsService settingsService)
+        /// <summary>
+        /// Applies the hardware-recommended preset after the main window is already
+        /// visible. Hardware detection is kept off the launch critical path; first AI
+        /// pipeline starts await this task through IAiWorkflowHost.StartupPreparation.
+        /// </summary>
+        private static async Task ApplyDevicePresetAsync(SettingsService settingsService, AppSettings settings)
         {
             try
             {
-                var settings = await settingsService.LoadAsync().ConfigureAwait(false);
-                try
-                {
-                    var hardware = HardwareCapabilityService.Detect();
-                    var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
-                    bool Installed(AsrModelChoice choice) =>
-                        File.Exists(System.IO.Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
-                    var changed = DevicePresetService.ApplyRecommended(settings, hardware, Installed);
-                    if (changed)
-                    {
-                        await settingsService.SaveAsync(settings).ConfigureAwait(false);
-                        await AppLog.WriteAsync("info", "hardware", "DEVICE_PRESET_APPLIED",
-                            $"gpu={hardware.GpuName ?? "none"} vram={hardware.VramLabel} cuda={hardware.CudaAvailable} tier={settings.DevicePreset.Tier} " +
-                            $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration}").ConfigureAwait(false);
-                    }
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
-                    await AppLog.WriteAsync("warning", "hardware", "DEVICE_PRESET_FAILED", exception.Message, exception).ConfigureAwait(false);
-                }
-                return settings;
+                var hardware = await Task.Run(HardwareCapabilityService.Detect).ConfigureAwait(false);
+                var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
+                bool Installed(AsrModelChoice choice) =>
+                    File.Exists(System.IO.Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
+                var changed = DevicePresetService.ApplyRecommended(settings, hardware, Installed);
+                if (!changed) return;
+                await settingsService.SaveAsync(settings).ConfigureAwait(false);
+                await AppLog.WriteAsync("info", "hardware", "DEVICE_PRESET_APPLIED",
+                    $"gpu={hardware.GpuName ?? "none"} vram={hardware.VramLabel} cuda={hardware.CudaAvailable} tier={settings.DevicePreset.Tier} " +
+                    $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration}").ConfigureAwait(false);
             }
-            finally { StartupProfiler.Mark("settings-load-end"); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
+            {
+                await AppLog.WriteAsync("warning", "hardware", "DEVICE_PRESET_FAILED", exception.Message, exception).ConfigureAwait(false);
+            }
         }
 
         private const string SingleInstanceKey = "AIplayer.SingleInstance";
@@ -204,14 +203,12 @@ namespace AIplayer
         /// Invoked when the application is launched.
         /// </summary>
         /// <param name="args">Details about the launch request and process.</param>
-        protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             try
             {
-                // File activation payloads can become unavailable after the first asynchronous
-                // continuation, so capture the launch source before loading settings.
                 var launchSource = GetLaunchSource();
-                var settings = await _settingsLoadTask;
+                var settings = _startupSettings;
                 AsrRuntimePaths.SetWorkerDirectory(settings.Asr.WorkerDirectory);
                 UiFontService.Apply(settings.General.UiFontFamily);
                 StartupProfiler.Mark("localization-apply-start");
@@ -229,6 +226,7 @@ namespace AIplayer
                 }
 
                 var mainWindow = new MainWindow(launchSource, settings);
+                mainWindow.SetStartupPreparation(ApplyDevicePresetAsync(_settingsService, settings));
                 mainWindow.ApplySavedWindowPlacement(settings.Window);
                 string[][] pendingActivations;
                 lock (_activationGate)
@@ -245,7 +243,7 @@ namespace AIplayer
             }
             catch (Exception exception)
             {
-                await AppLog.WriteAsync("critical", "startup", "STARTUP_ERROR", exception.Message, exception);
+                _ = AppLog.WriteAsync("critical", "startup", "STARTUP_ERROR", exception.Message, exception);
                 throw;
             }
         }

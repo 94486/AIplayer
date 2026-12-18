@@ -12,12 +12,6 @@ public sealed class SettingsService
     // saves) cannot collide on the same .tmp path.
     private static readonly SemaphoreSlim SaveGate = new(1, 1);
     private readonly string[] _paths;
-    private readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
 
     public SettingsService(string path) : this([path])
     {
@@ -58,7 +52,7 @@ public sealed class SettingsService
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Language ?? AppLanguage.Default;
+            return JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings)?.General?.Language ?? AppLanguage.Default;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -73,11 +67,33 @@ public sealed class SettingsService
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return JsonSerializer.Deserialize<AppSettings>(stream, _jsonOptions)?.General?.Theme ?? GeneralSettings.DefaultTheme;
+            return JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings)?.General?.Theme ?? GeneralSettings.DefaultTheme;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
             return GeneralSettings.DefaultTheme;
+        }
+    }
+
+    /// <summary>
+    /// Synchronous startup load. The settings file is small (a few KB) and must be read
+    /// before the first window is created for the startup theme/language; doing it once
+    /// here avoids both a second deserialization pass and blocking the UI on a background
+    /// task that also performs hardware detection.
+    /// </summary>
+    public AppSettings Load()
+    {
+        var path = SelectLoadPath();
+        if (path is null) return Normalize(new AppSettings());
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16 * 1024, FileOptions.SequentialScan);
+            return Normalize(JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings));
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            TryPreserveCorruptFile(path);
+            return Normalize(new AppSettings());
         }
     }
 
@@ -88,7 +104,7 @@ public sealed class SettingsService
         try
         {
             await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-            return Normalize(await JsonSerializer.DeserializeAsync<AppSettings>(stream, _jsonOptions, cancellationToken).ConfigureAwait(false));
+            return Normalize(await JsonSerializer.DeserializeAsync(stream, SettingsJsonContext.Default.AppSettings, cancellationToken).ConfigureAwait(false));
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
@@ -116,7 +132,7 @@ public sealed class SettingsService
                     temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
                     await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 16 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
                     {
-                        await JsonSerializer.SerializeAsync(stream, settings, _jsonOptions, cancellationToken).ConfigureAwait(false);
+                        await JsonSerializer.SerializeAsync(stream, settings, SettingsJsonContext.Default.AppSettings, cancellationToken).ConfigureAwait(false);
                         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
                     }
                     File.Move(temporaryPath, path, true);

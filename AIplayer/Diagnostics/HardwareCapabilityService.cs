@@ -17,22 +17,20 @@ public static class HardwareCapabilityService
     private const string DisplayClassPath = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
     private static readonly Lazy<HardwareProfile> Cached = new(DetectCore, isThreadSafe: true);
 
+    private static readonly TimeSpan NvidiaSmiTimeout = TimeSpan.FromMilliseconds(800);
+
     public static HardwareProfile Detect() => Cached.Value;
 
     private static HardwareProfile DetectCore()
     {
         var cores = Environment.ProcessorCount;
-        var smi = TryQueryNvidiaSmi();
-        if (smi is not null)
-        {
-            return new HardwareProfile(smi.Value.Name, smi.Value.VramMegabytes, Nvidia: true,
-                CudaAvailable: smi.Value.VramMegabytes > 0 || ThreadBudget.CudaAvailable, cores);
-        }
-
+        // Registry probing takes a few milliseconds. nvidia-smi is spawned only when
+        // the registry cannot identify an NVIDIA adapter (or its 64-bit VRAM value is
+        // missing) and the CUDA driver is actually present; on typical NVIDIA systems
+        // this keeps the whole probe off the subprocess path.
         var adapters = TryQueryDisplayAdapters();
         if (adapters.Count > 0)
         {
-            // Prefer a discrete NVIDIA adapter if one is present in the registry.
             var selected = adapters
                 .OrderByDescending(adapter => IsNvidia(adapter.Name, adapter.Provider))
                 .ThenByDescending(adapter => adapter.VramBytes)
@@ -40,12 +38,37 @@ public static class HardwareCapabilityService
                 .First();
             var nvidia = IsNvidia(selected.Name, selected.Provider);
             var vramMb = selected.VramBytes > 0 ? selected.VramBytes / (1024L * 1024L) : 0;
-            var cuda = ThreadBudget.CudaAvailable && nvidia;
-            return new HardwareProfile(selected.Name, vramMb, nvidia, cuda, cores);
+            if (nvidia)
+            {
+                if (vramMb == 0)
+                {
+                    var smi = TryQueryNvidiaSmi();
+                    if (smi is not null)
+                        return new HardwareProfile(smi.Value.Name, smi.Value.VramMegabytes, Nvidia: true,
+                            CudaAvailable: smi.Value.VramMegabytes > 0 || ThreadBudget.CudaAvailable, cores);
+                }
+                return new HardwareProfile(selected.Name, vramMb, Nvidia: true, CudaAvailable: ThreadBudget.CudaAvailable, cores);
+            }
+            if (ThreadBudget.CudaAvailable)
+            {
+                var smi = TryQueryNvidiaSmi();
+                if (smi is not null)
+                    return new HardwareProfile(smi.Value.Name, smi.Value.VramMegabytes, Nvidia: true,
+                        CudaAvailable: smi.Value.VramMegabytes > 0 || ThreadBudget.CudaAvailable, cores);
+            }
+            return new HardwareProfile(selected.Name, vramMb, Nvidia: false, CudaAvailable: false, cores);
         }
 
         var cudaOnly = ThreadBudget.CudaAvailable;
-        return new HardwareProfile(null, 0, Nvidia: cudaOnly, CudaAvailable: cudaOnly, cores);
+        if (cudaOnly)
+        {
+            var smi = TryQueryNvidiaSmi();
+            if (smi is not null)
+                return new HardwareProfile(smi.Value.Name, smi.Value.VramMegabytes, Nvidia: true,
+                    CudaAvailable: smi.Value.VramMegabytes > 0 || ThreadBudget.CudaAvailable, cores);
+            return new HardwareProfile(null, 0, Nvidia: true, CudaAvailable: true, cores);
+        }
+        return new HardwareProfile(null, 0, Nvidia: false, CudaAvailable: false, cores);
     }
 
     private static (string Name, long VramMegabytes)? TryQueryNvidiaSmi()
@@ -63,12 +86,19 @@ public static class HardwareCapabilityService
             };
             using var process = Process.Start(startInfo);
             if (process is null) return null;
-            var output = process.StandardOutput.ReadToEnd();
-            if (!process.WaitForExit(2500))
+            // Read stdout/stderr asynchronously before waiting: calling ReadToEnd()
+            // synchronously would block past the timeout if a driver stalls the query.
+            var outputTask = process.StandardOutput.ReadToEndAsync();
+            var errorTask = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit((int)NvidiaSmiTimeout.TotalMilliseconds))
             {
                 try { process.Kill(entireProcessTree: true); } catch (Exception exception) { AppLog.Swallow(exception); }
                 return null;
             }
+            string output;
+            try { output = outputTask.WaitAsync(TimeSpan.FromMilliseconds(150)).GetAwaiter().GetResult(); }
+            catch (TimeoutException) { return null; }
+            _ = errorTask;
             if (process.ExitCode != 0) return null;
             foreach (var rawLine in output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
             {

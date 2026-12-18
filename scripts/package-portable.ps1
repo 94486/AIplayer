@@ -77,6 +77,15 @@ if (-not (Test-Path (Join-Path $OutputDirectory "AIplayer.exe"))) {
     throw "Publish output does not contain AIplayer.exe: $OutputDirectory"
 }
 
+# Trim publish bloat that slows cold start and inflates the archive:
+#  - AIplayer/Core debug symbols are not needed in a portable release.
+#  - WinUI ships MUI resources for ~85 UI languages; AIplayer only supports five.
+$keepLocales = @("en-us", "zh-CN", "zh-TW", "ja-JP", "ko-KR")
+Get-ChildItem -LiteralPath $OutputDirectory -File -Filter "*.pdb" | Remove-Item -Force
+Get-ChildItem -LiteralPath $OutputDirectory -Directory |
+    Where-Object { $_.Name -match '^[a-z]{2,3}(-[A-Za-z]{2,4})+$' -and $_.Name -notin $keepLocales } |
+    Remove-Item -Recurse -Force
+
 Write-Host "Copying runtime, models and documentation..." -ForegroundColor Cyan
 if ($SkipWorker) {
     Write-Host "Skipping asr-worker (lite package): ship the offline resource pack separately." -ForegroundColor Yellow

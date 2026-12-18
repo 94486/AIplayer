@@ -46,6 +46,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     private readonly TaskCompletionSource _firstUiFrameReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _firstUiFrameWaitStarted;
     private readonly Task _playbackInitializationTask;
+    private Task _startupPreparation = Task.CompletedTask;
     private readonly PanelLayoutController _panels;
     private readonly FullscreenPresentationController _fullscreen;
     private readonly RightPanelController _rightPanel;
@@ -372,6 +373,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         await InitializePlaybackAsync(videoWindowHandle).ConfigureAwait(false);
     }
 
+    public void SetStartupPreparation(Task task) => _startupPreparation = task ?? Task.CompletedTask;
+
     public void ApplySavedWindowPlacement(WindowLayoutSettings layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -442,6 +445,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         // monitor; the constructor-time DPI query can still return 96 on first launch.
         if (!_settings.Window.HasPlacement) _chrome.ResizeToAvailableWorkArea(1280, 820);
         RevealStartupWindow();
+        StartupProfiler.CompleteAtFirstUiFrame();
         _firstUiFrameReady.TrySetResult();
     }
 
@@ -589,6 +593,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     }
 
     bool IAiWorkflowHost.IsSubtitleDiscoveryPending => _mediaNavigation.IsSubtitleDiscoveryPending;
+    Task IAiWorkflowHost.StartupPreparation => _startupPreparation;
     AppSettings IAiWorkflowHost.Settings => _settings;
     SubtitleDocument IAiWorkflowHost.Document => _subtitleSession.Document;
     SubtitleDisplayMode? IAiWorkflowHost.CurrentSubtitleDisplayMode => _subtitleTracks.DisplayMode;

@@ -2,6 +2,20 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.6.1] - 2026-12-18
+
+### 性能
+
+- **启动关键路径移除硬件探测**：`OnLaunched` 不再等待 `HardwareCapabilityService.Detect()` 与设备预设应用完成。窗口在第一帧后立即可交互，硬件探测与预设写入移到后台；首个 AI 字幕流水线通过 `IAiWorkflowHost.StartupPreparation` 等待其完成后才读取 ASR / 翻译加速配置，用户可随时手动切回并保留选择。
+- **显卡探测改为注册表优先、子进程硬超时**：先读取显示适配器注册表中的 64 位显存（本机 Tesla T10 可 <5 ms 得到 16384 MB），仅当 NVIDIA 显存未知且检测到 CUDA 运行时存在时才调用 `nvidia-smi`；`nvidia-smi` 输出改为异步读取 + 800 ms 硬超时并查杀进程，避免驱动卡顿或输出管道阻塞拖住启动数秒。
+- **设置读取单次同步 + 源生成序列化**：新增 `SettingsService.Load()` 一次读取完成主题、语言和全部设置，去掉 `LoadTheme` + `LoadAsync` 的重复反序列化；`SettingsJsonContext` 为 `AppSettings` 提供编译期生成的 System.Text.Json 元数据。
+- **便携包裁剪**：打包脚本移除调试 PDB 与 80 个未支持的 WinUI 界面语言 MUI 目录（保留 `en-us` / `zh-CN` / `zh-TW` / `ja-JP` / `ko-KR`），减少约 170 个文件与约 3.3 MB。
+
+### 测试
+
+- 全量单元测试 401/401 通过；2.6.1 便携包本机实测窗口去 cloak 显示耗时：暖启动 504–506 ms（2.6.0 为 565–588 ms），首次启动 605 ms；日志 `STARTUP_UI_TIMING` 记录 UI 首帧 464–535 ms（2.6.0 为 540–648 ms），暖启动工作集约 227–229 MB。
+- Debug 与 Release `-warnaserror` 均为 0 警告 0 错误。
+
 ## [2.6.0] - 2026-12-18
 
 ### 新增

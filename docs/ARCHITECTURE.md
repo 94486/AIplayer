@@ -77,6 +77,14 @@ AIplayer.slnx
 - **播放界面布局**：`MainWindow.xaml` 采用 mpv 风格：标题栏/菜单栏 `Auto` 行高（全屏隐藏 chrome 后可完全收起），视频区全出血无边框，右侧栏与时间线默认隐藏，状态条为透明细条，底部播放条 docked 到窗口底部。`NativeVideoHost` 初始 `_mediaVisible=false`，打开非本地音频媒体时才显示，`AudioPresentationController.Reset()` 会重新隐藏宿主，确保空闲 XAML 空状态与根 Grid 的拖放接收可用。
 - **设置页信息架构**：8 个独立分区（常规、播放、字幕、语音识别、翻译、截图、网络、关联），每页包含卡片标题、说明与统一行布局；`LocalizedEnumConverter` 将枚举值与字幕位置映射到四语言资源键，供 `ItemTemplate` 与下拉选择框使用；ASR 模型说明按 `AsrModelChoice` 读取本地化文案。
 
+## 启动路径与硬件探测（2.6.1）
+
+- **启动关键路径**：`App` 构造函数中同步调用 `SettingsService.Load()` 一次完成主题/语言/全部设置读取；`OnLaunched` 直接创建 `MainWindow`，不再等待硬件探测。`MainWindow` 以 cloak 状态创建并等首帧渲染后 `SetWindowCloak(false)` 显示，同时通过 `IAiWorkflowHost.StartupPreparation` 把后台设备预设任务交给 AI 流水线；`RunPipelineAsync` 在读取 ASR/翻译配置前等待该任务完成。首次 AI 流水线启动前的用户手动设置在 `SettingsWindow` 保存时仍按原逻辑覆盖预设。
+- **硬件探测**：`HardwareCapabilityService.DetectCore` 先读 `HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}` 显示适配器注册表（`HardwareInformation.qwMemorySize` 的 64 位显存）；仅当 NVIDIA 适配器显存未知或注册表缺少 NVIDIA 条目且 `ThreadBudget.CudaAvailable` 为真时才调用 `nvidia-smi`，并采用异步读取 + 800 ms 硬超时查杀，防止驱动卡顿拖慢启动。
+- **设置序列化**：`SettingsJsonContext`（`JsonSourceGenerationOptions` + `UseStringEnumConverter`）提供 `AppSettings` 的编译期 JSON 元数据，`SettingsService.Load / LoadAsync / SaveAsync` 共用该上下文。
+- **打包裁剪**：`package-portable.ps1` 发布后移除 `*.pdb` 及不属于 `en-us / zh-CN / zh-TW / ja-JP / ko-KR` 的框架语言 MUI 目录（2.6.1 lite 包 358 个文件、9 个顶层目录）。
+- **启动测量**：`StartupProfiler` 仅在内存中记录各里程碑，首帧完成后写一条 `STARTUP_UI_TIMING` 日志到 `Logs/app.jsonl`（包含 `settings`、`App XAML`、`localization apply`、`MainWindow through XAML`、`XAML InitializeComponent`、`window activation -> first UI frame` 等阶段与里程碑），不把诊断文件 I/O 放到启动关键路径。
+
 ## 外部依赖与完整性
 
 - `global.json` 锁定 .NET SDK 11.0.100（`rollForward: latestFeature`，不允许预览版）。

@@ -19,6 +19,11 @@ namespace AIplayer.Asr;
 internal interface IAiWorkflowHost
 {
     AppSettings Settings { get; }
+    /// <summary>
+    /// Background startup work that must complete before reading hardware-dependent
+    /// settings (currently hardware preset detection). Defaults to completed.
+    /// </summary>
+    Task StartupPreparation => Task.CompletedTask;
     SubtitleDocument Document { get; }
     bool IsSubtitleDiscoveryPending { get; }
     SubtitleDisplayMode? CurrentSubtitleDisplayMode { get; }
@@ -342,6 +347,10 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     private async Task RunPipelineAsync(long? requestedStartMicroseconds, bool waitForMediaReady, bool continueExistingResults, long? endMicroseconds)
     {
         if (_operationCancellation is not null) return;
+        // Hardware preset detection runs after the window is visible; do not read
+        // ASR model / translation acceleration settings before it has settled.
+        try { await _host.StartupPreparation.ConfigureAwait(true); }
+        catch (Exception exception) { AppLog.Swallow(exception); }
         var startMicroseconds = waitForMediaReady ? 0 : requestedStartMicroseconds ?? _host.CurrentPlaybackPositionMicroseconds;
         if (!NeedsSubtitleWorkAt(startMicroseconds)) return;
         var generate = GenerateEnabled && !IsGenerationCoveredAt(startMicroseconds);
