@@ -11,15 +11,17 @@ namespace AIplayer.Llm;
 internal sealed class TranslationModelTranslator(
     ILlmProvider provider,
     string model,
-    Settings.ThinkingLevel thinkingLevel = Settings.ThinkingLevel.Default)
+    Settings.ThinkingLevel thinkingLevel = Settings.ThinkingLevel.Default,
+    IReadOnlyList<TranslationGlossaryEntry>? glossary = null)
 {
     private static readonly string[] TranslationModelLabelPrefixes = ["译文:", "译文：", "翻译:", "翻译：", "Translation:", "Translation："];
 
+    private readonly IReadOnlyList<TranslationGlossaryEntry> _glossary = glossary ?? [];
+
     /// <summary>
-    /// Dedicated translation models such as Hy-MT3 translate one segment per request
-    /// and return plain text, so each response maps back to its cue id and cue timing
-    /// is preserved. Requests run in small parallel slices, while results and the
-    /// batch callback are applied in order from the caller's context.
+    /// Dedicated translation models such as Hy-MT3 translate one complete
+    /// sentence or short paragraph per request. Cue fragments are grouped first
+    /// and the translated unit is mapped back onto the original cue timestamps.
     /// </summary>
     internal async Task<IReadOnlyDictionary<Guid, string>> TranslateWithTranslationModelAsync(
         SubtitleCue[] input,
@@ -29,23 +31,32 @@ internal sealed class TranslationModelTranslator(
         CancellationToken cancellationToken)
     {
         const int requestSlice = 4;
+        var units = SubtitleTranslationUnitPlanner.BuildUnits(input);
         var result = new Dictionary<Guid, string>();
-        for (var offset = 0; offset < input.Length; offset += requestSlice)
+        var processedCues = 0;
+        for (var offset = 0; offset < units.Count; offset += requestSlice)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var slice = input.Skip(offset).Take(requestSlice).ToArray();
-            var translations = await Task.WhenAll(slice.Select(cue => TranslateSegmentAsync(cue.Text, targetLanguage, cancellationToken))).ConfigureAwait(false);
+            var slice = units.Skip(offset).Take(requestSlice).ToArray();
+            var protections = slice.Select(unit => TranslationGlossary.Protect(unit.SourceText, _glossary)).ToArray();
+            var translations = await Task.WhenAll(slice.Select((_, index) =>
+                TranslateSegmentAsync(protections[index].Text, targetLanguage, cancellationToken))).ConfigureAwait(false);
             var completed = new Dictionary<Guid, string>();
             for (var index = 0; index < slice.Length; index++)
             {
-                if (string.IsNullOrWhiteSpace(translations[index])) continue;
-                result[slice[index].Id] = translations[index];
-                completed[slice[index].Id] = translations[index];
+                var restored = TranslationGlossary.Restore(translations[index], protections[index]);
+                var mapped = SubtitleTranslationUnitPlanner.SplitTranslation(slice[index], restored);
+                foreach (var item in mapped)
+                {
+                    if (string.IsNullOrWhiteSpace(item.Value)) continue;
+                    result[item.Key] = item.Value.Trim();
+                    completed[item.Key] = item.Value.Trim();
+                }
+                processedCues = Math.Min(input.Length, processedCues + slice[index].Cues.Count);
             }
-            var done = Math.Min(offset + slice.Length, input.Length);
             if (completed.Count > 0 && batchCompleted is not null)
-                await batchCompleted(new TranslationBatch(completed, done, input.Length), cancellationToken).ConfigureAwait(false);
-            progress?.Report(new TranslationProgress(done, input.Length));
+                await batchCompleted(new TranslationBatch(completed, processedCues, input.Length), cancellationToken).ConfigureAwait(false);
+            progress?.Report(new TranslationProgress(processedCues, input.Length));
         }
         if (result.Count == 0 && input.Length > 0)
             throw new LlmProviderException(provider.Id, "The translation model did not return any usable text.");
@@ -74,7 +85,8 @@ internal sealed class TranslationModelTranslator(
         IProgress<string>? streamingProgress,
         CancellationToken cancellationToken)
     {
-        var prompt = $"将以下文本翻译成{TranslationLanguages.PromptName(targetLanguage)}，只输出译文：\n\n{stableSourceDelta}";
+        var protection = TranslationGlossary.Protect(stableSourceDelta, _glossary);
+        var prompt = $"将以下文本翻译成{TranslationLanguages.PromptName(targetLanguage)}，只输出译文：\n\n{protection.Text}";
         var builder = new StringBuilder();
         await foreach (var chunk in provider.GenerateStreamingAsync(
             model,
@@ -85,9 +97,9 @@ internal sealed class TranslationModelTranslator(
         {
             if (string.IsNullOrEmpty(chunk)) continue;
             builder.Append(chunk);
-            streamingProgress?.Report(builder.ToString());
+            streamingProgress?.Report(TranslationGlossary.Restore(builder.ToString(), protection));
         }
-        return builder.ToString().Trim();
+        return TranslationGlossary.Restore(builder.ToString().Trim(), protection);
     }
 
     /// <summary>

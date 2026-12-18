@@ -53,13 +53,15 @@ public sealed class AsrInstallationService
         progress?.Report(new("requirements-complete", "FFmpeg", 0.24));
 
         Directory.CreateDirectory(_modelsDirectory);
-        await DownloadModelAsync("asr", AsrModels.Qwen3.DownloadUrl, AsrModels.Qwen3FileName, 0.24, 0.46, progress, cancellationToken,
+        await DownloadModelAsync("asr", AsrModels.Qwen3.DownloadUrl, AsrModels.Qwen3FileName, 0.24, 0.42, progress, cancellationToken,
             path => ModelFileIsValid(path, AsrModelChoice.Qwen3Asr17B, AsrModels.Qwen3.MinimumFileBytes)).ConfigureAwait(false);
-        await DownloadModelAsync("aligner", AlignerModelUrl, AsrRuntimePaths.AlignerModelFileName, 0.46, 0.54, progress, cancellationToken,
+        await DownloadModelAsync("asr-lite", AsrModels.Qwen3Lite.DownloadUrl, AsrModels.Qwen3LiteFileName, 0.42, 0.54, progress, cancellationToken,
+            path => ModelFileIsValid(path, AsrModelChoice.Qwen3Asr06B, AsrModels.Qwen3Lite.MinimumFileBytes)).ConfigureAwait(false);
+        await DownloadModelAsync("aligner", AlignerModelUrl, AsrRuntimePaths.AlignerModelFileName, 0.54, 0.60, progress, cancellationToken,
             path => new FileInfo(path).Length > 500L * 1024 * 1024 && CrispAsrModelFormat.IsGgufFile(path)).ConfigureAwait(false);
-        await DownloadModelAsync("parakeet", AsrModels.Parakeet.DownloadUrl, AsrModels.ParakeetFileName, 0.54, 0.74, progress, cancellationToken,
+        await DownloadModelAsync("parakeet", AsrModels.Parakeet.DownloadUrl, AsrModels.ParakeetFileName, 0.60, 0.76, progress, cancellationToken,
             path => ModelFileIsValid(path, AsrModelChoice.ParakeetTdt06B, AsrModels.Parakeet.MinimumFileBytes)).ConfigureAwait(false);
-        await DownloadModelAsync("voxnexus", VoxNexusRuntimePaths.ModelDownloadUrl, VoxNexusRuntimePaths.ModelFileName, 0.74, 0.94, progress, cancellationToken,
+        await DownloadModelAsync("voxnexus", VoxNexusRuntimePaths.ModelDownloadUrl, VoxNexusRuntimePaths.ModelFileName, 0.76, 0.94, progress, cancellationToken,
             path => CrispAsrModelFormat.IsGgufFile(path) && new FileInfo(path).Length > 100L * 1024 * 1024).ConfigureAwait(false);
         progress?.Report(new("complete", _modelsDirectory, 1.0));
     }

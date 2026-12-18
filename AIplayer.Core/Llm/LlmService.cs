@@ -15,7 +15,8 @@ public sealed class LlmService(
     ILlmProvider provider,
     string model,
     Settings.ThinkingLevel thinkingLevel = Settings.ThinkingLevel.Default,
-    Settings.TranslationEngine translationEngine = Settings.TranslationEngine.Llm)
+    Settings.TranslationEngine translationEngine = Settings.TranslationEngine.Llm,
+    IReadOnlyList<TranslationGlossaryEntry>? glossary = null)
 {
     public async Task<VisionTranslation> RecognizeAndTranslateImageAsync(
         ReadOnlyMemory<byte> pngBytes,
@@ -90,15 +91,17 @@ public sealed class LlmService(
     {
         if (string.IsNullOrWhiteSpace(stableSourceDelta)) return string.Empty;
         if (string.IsNullOrWhiteSpace(targetLanguage)) throw new ArgumentException("A target language is required.", nameof(targetLanguage));
+        var glossaryEntries = glossary ?? [];
         if (provider is VoxNexusProvider voxLive)
         {
-            var voxResult = await voxLive.TranslateAsync(stableSourceDelta, null, targetLanguage,
-                partial => { if (!string.IsNullOrEmpty(partial)) streamingProgress?.Report(partial); },
+            var protection = TranslationGlossary.Protect(stableSourceDelta, glossaryEntries);
+            var voxResult = await voxLive.TranslateAsync(protection.Text, null, targetLanguage,
+                partial => { if (!string.IsNullOrEmpty(partial)) streamingProgress?.Report(TranslationGlossary.Restore(partial, protection)); },
                 cancellationToken).ConfigureAwait(false);
-            return voxResult.Trim();
+            return TranslationGlossary.Restore(voxResult.Trim(), protection);
         }
         if (translationEngine == Settings.TranslationEngine.TranslationModel)
-            return await new TranslationModelTranslator(provider, model, thinkingLevel).TranslateLiveWithTranslationModelAsync(stableSourceDelta, targetLanguage, streamingProgress, cancellationToken).ConfigureAwait(false);
+            return await new TranslationModelTranslator(provider, model, thinkingLevel, glossaryEntries).TranslateLiveWithTranslationModelAsync(stableSourceDelta, targetLanguage, streamingProgress, cancellationToken).ConfigureAwait(false);
 
         var prompt = $"""
             Translate only NEW_STABLE_TEXT to {targetLanguage} for a live subtitle.
@@ -146,10 +149,11 @@ public sealed class LlmService(
         if (string.IsNullOrWhiteSpace(targetLanguage)) throw new ArgumentException("A target language is required.", nameof(targetLanguage));
         if (batchSize is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(batchSize));
         var input = cues.OrderBy(cue => cue.StartMicroseconds).ThenBy(cue => cue.EndMicroseconds).ToArray();
+        var glossaryEntries = glossary ?? [];
         if (provider is VoxNexusProvider voxBatch)
-            return await TranslateWithVoxNexusAsync(voxBatch, input, targetLanguage, progress, batchCompleted, cancellationToken).ConfigureAwait(false);
+            return await TranslateWithVoxNexusAsync(voxBatch, input, targetLanguage, glossaryEntries, progress, batchCompleted, cancellationToken).ConfigureAwait(false);
         if (translationEngine == Settings.TranslationEngine.TranslationModel)
-            return await new TranslationModelTranslator(provider, model, thinkingLevel).TranslateWithTranslationModelAsync(input, targetLanguage, progress, batchCompleted, cancellationToken).ConfigureAwait(false);
+            return await new TranslationModelTranslator(provider, model, thinkingLevel, glossaryEntries).TranslateWithTranslationModelAsync(input, targetLanguage, progress, batchCompleted, cancellationToken).ConfigureAwait(false);
         var timeline = BuildTranslationTimeline(input, contextCues);
         var timelineIndexes = timeline.Select((cue, index) => (cue.Id, index)).ToDictionary(item => item.Id, item => item.index);
         var result = new Dictionary<Guid, string>();
@@ -159,11 +163,14 @@ public sealed class LlmService(
             cancellationToken.ThrowIfCancellationRequested();
             var batchLength = SelectTranslationBatchLength(input, offset, batchSize);
             var batchCues = input.Skip(offset).Take(batchLength).ToArray();
+            var protectedSources = batchCues.ToDictionary(
+                cue => cue.Id,
+                cue => TranslationGlossary.Protect(cue.Text, glossaryEntries));
             var batch = batchCues.Select((cue, index) => new TranslationItem(
                 cue.Id,
                 index,
                 timelineIndexes[cue.Id] + 1,
-                cue.Text)).ToArray();
+                protectedSources[cue.Id].Text)).ToArray();
             var firstTimelineIndex = timelineIndexes[batchCues[0].Id];
             var lastTimelineIndex = timelineIndexes[batchCues[^1].Id];
             var contextBefore = BuildTranslationContext(
@@ -183,11 +190,14 @@ public sealed class LlmService(
                 targetItems = batch,
                 contextAfter
             }, LlmJson.Options);
+            var glossaryInstruction = glossaryEntries.Count == 0
+                ? string.Empty
+                : "\nGlossary placeholders such as [[T0]] are protected terminology: copy every placeholder exactly into the translation of the same item and never translate, remove, or reorder them.\n";
             var prompt = $"""
-                Translate TARGET_ITEMS to {targetLanguage} as concise, natural subtitles.
+                Translate TARGET_ITEMS to {targetLanguage} as complete, natural sentences suitable for subtitle cues.
                 READ_ONLY_CONTEXT_BEFORE and READ_ONLY_CONTEXT_AFTER exist only to resolve speakers, pronouns, omitted subjects, relationships, terminology, honorifics, and tone. Never translate or output a context item.
                 A translation in READ_ONLY_CONTEXT_BEFORE is already accepted. Keep its names, terms, honorifics, and speaking style consistent unless the source clearly requires otherwise.
-                Preserve meaning, speaker labels, useful line breaks, and formatting tags in every target item.
+                Preserve meaning, speaker labels, useful line breaks, and formatting tags in every target item.{glossaryInstruction}
                 Return one JSON object with an 'items' array containing exactly {batch.Length} TARGET_ITEMS. Each output item must contain the exact target 'id' and its translated 'text'. Do not add, omit, merge, split, or reorder target items.
                 If an id cannot be copied exactly, still return every target item in its original order with its zero-based 'index'. Return no markdown or commentary outside the JSON.
 
@@ -221,7 +231,13 @@ public sealed class LlmService(
             if (parsedTranslations is null)
                 throw new LlmProviderException(provider.Id, "Translation response was not valid JSON.", innerException: parseException);
 
-            var translations = ResolveTranslations(batch, parsedTranslations);
+            var rawTranslations = ResolveTranslations(batch, parsedTranslations);
+            var translations = new Dictionary<Guid, string>(rawTranslations.Count);
+            foreach (var item in batch)
+            {
+                if (!rawTranslations.TryGetValue(item.Id, out var text)) continue;
+                translations[item.Id] = TranslationGlossary.Restore(text, protectedSources[item.Id]);
+            }
             var completedBatch = new Dictionary<Guid, string>();
             foreach (var item in batch)
             {
@@ -252,33 +268,32 @@ public sealed class LlmService(
         VoxNexusProvider vox,
         SubtitleCue[] input,
         string targetLanguage,
+        IReadOnlyList<TranslationGlossaryEntry> glossaryEntries,
         IProgress<TranslationProgress>? progress,
         Func<TranslationBatch, CancellationToken, Task>? batchCompleted,
         CancellationToken cancellationToken)
     {
-        const int requestSlice = 4;
+        var units = SubtitleTranslationUnitPlanner.BuildUnits(input);
         var result = new Dictionary<Guid, string>();
-        for (var offset = 0; offset < input.Length; offset += requestSlice)
+        var processedCues = 0;
+        foreach (var unit in units)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var slice = input.Skip(offset).Take(requestSlice).ToArray();
-            var translations = new string[slice.Length];
-            for (var index = 0; index < slice.Length; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                translations[index] = (await vox.TranslateAsync(slice[index].Text, null, targetLanguage, null, cancellationToken).ConfigureAwait(false)).Trim();
-            }
+            var protection = TranslationGlossary.Protect(unit.SourceText, glossaryEntries);
+            var translated = (await vox.TranslateAsync(protection.Text, null, targetLanguage, null, cancellationToken).ConfigureAwait(false)).Trim();
+            var restored = TranslationGlossary.Restore(translated, protection);
+            var mapped = SubtitleTranslationUnitPlanner.SplitTranslation(unit, restored);
             var completed = new Dictionary<Guid, string>();
-            for (var index = 0; index < slice.Length; index++)
+            foreach (var item in mapped)
             {
-                if (string.IsNullOrWhiteSpace(translations[index])) continue;
-                result[slice[index].Id] = translations[index];
-                completed[slice[index].Id] = translations[index];
+                if (string.IsNullOrWhiteSpace(item.Value)) continue;
+                result[item.Key] = item.Value.Trim();
+                completed[item.Key] = item.Value.Trim();
             }
-            var done = Math.Min(offset + slice.Length, input.Length);
+            processedCues = Math.Min(input.Length, processedCues + unit.Cues.Count);
             if (completed.Count > 0 && batchCompleted is not null)
-                await batchCompleted(new TranslationBatch(completed, done, input.Length), cancellationToken).ConfigureAwait(false);
-            progress?.Report(new TranslationProgress(done, input.Length));
+                await batchCompleted(new TranslationBatch(completed, processedCues, input.Length), cancellationToken).ConfigureAwait(false);
+            progress?.Report(new TranslationProgress(processedCues, input.Length));
         }
         if (result.Count == 0 && input.Length > 0)
             throw new LlmProviderException(vox.Id, "The translation model did not return any usable text.");

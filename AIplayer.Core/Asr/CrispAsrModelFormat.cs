@@ -88,7 +88,12 @@ internal static class CrispAsrModelFormat
             var expectedKind = choice == AsrModelChoice.ParakeetTdt06B ? AsrModelKind.Parakeet : AsrModelKind.Qwen3Asr;
             if (kind != expectedKind)
             {
-                var expectedName = choice == AsrModelChoice.ParakeetTdt06B ? "Parakeet TDT 0.6B v3 Q4" : "Qwen3-ASR 1.7B Q4";
+                var expectedName = choice switch
+                {
+                    AsrModelChoice.ParakeetTdt06B => "Parakeet TDT 0.6B v3 Q4",
+                    AsrModelChoice.Qwen3Asr06B => "Qwen3-ASR 0.6B Q4",
+                    _ => "Qwen3-ASR 1.7B Q4"
+                };
                 var actualName = kind == AsrModelKind.Parakeet ? "Parakeet" : "Qwen3-ASR";
                 throw new InvalidOperationException(
                     $"The selected speech recognition model is {expectedName}, but '{path}' is a {actualName} GGUF. " +

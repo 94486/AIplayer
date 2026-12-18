@@ -24,6 +24,7 @@ using AIplayer.Settings;
 using AIplayer.Asr;
 using AIplayer.Localization;
 using AIplayer.Diagnostics;
+using AIplayer.Hardware;
 using AIplayer.Media;
 using AIplayer.Network;
 using AIplayer.Playback;
@@ -117,7 +118,30 @@ namespace AIplayer
 
         private static async Task<AppSettings> LoadSettingsAsync(SettingsService settingsService)
         {
-            try { return await settingsService.LoadAsync().ConfigureAwait(false); }
+            try
+            {
+                var settings = await settingsService.LoadAsync().ConfigureAwait(false);
+                try
+                {
+                    var hardware = HardwareCapabilityService.Detect();
+                    var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
+                    bool Installed(AsrModelChoice choice) =>
+                        File.Exists(System.IO.Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
+                    var changed = DevicePresetService.ApplyRecommended(settings, hardware, Installed);
+                    if (changed)
+                    {
+                        await settingsService.SaveAsync(settings).ConfigureAwait(false);
+                        await AppLog.WriteAsync("info", "hardware", "DEVICE_PRESET_APPLIED",
+                            $"gpu={hardware.GpuName ?? "none"} vram={hardware.VramLabel} cuda={hardware.CudaAvailable} tier={settings.DevicePreset.Tier} " +
+                            $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration}").ConfigureAwait(false);
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+                {
+                    await AppLog.WriteAsync("warning", "hardware", "DEVICE_PRESET_FAILED", exception.Message, exception).ConfigureAwait(false);
+                }
+                return settings;
+            }
             finally { StartupProfiler.Mark("settings-load-end"); }
         }
 

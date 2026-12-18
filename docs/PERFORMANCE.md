@@ -201,3 +201,13 @@ build-win-cpu\bin\voxnexus-mt-cli.exe -m VoxNexus-MT-0.6B-Q4_0.gguf --list-langu
 2. 设置 → 自动语音识别：应显示默认模型 `Qwen3-ASR 1.7B Q4`、对齐模型 `qwen3-forced-aligner-0.6b-q8_0.gguf`、设备 `Auto`；运行目录应指向包内 `asr-worker\crispasr`。
 3. 设置 → AI：Provider 应为 `VoxNexus`，模型 `VoxNexus-MT-0.6B-Q4_0`，加速 `Auto`；运行目录指向包内 `asr-worker\voxnexus`。
 4. 打包验证记录见 `docs/PACKAGE_VERIFICATION.md`。
+
+## 7. 2.4.0 设备预设与显存分配
+
+- 本机实测：Tesla T10 16 GB，`nvidia-smi` 返回 16384 MB；启动 smoke test 自动写入 `DevicePreset.Tier = nvidia-12gb-plus`，ASR 选择 Qwen3-ASR 1.7B（CUDA）、翻译加速选择 VoxNexus GPU。
+- 预设规则（`DevicePresetService`）：
+  - NVIDIA CUDA 且显存 ≥ 12 GB：Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器 + VoxNexus GPU；可另装 Hy-MT3-1.8B Q4_K_M + llama.cpp 按需分阶段加载。
+  - NVIDIA CUDA 且显存 8–12 GB：Qwen3-ASR 0.6B（CUDA）+ VoxNexus CPU；为 Q8_0 对齐器、系统与播放器预留显存；可手动把 VoxNexus 切到 GPU，但不建议同时常驻 Hy-MT3。
+  - NVIDIA CUDA 且显存 3–8 GB：Qwen3-ASR 0.6B（CUDA）+ VoxNexus CPU。
+  - CPU / 无 CUDA：Qwen3-ASR 0.6B（CPU）+ VoxNexus CPU。
+- 8 GB 档位为基于显存预算的工程策略，本轮未在 8 GB 实机做吞吐/显存峰值实测；本机 16 GB 仅验证硬件探测与预设写入，不将其外推为 8 GB 实测结论。

@@ -328,9 +328,12 @@ public sealed class InferenceEngineTests
             batchCompleted: (batch, _) => { batches.Add(batch); return Task.CompletedTask; });
 
         Assert.Equal("T:Hello", result[first.Id]);
-        Assert.Equal("T:World", result[second.Id]);
-        Assert.Equal(["Hello", "World"], translator.Calls.Select(call => call.Text));
-        Assert.All(translator.Calls, call => Assert.Equal("Korean", call.Target));
+        Assert.Equal("World", result[second.Id]);
+        // Fragments "Hello" and "World" are one complete sentence, so the dedicated
+        // translator receives one request instead of two isolated fragments.
+        var call = Assert.Single(translator.Calls);
+        Assert.Equal("Hello World", call.Text);
+        Assert.Equal("Korean", call.Target);
         var batch = Assert.Single(batches);
         Assert.Equal(2, batch.Completed);
         Assert.Equal(2, batch.Total);

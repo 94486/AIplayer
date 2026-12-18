@@ -63,8 +63,15 @@ internal sealed partial class AiWorkflowController
 
                 provider ??= CreateLlmProvider();
                 disposable ??= provider as IDisposable;
-                service ??= new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine);
-                var batch = pending.Take(batchSize).ToArray();
+                service ??= new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine,
+                    TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
+                // Extend the realtime slice to the end of the current sentence (bounded by the
+// translation planner's MaxCues) so a sentence spanning several short ASR cues
+// is not cut in half at the batch boundary.
+                var take = Math.Min(batchSize, pending.Count);
+                var extendLimit = Math.Min(pending.Count, 12);
+                while (take > 0 && take < extendLimit && !SubtitlePunctuation.EndsSentence(pending[take - 1].Text)) take++;
+                var batch = pending.Take(take).ToArray();
                 pending.RemoveRange(0, batch.Length);
                 firstPendingAt = pending.Count > 0 ? DateTimeOffset.UtcNow : null;
                 var cuesById = batch.ToDictionary(cue => cue.Id);
@@ -120,7 +127,8 @@ internal sealed partial class AiWorkflowController
         SetTranslationProgressStatus(translatedBefore, track.Cues.Count);
         var provider = CreateLlmProvider();
         using var disposable = provider as IDisposable;
-        var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine);
+        var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine,
+            TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
         var cuesById = cues.ToDictionary(cue => cue.Id);
         var translated = await service.TranslateAsync(cues, _host.Settings.Llm.TranslationLanguage,
             batchCompleted: (batch, token) => ApplyTranslationBatchAsync(targetDocument,

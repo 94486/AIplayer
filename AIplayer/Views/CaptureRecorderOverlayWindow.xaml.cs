@@ -754,7 +754,8 @@ public sealed partial class CaptureRecorderOverlayWindow : Window
         return _ocrTranslator ??= new LlmService(
             new LlmProviderFactory(new WindowsCredentialService()).Create(_settings.Llm),
             _settings.Llm.Model,
-            _settings.Llm.ThinkingLevel, _settings.Llm.TranslationEngine);
+            _settings.Llm.ThinkingLevel, _settings.Llm.TranslationEngine,
+            AIplayer.Llm.TranslationGlossary.Parse(_settings.Llm.Glossary));
     }
 
     private static async Task CopyImageToClipboardAsync(string path)

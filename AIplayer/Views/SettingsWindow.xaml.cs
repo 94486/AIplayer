@@ -13,6 +13,7 @@ using Windows.UI;
 using WinRT.Interop;
 using AIplayer.Diagnostics;
 using AIplayer.Asr;
+using AIplayer.Hardware;
 using AIplayer.Llm;
 using AIplayer.Localization;
 using AIplayer.WindowsIntegration;
@@ -31,6 +32,7 @@ public sealed partial class SettingsWindow : Window
     private readonly WindowsCredentialService _credentials = new();
     private readonly WindowsFileAssociationService _fileAssociations = new();
     private AppSettings _settings = new();
+    private HardwareProfile _hardware = HardwareProfile.CpuOnly;
     private AppWindow? _appWindow;
     private CancellationTokenSource? _asrInstallCancellation;
     private readonly HashSet<ListView> _loadedFontLists = [];
@@ -105,7 +107,12 @@ public sealed partial class SettingsWindow : Window
 
     private static void StabilizeSettingsControlHeights(DependencyObject element)
     {
-        if (element is TextBox or PasswordBox or ComboBox or NumberBox or DropDownButton or CheckBox)
+        // Leave multiline editors (the glossary) at their natural height.
+        if (element is TextBox { AcceptsReturn: true })
+        {
+            ((FrameworkElement)element).MinHeight = 104;
+        }
+        else if (element is TextBox or PasswordBox or ComboBox or NumberBox or DropDownButton or CheckBox)
             ((FrameworkElement)element).Height = 40;
 
         var childCount = VisualTreeHelper.GetChildrenCount(element);
@@ -140,7 +147,7 @@ public sealed partial class SettingsWindow : Window
         // preserving the full branded sidebar on desktop widths.
         SettingsSidebarColumn.Width = new GridLength(narrow ? 176 : compact ? 204 : 232);
 
-        var labelWidth = narrow ? 120 : compact ? 160 : 220;
+        var labelWidth = narrow ? 132 : compact ? 164 : 200;
         var columnSpacing = narrow ? 12 : compact ? 16 : 20;
         UpdateSettingsGridWidths(Root, labelWidth, columnSpacing);
     }
@@ -151,7 +158,7 @@ public sealed partial class SettingsWindow : Window
             grid.ColumnDefinitions.Count == 2 &&
             grid.ColumnDefinitions[0].Width.IsAbsolute &&
             grid.ColumnDefinitions[1].Width.IsStar &&
-            grid.ColumnDefinitions[0].Width.Value is 120 or 160 or 220)
+            grid.ColumnDefinitions[0].Width.Value is 132 or 164 or 200 or 120 or 160 or 220)
         {
             grid.ColumnDefinitions[0].Width = new GridLength(labelWidth);
             grid.ColumnSpacing = columnSpacing;
@@ -164,8 +171,8 @@ public sealed partial class SettingsWindow : Window
 
     private void OnSettingsSectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var selectedIndex = Math.Clamp(SettingsSectionList.SelectedIndex, 0, 7);
-        FrameworkElement[] sections = [GeneralSection, AssociationsSection, PlaybackSection, SubtitleSection, AsrSection, NetworkSection, CaptureSection, LlmSection];
+        var selectedIndex = Math.Clamp(SettingsSectionList.SelectedIndex, 0, 6);
+        FrameworkElement[] sections = [GeneralSection, PlaybackSection, SubtitleSection, AiSection, CaptureSection, NetworkSection, AssociationsSection];
         for (var index = 0; index < sections.Length; index++) sections[index].Visibility = index == selectedIndex ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -261,14 +268,18 @@ public sealed partial class SettingsWindow : Window
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         _settings = await _service.LoadAsync();
+        _hardware = HardwareCapabilityService.Detect();
         ApplyTheme(_settings.General.Theme);
         LanguageCombo.SelectedItem = Languages.FirstOrDefault(option => option.Value == _settings.General.Language); ThemeCombo.SelectedItem = _settings.General.Theme; UiFontButton.Content = _settings.General.UiFontFamily; RecentCountBox.Value = _settings.General.RecentMediaCount; ResumeCheck.IsChecked = _settings.General.ResumePlayback; DefaultFolderBox.Text = _settings.General.DefaultFolder ?? string.Empty;
         HardwareCombo.SelectedItem = _settings.Playback.HardwareDecoder; HdrOutputCombo.SelectedItem = _settings.Playback.HdrOutput; RtxCombo.SelectedItem = _settings.Playback.RtxVideoSuperResolution; VolumeBox.Value = _settings.Playback.DefaultVolume; SeekBox.Value = _settings.Playback.SeekIntervalSeconds; ToolbarIconSizeCombo.SelectedIndex = _settings.Playback.UseLargeToolbarIcons ? 1 : 0;
         RendererBox.Text = _settings.Playback.Renderer; AudioLanguageBox.Text = _settings.Playback.DefaultAudioLanguage ?? string.Empty; SubtitleLanguageBox.Text = _settings.Playback.DefaultSubtitleLanguage ?? string.Empty;
         SubtitleFontButton.Content = _settings.Subtitle.FontFamily; SubtitleSizeBox.Value = _settings.Subtitle.FontSize; SubtitleOffsetBox.Value = _settings.Subtitle.SyncOffsetMs; CueDurationBox.Value = _settings.Subtitle.Segmentation.MaximumCueSeconds; SetColorPicker(SubtitleColorPicker, SubtitleColorPreview, SubtitleColorValue, _settings.Subtitle.Color, Color.FromArgb(255, 255, 255, 255)); SetColorPicker(SubtitleBackgroundPicker, SubtitleBackgroundPreview, SubtitleBackgroundValue, _settings.Subtitle.Background, Color.FromArgb(128, 0, 0, 0)); OutlineBox.Value = _settings.Subtitle.Outline; BottomMarginBox.Value = _settings.Subtitle.BottomMargin; EncodingBox.Text = _settings.Subtitle.Encoding; MinCueDurationBox.Value = _settings.Subtitle.Segmentation.MinimumCueSeconds; MaxLinesBox.Value = _settings.Subtitle.Segmentation.MaximumLines; TargetCharsBox.Value = _settings.Subtitle.Segmentation.TargetCharactersPerLine; SilenceSplitBox.Value = _settings.Subtitle.Segmentation.SilenceSplitSeconds; MaximumCpsBox.Value = _settings.Subtitle.Segmentation.MaximumCharactersPerSecond;
-        AsrModelCombo.SelectedIndex = Math.Clamp((int)_settings.Asr.Model, 0, AsrModelOptions.Count - 1); UpdateAsrModelPaths(); UpdateAsrAccelerationSummary(); AsrWorkerFolderBox.Text = _settings.Asr.WorkerDirectory ?? string.Empty; CrispAsrRuntimeBox.Text = _settings.Asr.CrispAsrRuntimeDirectory; AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory; AsrDeviceCombo.SelectedItem = _settings.Asr.Device; PrecisionCombo.SelectedItem = _settings.Asr.Precision; VadCheck.IsChecked = _settings.Asr.UseVad; PlaybackCaptionModeCombo.SelectedIndex = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto ? 1 : 0; AsrLanguageBox.Text = _settings.Asr.Language; ChunkDurationBox.Value = _settings.Asr.ChunkDurationSeconds;
+        AsrModelCombo.SelectedIndex = IndexOfAsrChoice(_settings.Asr.Model); UpdateAsrModelPaths(); UpdateAsrAccelerationSummary(); AsrWorkerFolderBox.Text = _settings.Asr.WorkerDirectory ?? string.Empty; CrispAsrRuntimeBox.Text = _settings.Asr.CrispAsrRuntimeDirectory; AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory; AsrDeviceCombo.SelectedItem = _settings.Asr.Device; PrecisionCombo.SelectedItem = _settings.Asr.Precision; VadCheck.IsChecked = _settings.Asr.UseVad; PlaybackCaptionModeCombo.SelectedIndex = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto ? 1 : 0; AsrLanguageBox.Text = _settings.Asr.Language; ChunkDurationBox.Value = _settings.Asr.ChunkDurationSeconds;
         NetworkTimeoutBox.Value = _settings.Network.TimeoutSeconds; ProxyBox.Text = _settings.Network.Proxy ?? string.Empty; CaptureFolderBox.Text = _settings.Capture.CaptureFolder ?? string.Empty; CameraIdBox.Text = _settings.Capture.CameraDeviceId ?? string.Empty; MicrophoneIdBox.Text = _settings.Capture.MicrophoneDeviceId ?? string.Empty; CaptureWidthBox.Value = _settings.Capture.Width; CaptureHeightBox.Value = _settings.Capture.Height; CaptureFpsBox.Value = _settings.Capture.FrameRate; SetColorPicker(CaptionTextColorPicker, CaptionTextColorPreview, CaptionTextColorValue, _settings.Capture.CaptionTextColor, Color.FromArgb(255, 255, 255, 255)); SetColorPicker(CaptionBackgroundPicker, CaptionBackgroundPreview, CaptionBackgroundValue, _settings.Capture.CaptionBackgroundColor, Color.FromArgb(160, 0, 0, 0)); CaptionSizeBox.Value = _settings.Capture.CaptionFontSize; CaptionPositionCombo.SelectedItem = _settings.Capture.CaptionPosition; CaptionLinesBox.Value = _settings.Capture.CaptionMaximumLines;
-        ProviderCombo.SelectedItem = _settings.Llm.Provider.Equals("Unsloth", StringComparison.OrdinalIgnoreCase) ? "Unsloth Desktop" : _settings.Llm.Provider; ModelBox.Text = _settings.Llm.Model ?? string.Empty; ThinkingCombo.SelectedItem = _settings.Llm.ThinkingLevel; var translationLanguage = TranslationLanguages.Find(_settings.Llm.TranslationLanguage); TranslationLanguageCombo.SelectedItem = translationLanguage; TranslationLanguageCombo.Text = translationLanguage?.Label ?? _settings.Llm.TranslationLanguage; BaseUrlBox.Text = _settings.Llm.BaseUrl ?? string.Empty; VoxNexusRuntimeBox.Text = _settings.Llm.VoxNexusRuntimeDirectory ?? string.Empty; VoxNexusModelBox.Text = _settings.Llm.VoxNexusModelPath ?? string.Empty; VoxNexusAccelerationCombo.SelectedItem = _settings.Llm.VoxNexusAcceleration; TranslationEngineCombo.SelectedIndex = _settings.Llm.TranslationEngine == TranslationEngine.TranslationModel ? 1 : 0;
+        ProviderCombo.SelectedItem = _settings.Llm.Provider.Equals("Unsloth", StringComparison.OrdinalIgnoreCase) ? "Unsloth Desktop" : _settings.Llm.Provider; ModelBox.Text = _settings.Llm.Model ?? string.Empty; ThinkingCombo.SelectedItem = _settings.Llm.ThinkingLevel; var translationLanguage = TranslationLanguages.Find(_settings.Llm.TranslationLanguage); TranslationLanguageCombo.SelectedItem = translationLanguage; TranslationLanguageCombo.Text = translationLanguage?.Label ?? _settings.Llm.TranslationLanguage; BaseUrlBox.Text = _settings.Llm.BaseUrl ?? string.Empty; VoxNexusRuntimeBox.Text = _settings.Llm.VoxNexusRuntimeDirectory ?? string.Empty; VoxNexusModelBox.Text = _settings.Llm.VoxNexusModelPath ?? string.Empty; VoxNexusAccelerationCombo.SelectedItem = _settings.Llm.VoxNexusAcceleration; TranslationEngineCombo.SelectedIndex = _settings.Llm.TranslationEngine == TranslationEngine.TranslationModel ? 1 : 0; GlossaryBox.Text = _settings.Llm.Glossary ?? string.Empty;
+        UpdateLlmProviderVisibility();
+        UpdateHardwarePresetDisplay();
+        UpdateAsrAccelerationSummary();
         var rtx = new GraphicsCapabilityService().DetectRtxVideoSuperResolution();
         RtxStatusText.Text = rtx.Status;
         if (!rtx.IsSupported) { RtxCombo.SelectedItem = RtxVideoSuperResolutionMode.Off; RtxCombo.IsEnabled = false; }
@@ -435,18 +446,70 @@ public sealed partial class SettingsWindow : Window
 
     private void OnAsrDeviceSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateAsrAccelerationSummary();
 
+    private static int IndexOfAsrChoice(AsrModelChoice choice)
+    {
+        for (var index = 0; index < AsrModels.All.Count; index++)
+            if (AsrModels.All[index].Choice == choice) return index;
+        return 0;
+    }
+
+    private AsrModelChoice SelectedAsrChoice() =>
+        AsrModels.All[Math.Clamp(AsrModelCombo.SelectedIndex, 0, AsrModels.All.Count - 1)].Choice;
+
     private void UpdateAsrModelPaths()
     {
-        var choice = (AsrModelChoice)Math.Clamp(AsrModelCombo.SelectedIndex, 0, AsrModels.All.Count - 1);
+        var choice = SelectedAsrChoice();
         var descriptor = AsrModels.Get(choice);
         AsrModelBox.Text = descriptor.FileName;
         AlignerBox.Text = descriptor.UsesForcedAligner ? AsrSettings.DefaultAlignerId : "—";
+        if (AsrRuntimeSelectionDescriptionText is not null)
+            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {descriptor.Description}";
+    }
+
+    private bool IsAsrModelInstalled(AsrModelChoice choice)
+    {
+        try
+        {
+            var workerDirectory = ResolveAsrWorkerDirectory(AsrWorkerFolderBox.Text);
+            return File.Exists(Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
+        }
+        catch (InvalidOperationException) { return false; }
+    }
+
+    private void UpdateHardwarePresetDisplay()
+    {
+        if (HardwareStatusText is null || HardwarePresetText is null) return;
+        var preset = DevicePresetService.Recommend(_hardware);
+        var gpu = string.IsNullOrWhiteSpace(_hardware.GpuName) ? "未检测到 NVIDIA GPU" : _hardware.GpuName;
+        HardwareStatusText.Text = $"{gpu} · 显存 {_hardware.VramLabel} · CUDA {(_hardware.CudaAvailable ? "可用" : "不可用")} · CPU {_hardware.LogicalCores} 线程";
+        var recommendedModel = AsrModels.Get(preset.AsrModel);
+        var installedNote = IsAsrModelInstalled(preset.AsrModel)
+            ? "已安装"
+            : $"未找到 {recommendedModel.FileName}（导入/安装资源包后启用；缺失时会回退到已安装的模型）";
+        HardwarePresetText.Text = $"{preset.Label} 推荐：{recommendedModel.ShortLabel}（{preset.AsrDevice}）+ VoxNexus（{preset.VoxAcceleration}）\n{preset.Summary}\n{preset.OptionalTranslationNote}\n{installedNote}";
+    }
+
+    private void OnApplyRecommendedPresetClick(object sender, RoutedEventArgs e)
+    {
+        var preset = DevicePresetService.Recommend(_hardware);
+        var effectiveModel = DevicePresetService.EffectiveAsrModel(preset, IsAsrModelInstalled);
+        AsrModelCombo.SelectedIndex = IndexOfAsrChoice(effectiveModel);
+        AsrDeviceCombo.SelectedItem = preset.AsrDevice;
+        if (ProviderCombo.SelectedItem?.ToString() is null or "VoxNexus")
+            VoxNexusAccelerationCombo.SelectedItem = preset.VoxAcceleration;
+        UpdateAsrModelPaths();
+        UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
+        StatusBar.Title = "推荐配置已填入";
+        StatusBar.Message = "已按当前硬件选择 ASR 与翻译加速方式，点击“保存”后生效；仍可随时手动修改。";
+        StatusBar.Severity = InfoBarSeverity.Success;
+        StatusBar.IsOpen = true;
     }
 
     private void UpdateAsrAccelerationSummary()
     {
         if (AsrAccelerationSummaryText is null || AsrModelCombo is null || AsrDeviceCombo is null) return;
-        var choice = (AsrModelChoice)Math.Clamp(AsrModelCombo.SelectedIndex, 0, AsrModels.All.Count - 1);
+        var choice = SelectedAsrChoice();
         var kind = AsrModels.KindOf(choice);
         var device = (AsrDevice)(AsrDeviceCombo.SelectedItem ?? AsrDevice.Auto);
         var asrOnGpu = device != AsrDevice.Cpu;
@@ -462,13 +525,14 @@ public sealed partial class SettingsWindow : Window
                 VoxNexusAcceleration.Cpu => "VoxNexus CPU",
                 _ => ThreadBudget.CudaAvailable ? "VoxNexus GPU (Auto)" : "VoxNexus CPU (Auto)"
             }
-            : $"{provider} (CPU/remote)";
+            : $"{provider} (外部或独立进程)";
         var (asrMs, mtMs) = InferenceMetrics.Snapshot();
         var perf = asrMs > 0
             ? $"RTF {InferenceMetrics.AsrRtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} · ASR {asrMs} ms" +
               (InferenceMetrics.MtCharactersPerSecond > 0 ? $" · MT {InferenceMetrics.MtCharactersPerSecond.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} chars/s" : "")
-            : "no inference samples yet";
-        AsrAccelerationSummaryText.Text = $"CUDA: {(ThreadBudget.CudaAvailable ? "available" : "not found")} · ASR: {threads} threads ({device}) · MT: {mtLabel} · {perf}";
+            : "尚无推理样本";
+        var gpuInfo = _hardware.GpuName is { Length: > 0 } gpuName ? $"{gpuName} ({_hardware.VramLabel})" : "未检测到 NVIDIA GPU";
+        AsrAccelerationSummaryText.Text = $"GPU: {gpuInfo} · CUDA: {(ThreadBudget.CudaAvailable ? "可用" : "不可用")} · ASR: {threads} 线程（{device}）· 翻译: {mtLabel} · {perf}";
     }
 
     private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
@@ -479,9 +543,31 @@ public sealed partial class SettingsWindow : Window
         ApiKeyBox.Password = provider is null ? string.Empty : _credentials.Read(CredentialIdentifier.ForLlm(provider))?.Secret
             ?? (provider == "Unsloth Desktop" ? _credentials.Read(CredentialIdentifier.ForLlm("Unsloth"))?.Secret : null)
             ?? string.Empty;
-        ThinkingCombo.IsEnabled = provider is "Unsloth Desktop" or "Google" or "OllamaCloud" or "OpenCodeGo" or "OpenCodeZen";
+        ThinkingCombo.IsEnabled = provider is "Unsloth Desktop";
         BaseUrlBox.IsEnabled = provider is "Unsloth Desktop" or "llama.cpp" or "Hy-MT3" or "Ollama" or "LM Studio";
+        UpdateLlmProviderVisibility();
         UpdateAsrAccelerationSummary();
+    }
+
+    private void UpdateLlmProviderVisibility()
+    {
+        if (VoxNexusPanel is null || ExternalProviderPanel is null) return;
+        var provider = ProviderCombo.SelectedItem?.ToString() ?? LlmSettings.DefaultLocalProvider;
+        var isVox = provider.Equals("VoxNexus", StringComparison.OrdinalIgnoreCase);
+        VoxNexusPanel.Visibility = isVox ? Visibility.Visible : Visibility.Collapsed;
+        ExternalProviderPanel.Visibility = isVox ? Visibility.Collapsed : Visibility.Visible;
+        if (ProviderHintText is not null)
+        {
+            ProviderHintText.Text = provider switch
+            {
+                "VoxNexus" => "VoxNexus 是默认翻译引擎，完全离线；字幕会先合并为完整句并结合上下文再翻译，术语表在译后保护还原。",
+                "Hy-MT3" => "Hy-MT3 可选方案：用 llama.cpp 的 llama-server 加载 Hy-MT3-1.8B-Q4_K_M.gguf，Base URL 填 http://127.0.0.1:8080/v1/，Model id 填服务端模型别名（无需 API key）；也兼容其他 OpenAI 兼容本地服务。",
+                "llama.cpp" => "llama.cpp：连接已启动的 llama-server（默认 http://127.0.0.1:8080/v1/），可点击“Sync models”或在 Model id 手动填写加载的模型别名。",
+                "Ollama" => "Ollama：默认连接 http://localhost:11434/v1/，可点击“Sync models”读取本机模型。",
+                "LM Studio" => "LM Studio：默认连接 http://localhost:1234/v1/，先在 LM Studio 中启动本地服务器。",
+                _ => "Unsloth Desktop：默认连接 http://127.0.0.1:8888/v1/；按服务要求填写 Base URL、Model id 与 API key。"
+            };
+        }
     }
 
     private void OnVoxNexusAccelerationChanged(object sender, SelectionChangedEventArgs e) => UpdateAsrAccelerationSummary();
@@ -519,6 +605,7 @@ public sealed partial class SettingsWindow : Window
             _settings.Asr.CrispAsrRuntimeDirectory = AsrRuntimePaths.CrispAsrRuntimeDirectory;
             _settings.Asr.ModelPath = AsrModels.FileNameFor(_settings.Asr.Model);
             _settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
+            UpdateHardwarePresetDisplay();
             var saveError = await TrySaveSettingsAsync("ASR_INSTALL_SETTINGS_SAVE_FAILED");
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallProgressBar.Value = 100;
@@ -620,6 +707,7 @@ public sealed partial class SettingsWindow : Window
             _settings.Asr.CrispAsrRuntimeDirectory = AsrRuntimePaths.CrispAsrRuntimeDirectory;
             _settings.Asr.ModelPath = AsrModels.FileNameFor(_settings.Asr.Model);
             _settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
+            UpdateHardwarePresetDisplay();
             var saveError = await TrySaveSettingsAsync("OFFLINE_PACK_SETTINGS_SAVE_FAILED");
             AsrInstallProgressBar.IsIndeterminate = false;
             AsrInstallProgressBar.Value = 100;
@@ -742,8 +830,8 @@ public sealed partial class SettingsWindow : Window
             "requirements" => F("AsrInstallRequirementsMessage", update.Message),
             "requirements-skipped" => F("AsrInstallRequirementsSkippedMessage", update.Message),
             "requirements-complete" => L("AsrInstallRequirementsCompleteMessage"),
-            "asr-skipped" or "aligner-skipped" or "parakeet-skipped" or "voxnexus-skipped" => F("AsrInstallModelSkippedMessage", update.Message),
-            "asr" or "aligner" or "parakeet" or "voxnexus" => F("AsrInstallModelMessage", update.Message, detail),
+            "asr-lite-skipped" or "asr-skipped" or "aligner-skipped" or "parakeet-skipped" or "voxnexus-skipped" => F("AsrInstallModelSkippedMessage", update.Message),
+            "asr-lite" or "asr" or "aligner" or "parakeet" or "voxnexus" => F("AsrInstallModelMessage", update.Message, detail),
             "complete" => L("AsrInstallCompleteMessage"),
             _ => detail
         };

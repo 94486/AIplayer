@@ -3,7 +3,7 @@
     <Grid x:Name="Root" MinWidth="820" Padding="0" RowSpacing="0" Loaded="OnLoaded" SizeChanged="OnSettingsLayoutSizeChanged" Background="{ThemeResource AppBackgroundBrush}">
         <Grid.Resources>
             <Style x:Key="SettingsCardStyle" TargetType="Border">
-                <Setter Property="Padding" Value="20" />
+                <Setter Property="Padding" Value="22" />
                 <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -12,57 +12,69 @@
             <Style x:Key="SettingsCardTitleStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="15" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Margin" Value="0,0,0,14" />
+                <Setter Property="Margin" Value="0,0,0,4" />
                 <Setter Property="TextWrapping" Value="Wrap" />
                 <Setter Property="CharacterSpacing" Value="10" />
             </Style>
-            <Style x:Key="SettingsSectionHeadingStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{ThemeResource BrandAccentBrush}" />
-                <Setter Property="CharacterSpacing" Value="20" />
-                <Setter Property="Margin" Value="2,2,0,0" />
+            <Style x:Key="SettingsCardDescriptionStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="LineHeight" Value="18" />
+                <Setter Property="Opacity" Value="0.68" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Margin" Value="0,0,0,14" />
+            </Style>
+            <Style x:Key="SettingsRowLabelStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13.5" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Opacity" Value="0.9" />
+            </Style>
+            <Style x:Key="SettingsSectionNoteStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="LineHeight" Value="18" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Opacity" Value="0.66" />
+            </Style>
+            <Style x:Key="SettingsNavItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="44" />
+                <Setter Property="Padding" Value="12,4" />
+                <Setter Property="Margin" Value="0,2" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="SettingsNavTextStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13.5" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             </Style>
             <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
                 <Setter Property="Height" Value="40" />
                 <Setter Property="MinHeight" Value="40" />
                 <Setter Property="MaxHeight" Value="40" />
-                <Setter Property="MaxWidth" Value="360" />
+                <Setter Property="MaxWidth" Value="420" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="CornerRadius" Value="8" />
             </Style>
             <Style TargetType="NumberBox">
-                <Setter Property="MaxWidth" Value="180" />
+                <Setter Property="MaxWidth" Value="200" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+            <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+                <Setter Property="MaxWidth" Value="520" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
                 <Setter Property="CornerRadius" Value="8" />
             </Style>
             <Style TargetType="TextBlock">
                 <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
-            <Style x:Key="SettingsCompactTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
-                <Setter Property="MaxWidth" Value="360" />
-                <Setter Property="HorizontalAlignment" Value="Left" />
-                <Setter Property="CornerRadius" Value="8" />
-            </Style>
-            <Style x:Key="SettingsNavItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
-                <Setter Property="MinHeight" Value="42" />
-                <Setter Property="Padding" Value="10,4" />
-                <Setter Property="Margin" Value="0,1" />
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-            </Style>
-            <Style x:Key="SettingsNavTextStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            </Style>
         </Grid.Resources>
         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid x:Name="SettingsLayout">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="SettingsSidebarColumn" Width="232" />
+                <ColumnDefinition x:Name="SettingsSidebarColumn" Width="228" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <!-- Branded navigation sidebar -->
@@ -92,13 +104,6 @@
                         <ListViewItem>
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE71B;" FontSize="15" VerticalAlignment="Center" />
-                                <TextBlock x:Uid="SettingsAssociationsSection" Grid.Column="1" Text="File associations" Style="{StaticResource SettingsNavTextStyle}" />
-                            </Grid>
-                        </ListViewItem>
-                        <ListViewItem>
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE768;" FontSize="15" VerticalAlignment="Center" />
                                 <TextBlock x:Uid="SettingsPlaybackSection" Grid.Column="1" Text="Playback" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
@@ -113,15 +118,8 @@
                         <ListViewItem>
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE720;" FontSize="15" VerticalAlignment="Center" />
-                                <TextBlock x:Uid="SettingsAsrSection" Grid.Column="1" Text="Speech recognition" Style="{StaticResource SettingsNavTextStyle}" />
-                            </Grid>
-                        </ListViewItem>
-                        <ListViewItem>
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE774;" FontSize="15" VerticalAlignment="Center" />
-                                <TextBlock x:Uid="SettingsNetworkSection" Grid.Column="1" Text="Network" Style="{StaticResource SettingsNavTextStyle}" />
+                                <FontIcon Glyph="&#xE99A;" FontSize="15" VerticalAlignment="Center" />
+                                <TextBlock x:Uid="SettingsAiSection" Grid.Column="1" Text="AI" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
                         </ListViewItem>
                         <ListViewItem>
@@ -134,8 +132,15 @@
                         <ListViewItem>
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <FontIcon Glyph="&#xE99A;" FontSize="15" VerticalAlignment="Center" />
-                                <TextBlock x:Uid="SettingsAiSection" Grid.Column="1" Text="AI" Style="{StaticResource SettingsNavTextStyle}" />
+                                <FontIcon Glyph="&#xE774;" FontSize="15" VerticalAlignment="Center" />
+                                <TextBlock x:Uid="SettingsNetworkSection" Grid.Column="1" Text="Network" Style="{StaticResource SettingsNavTextStyle}" />
+                            </Grid>
+                        </ListViewItem>
+                        <ListViewItem>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="20" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE71B;" FontSize="15" VerticalAlignment="Center" />
+                                <TextBlock x:Uid="SettingsAssociationsSection" Grid.Column="1" Text="File associations" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
                         </ListViewItem>
                     </ListView>
@@ -150,143 +155,273 @@
             <!-- Content column -->
             <Grid Grid.Column="1" RowSpacing="0">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                <Border Padding="28,20,28,12">
-                    <StackPanel Spacing="2">
-                        <TextBlock x:Uid="SettingsHeaderTitle" Text="Settings" FontSize="24" FontWeight="SemiBold" />
+                <Border Padding="30,22,30,12">
+                    <StackPanel Spacing="3">
+                        <TextBlock x:Uid="SettingsHeaderTitle" Text="Settings" FontSize="25" FontWeight="SemiBold" />
                         <TextBlock x:Uid="SettingsHeaderSubtitle" Text="Tune playback, subtitles, local speech recognition and offline translation." FontSize="12.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
                     </StackPanel>
                 </Border>
                 <Grid x:Name="SettingsBody" Grid.Row="1">
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="GeneralSection"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind GeneralHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-<Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="LanguageSetting" Text="Language" VerticalAlignment="Center" /><ComboBox x:Name="LanguageCombo" Grid.Column="1" ItemsSource="{x:Bind Languages}" />
-                <TextBlock x:Uid="ThemeSetting" Grid.Row="1" Text="Theme" VerticalAlignment="Center" /><ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind Themes}" />
-                <TextBlock x:Uid="UiFontSetting" Grid.Row="2" Text="UI font" VerticalAlignment="Center" /><DropDownButton x:Name="UiFontButton" Grid.Row="2" Grid.Column="1" Height="40" MinHeight="40" MaxHeight="40" MaxWidth="360" HorizontalAlignment="Left" VerticalAlignment="Center" HorizontalContentAlignment="Left"><DropDownButton.Flyout><Flyout x:Name="UiFontFlyout" Placement="BottomEdgeAlignedLeft" Opening="OnFontFlyoutOpening"><Grid Width="320" Height="300" MinHeight="300" MaxHeight="300"><ProgressRing x:Name="UiFontProgress" IsActive="True" HorizontalAlignment="Center" VerticalAlignment="Center" /><ListView x:Name="UiFontList" Height="300" MinHeight="300" MaxHeight="300" Visibility="Collapsed" SelectionChanged="OnFontListSelectionChanged" /></Grid></Flyout></DropDownButton.Flyout></DropDownButton>
-                <TextBlock x:Uid="RecentItemsSetting" Grid.Row="3" Text="Recent items" VerticalAlignment="Center" /><NumberBox x:Name="RecentCountBox" Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" SpinButtonPlacementMode="Inline" />
-                <CheckBox x:Uid="ResumeSetting" x:Name="ResumeCheck" Grid.Row="4" Grid.Column="1" Content="Resume playback position" />
-                <TextBlock x:Uid="DefaultFolderSetting" Grid.Row="5" Text="Default folder" VerticalAlignment="Center" /><Grid Grid.Row="5" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Button x:Uid="BrowseDefaultFolderButton" Grid.Column="1" Content="Browse…" Click="OnBrowseDefaultFolderClick" /><Button x:Uid="ClearDefaultFolderButton" Grid.Column="2" Content="Clear" Click="OnClearDefaultFolderClick" /></Grid><TextBox x:Uid="DefaultFolderBox" x:Name="DefaultFolderBox" Grid.Row="6" Grid.ColumnSpan="2" PlaceholderText="No default folder — opens Videos on startup" />
-            </Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="AssociationsSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel Spacing="14">
-                <TextBlock x:Uid="FileAssociationsHeading" Text="File associations" Style="{StaticResource SettingsCardTitleStyle}" />
-                <TextBlock x:Uid="FileAssociationsDescription" Text="Register AIplayer with Windows, then choose the default app for each media extension. Registration also adds AIplayer to Open with." TextWrapping="Wrap" Opacity="0.78" />
-                <ItemsControl x:Name="AssociationOptionsList" ItemsSource="{x:Bind AssociationOptions}">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Extension}" IsChecked="{Binding IsSelected, Mode=TwoWay}" MinWidth="92" Margin="0,2,12,2" /></DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock x:Name="AssociationStateText" TextWrapping="Wrap" Opacity="0.78" />
-                <StackPanel Spacing="8" HorizontalAlignment="Left">
-                    <Button x:Uid="RegisterAssociationsButton" x:Name="RegisterAssociationsButton" Content="Register with Windows" Click="OnRegisterAssociationsClick" />
-                    <Button x:Uid="UnregisterAndUnloadButton" x:Name="UnregisterAndUnloadButton" Content="Unregister and unload DLLs" Click="OnUnregisterAndUnloadClick" />
-                    <Button x:Uid="OpenDefaultAppsButton" Content="Open Windows default apps" Style="{StaticResource AccentButtonStyle}" Click="OnOpenDefaultAppsClick" />
-                </StackPanel>
-            </StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="PlaybackSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind PlaybackHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="HardwareDecoderSetting" Text="Hardware decoder" VerticalAlignment="Center" /><ComboBox x:Name="HardwareCombo" Grid.Column="1" ItemsSource="{x:Bind HardwareDecoders}" />
-                <TextBlock x:Uid="HdrOutputSetting" Grid.Row="1" Text="HDR output" VerticalAlignment="Center" /><ComboBox x:Name="HdrOutputCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind HdrOutputModes}" />
-                <TextBlock x:Uid="RtxSetting" Grid.Row="2" Text="RTX Video Super Resolution" VerticalAlignment="Center" /><ComboBox x:Name="RtxCombo" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Bind RtxModes}" />
-                <TextBlock x:Uid="DefaultVolumeSetting" Grid.Row="3" Text="Default volume" VerticalAlignment="Center" /><NumberBox x:Name="VolumeBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="130" SpinButtonPlacementMode="Inline" />
-                <TextBlock x:Uid="SeekIntervalSetting" Grid.Row="4" Text="Seek interval (seconds)" VerticalAlignment="Center" /><NumberBox x:Name="SeekBox" Grid.Row="4" Grid.Column="1" Minimum="1" Maximum="60" SpinButtonPlacementMode="Inline" />
-                <TextBlock x:Uid="ToolbarIconSizeSetting" Grid.Row="5" Text="Toolbar icon size" VerticalAlignment="Center" /><ComboBox x:Name="ToolbarIconSizeCombo" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind ToolbarIconSizeOptions}" />
-                <TextBlock x:Name="RtxStatusText" Grid.Row="6" Grid.ColumnSpan="2" TextWrapping="Wrap" Opacity="0.72" Margin="0,6,0,0" />
-            </Grid></StackPanel></Border>
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind PlaybackAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="RendererSetting" Text="Renderer" /><TextBox x:Name="RendererBox" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" /><TextBlock x:Uid="AudioLanguageSetting" Grid.Row="1" Text="Default audio language" /><TextBox x:Name="AudioLanguageBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" /><TextBlock x:Uid="SubtitleLanguageSetting" Grid.Row="2" Text="Default subtitle language" /><TextBox x:Name="SubtitleLanguageBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" />
-            </Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="SubtitleSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind SubtitleHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="FontSetting" Text="Font" VerticalAlignment="Center" /><DropDownButton x:Name="SubtitleFontButton" Grid.Column="1" Height="40" MinHeight="40" MaxHeight="40" MaxWidth="360" HorizontalAlignment="Left" VerticalAlignment="Center" HorizontalContentAlignment="Left"><DropDownButton.Flyout><Flyout x:Name="SubtitleFontFlyout" Placement="BottomEdgeAlignedLeft" Opening="OnFontFlyoutOpening"><Grid Width="320" Height="300" MinHeight="300" MaxHeight="300"><ProgressRing x:Name="SubtitleFontProgress" IsActive="True" HorizontalAlignment="Center" VerticalAlignment="Center" /><ListView x:Name="SubtitleFontList" Height="300" MinHeight="300" MaxHeight="300" Visibility="Collapsed" SelectionChanged="OnFontListSelectionChanged" /></Grid></Flyout></DropDownButton.Flyout></DropDownButton>
-                <TextBlock x:Uid="FontSizeSetting" Grid.Row="1" Text="Font size" VerticalAlignment="Center" /><NumberBox x:Name="SubtitleSizeBox" Grid.Row="1" Grid.Column="1" Minimum="8" Maximum="144" />
-                <TextBlock x:Uid="MaxCueDurationSetting" Grid.Row="2" Text="Maximum cue duration" VerticalAlignment="Center" /><NumberBox x:Name="CueDurationBox" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="20" />
-            </Grid></StackPanel></Border>
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind SubtitleAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="TextColorSetting" Text="Text color" VerticalAlignment="Center" /><Button x:Name="SubtitleColorButton" Grid.Column="1" Height="40" MaxWidth="360" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="SubtitleColorPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="SubtitleColorPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="SubtitleColorValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
-                <TextBlock x:Uid="BackgroundColorSetting" Grid.Row="1" Text="Background color" VerticalAlignment="Center" /><Button x:Name="SubtitleBackgroundButton" Grid.Row="1" Grid.Column="1" Height="40" MaxWidth="360" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="SubtitleBackgroundPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="SubtitleBackgroundPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="SubtitleBackgroundValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
-                <TextBlock x:Uid="OutlineSetting" Grid.Row="2" Text="Outline" /><NumberBox x:Name="OutlineBox" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="10" /><TextBlock x:Uid="BottomMarginSetting" Grid.Row="3" Text="Bottom margin" /><NumberBox x:Name="BottomMarginBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="500" /><TextBlock x:Uid="EncodingSetting" Grid.Row="4" Text="Encoding" /><TextBox x:Name="EncodingBox" Grid.Row="4" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" />
-                <TextBlock x:Uid="MinCueDurationSetting" Grid.Row="5" Text="Minimum cue duration" /><NumberBox x:Name="MinCueDurationBox" Grid.Row="5" Grid.Column="1" Minimum="0.1" Maximum="10" /><TextBlock x:Uid="MaximumLinesSetting" Grid.Row="6" Text="Maximum lines" /><NumberBox x:Name="MaxLinesBox" Grid.Row="6" Grid.Column="1" Minimum="1" Maximum="5" /><TextBlock x:Uid="TargetCharactersSetting" Grid.Row="7" Text="Target characters/line" /><NumberBox x:Name="TargetCharsBox" Grid.Row="7" Grid.Column="1" Minimum="5" Maximum="100" /><TextBlock x:Uid="SilenceSplitSetting" Grid.Row="8" Text="Silence split (seconds)" /><NumberBox x:Name="SilenceSplitBox" Grid.Row="8" Grid.Column="1" Minimum="0.1" Maximum="5" />
-                <TextBlock x:Uid="MaximumCpsSetting" Grid.Row="9" Text="Maximum characters/second" /><NumberBox x:Name="MaximumCpsBox" Grid.Row="9" Grid.Column="1" Minimum="1" Maximum="100" />
-                <TextBlock x:Uid="SubtitleOffsetSetting" Grid.Row="10" Text="Subtitle offset (ms)" VerticalAlignment="Center" /><NumberBox x:Name="SubtitleOffsetBox" Grid.Row="10" Grid.Column="1" Minimum="-3000" Maximum="3000" SmallChange="50" PlaceholderText="0" />
-            </Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="AsrSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind AsrHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <TextBlock x:Uid="AsrModelChoiceSetting" Text="Speech recognition model" VerticalAlignment="Center" /><ComboBox x:Name="AsrModelCombo" Grid.Column="1" ItemsSource="{x:Bind AsrModelOptions}" SelectionChanged="OnAsrModelSelectionChanged" />
-                <TextBlock x:Uid="AsrModelSetting" Grid.Row="1" Text="Model file" VerticalAlignment="Center" /><TextBox x:Name="AsrModelBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" />
-                <TextBlock x:Uid="AlignerSetting" Grid.Row="2" Text="ForcedAligner model" VerticalAlignment="Center" /><TextBox x:Name="AlignerBox" Grid.Row="2" Grid.Column="1" IsReadOnly="True" />
-                <TextBlock x:Uid="CrispAsrRuntimeSetting" Grid.Row="3" Text="CrispASR runtime" VerticalAlignment="Center" /><TextBox x:Name="CrispAsrRuntimeBox" Grid.Row="3" Grid.Column="1" IsReadOnly="True" />
-                <TextBlock x:Uid="DeviceSetting" Grid.Row="4" Text="Device" VerticalAlignment="Center" /><ComboBox x:Name="AsrDeviceCombo" Grid.Row="4" Grid.Column="1" ItemsSource="{x:Bind AsrDevices}" SelectionChanged="OnAsrDeviceSelectionChanged" />
-                <TextBlock x:Uid="PrecisionSetting" Grid.Row="5" Text="Precision" VerticalAlignment="Center" /><ComboBox x:Name="PrecisionCombo" IsEnabled="False" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind Precisions}" />
-                <StackPanel Grid.Row="6" Grid.Column="1" Spacing="8"><TextBlock x:Uid="AsrRuntimeSelectionDescription" x:Name="AsrRuntimeSelectionDescriptionText" TextWrapping="Wrap" Opacity="0.78" /><TextBlock x:Name="AsrAccelerationSummaryText" TextWrapping="Wrap" FontSize="12" Opacity="0.68" /><CheckBox x:Uid="VadSetting" x:Name="VadCheck" Content="Use Silero VAD" /></StackPanel>
-            </Grid></StackPanel></Border>
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel Spacing="10">
-                <TextBlock x:Uid="AsrInstallationHeading" Text="ASR installation" Style="{StaticResource SettingsCardTitleStyle}" />
-                <TextBlock x:Uid="AsrInstallationDescription" Text="Installs the CrispASR native runtime and the Qwen3 GGUF models into the asr-worker folder below. FFmpeg is installed into the same folder unless it is already available on PATH, which takes priority. Existing components are skipped." TextWrapping="Wrap" Opacity="0.78" />
-                <TextBlock x:Uid="AsrWorkerFolderSetting" Text="asr-worker folder" />
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBox x:Uid="AsrWorkerFolderInput" x:Name="AsrWorkerFolderBox" PlaceholderText="Empty uses the asr-worker folder beside the executable" TextChanged="OnAsrWorkerFolderChanged" />
-                    <Button x:Uid="BrowseAsrWorkerFolderButton" Grid.Column="1" Content="Browse…" Click="OnBrowseAsrWorkerFolderClick" />
-                    <Button x:Uid="ClearAsrWorkerFolderButton" Grid.Column="2" Content="Clear" Click="OnClearAsrWorkerFolderClick" />
-                </Grid>
-                <TextBox x:Name="AsrModelFolderBox" IsReadOnly="True" />
-                <Grid ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Button x:Uid="InstallAsrButton" x:Name="InstallAsrButton" Content="Install" Style="{StaticResource AccentButtonStyle}" Click="OnInstallAsrClick" />
-                    <Button x:Uid="ImportOfflinePackButton" x:Name="ImportOfflinePackButton" Grid.Column="1" Content="Import offline pack…" Click="OnImportOfflinePackClick" />
-                    <TextBlock x:Name="AsrInstallStatusText" Grid.Column="2" VerticalAlignment="Center" TextWrapping="Wrap" />
-                </Grid>
-                <ProgressBar x:Name="AsrInstallProgressBar" Minimum="0" Maximum="100" Visibility="Collapsed" />
-            </StackPanel></Border>
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind AsrProcessingHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><TextBlock x:Uid="LanguageSetting" Text="Language" VerticalAlignment="Center" /><TextBox x:Name="AsrLanguageBox" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" /><TextBlock x:Uid="ChunkDurationSetting" Grid.Row="1" Text="Chunk duration (seconds)" VerticalAlignment="Center" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="1" Grid.Column="1" Minimum="5" Maximum="30" /></Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="NetworkSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind NetworkHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><TextBlock x:Uid="TimeoutSetting" Text="Timeout (seconds)" VerticalAlignment="Center" /><NumberBox x:Name="NetworkTimeoutBox" Grid.Column="1" Minimum="5" Maximum="300" /><TextBlock x:Uid="ProxySetting" Grid.Row="1" Text="Proxy" VerticalAlignment="Center" /><TextBox x:Uid="ProxyInput" x:Name="ProxyBox" Grid.Row="1" Grid.Column="1" PlaceholderText="System default when empty" Style="{StaticResource SettingsCompactTextBoxStyle}" /></Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="CaptureSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,24">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind CaptureHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><TextBlock x:Uid="CaptureFolderSetting" Text="Capture folder" VerticalAlignment="Center" /><Grid Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Button x:Uid="BrowseCaptureFolderButton" Grid.Column="1" Content="Browse…" Click="OnBrowseCaptureFolderClick" /><Button x:Uid="ClearCaptureFolderButton" Grid.Column="2" Content="Clear" Click="OnClearCaptureFolderClick" /></Grid><TextBox x:Uid="CaptureFolderBox" x:Name="CaptureFolderBox" Grid.Row="1" Grid.ColumnSpan="2" PlaceholderText="Pictures folder when empty" /><TextBlock x:Uid="CameraIdSetting" Grid.Row="2" Text="Camera device id" VerticalAlignment="Center" /><TextBox x:Name="CameraIdBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" /><TextBlock x:Uid="MicrophoneIdSetting" Grid.Row="3" Text="Microphone device id" VerticalAlignment="Center" /><TextBox x:Name="MicrophoneIdBox" Grid.Row="3" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" /><TextBlock x:Uid="WidthSetting" Grid.Row="4" Text="Width" VerticalAlignment="Center" /><NumberBox x:Name="CaptureWidthBox" Grid.Row="4" Grid.Column="1" Minimum="160" Maximum="7680" /><TextBlock x:Uid="HeightSetting" Grid.Row="5" Text="Height" VerticalAlignment="Center" /><NumberBox x:Name="CaptureHeightBox" Grid.Row="5" Grid.Column="1" Minimum="120" Maximum="4320" /><TextBlock x:Uid="FrameRateSetting" Grid.Row="6" Text="Frame rate" VerticalAlignment="Center" /><NumberBox x:Name="CaptureFpsBox" Grid.Row="6" Grid.Column="1" Minimum="1" Maximum="240" />
-                 <TextBlock x:Uid="CaptionSizeSetting" Grid.Row="7" Text="Caption size" /><NumberBox x:Name="CaptionSizeBox" Grid.Row="7" Grid.Column="1" Minimum="8" Maximum="144" /><TextBlock x:Uid="CaptionTextColorSetting" Grid.Row="8" Text="Caption text color" VerticalAlignment="Center" /><Button x:Name="CaptionTextColorButton" Grid.Row="8" Grid.Column="1" Height="40" MaxWidth="360" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="CaptionTextColorPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="CaptionTextColorPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="CaptionTextColorValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button><TextBlock x:Uid="CaptionBackgroundSetting" Grid.Row="9" Text="Caption background" VerticalAlignment="Center" /><Button x:Name="CaptionBackgroundButton" Grid.Row="9" Grid.Column="1" Height="40" MaxWidth="360" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="CaptionBackgroundPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="CaptionBackgroundPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="CaptionBackgroundValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button><TextBlock x:Uid="CaptionPositionSetting" Grid.Row="10" Text="Caption position" /><ComboBox x:Name="CaptionPositionCombo" Grid.Row="10" Grid.Column="1" ItemsSource="{x:Bind CaptionPositions}" /><TextBlock x:Uid="CaptionLinesSetting" Grid.Row="11" Text="Caption maximum lines" /><NumberBox x:Name="CaptionLinesBox" Grid.Row="11" Grid.Column="1" Minimum="1" Maximum="6" />
-            </Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
-                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="LlmSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="24,4,24,28">
-            <Border Style="{StaticResource SettingsCardStyle}"><StackPanel><TextBlock Text="{x:Bind LlmHeading}" Style="{StaticResource SettingsCardTitleStyle}" /><Grid ColumnSpacing="20" RowSpacing="12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-    <RowDefinition Height="Auto" />
-</Grid.RowDefinitions>
-                <TextBlock x:Uid="ProviderSetting" Text="Provider" VerticalAlignment="Center" /><ComboBox x:Name="ProviderCombo" Grid.Column="1" ItemsSource="{x:Bind Providers}" SelectionChanged="OnProviderChanged" />
-                <TextBlock x:Uid="BaseUrlSetting" Grid.Row="1" Text="Base URL" VerticalAlignment="Center" /><TextBox x:Uid="BaseUrlInput" x:Name="BaseUrlBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Provider default (for example http://127.0.0.1:8080/v1/)" />
-                <TextBlock x:Uid="ModelIdSetting" Grid.Row="2" Text="Model id" VerticalAlignment="Center" /><Grid Grid.Row="2" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox x:Name="ModelBox" /><Button x:Uid="SyncModelsButton" Grid.Column="1" Content="Sync models" Click="OnSyncModelsClick" /></Grid>
-                <TextBlock x:Uid="ThinkingSetting" Grid.Row="3" Text="Thinking level" VerticalAlignment="Center" /><ComboBox x:Name="ThinkingCombo" Grid.Row="3" Grid.Column="1" ItemsSource="{x:Bind ThinkingLevels}" />
-                <TextBlock x:Uid="ApiKeySetting" Grid.Row="4" Text="API key" VerticalAlignment="Center" /><Grid Grid.Row="4" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><PasswordBox x:Uid="ApiKeyInput" x:Name="ApiKeyBox" PlaceholderText="Stored in Windows Credential Manager" /><Button x:Uid="ClearApiKeyButton" Grid.Column="1" Content="Clear stored key" Click="OnClearApiKeyClick" /></Grid>
-                <TextBlock x:Uid="TranslationLanguageSetting" Grid.Row="5" Text="Translation language" /><ComboBox x:Name="TranslationLanguageCombo" Grid.Row="5" Grid.Column="1" IsEditable="True" MinWidth="220" MaxWidth="300" HorizontalAlignment="Left" ItemsSource="{x:Bind TranslationLanguageChoices}" SelectionChanged="OnTranslationLanguageChanged" />
-                <TextBlock x:Uid="TranslationEngineSetting" Grid.Row="6" Text="Translation engine" VerticalAlignment="Center" /><ComboBox x:Name="TranslationEngineCombo" Grid.Row="6" Grid.Column="1" ItemsSource="{x:Bind TranslationEngines}" />
-                <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="7" Text="Captions during playback" VerticalAlignment="Center" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="7" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
-                <TextBlock x:Uid="VoxNexusRuntimeSetting" Grid.Row="8" Text="VoxNexus runtime folder" VerticalAlignment="Center" /><TextBox x:Uid="VoxNexusRuntimeBox" x:Name="VoxNexusRuntimeBox" Grid.Row="8" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\voxnexus" />
-                <TextBlock x:Uid="VoxNexusModelSetting" Grid.Row="9" Text="VoxNexus model path" VerticalAlignment="Center" /><TextBox x:Uid="VoxNexusModelBox" x:Name="VoxNexusModelBox" Grid.Row="9" Grid.Column="1" Style="{StaticResource SettingsCompactTextBoxStyle}" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf" />
-                <TextBlock x:Uid="VoxNexusAccelerationSetting" Grid.Row="10" Text="VoxNexus acceleration" VerticalAlignment="Center" /><ComboBox x:Name="VoxNexusAccelerationCombo" Grid.Row="10" Grid.Column="1" ItemsSource="{x:Bind VoxNexusAccelerationModes}" SelectionChanged="OnVoxNexusAccelerationChanged" />
-                <TextBlock x:Uid="LocalOnlyDescription" Grid.Row="11" Grid.ColumnSpan="2" Margin="0,6,0,10" Text="All inference runs locally: VoxNexus (default), Hy-MT3, llama.cpp, Ollama, LM Studio or Unsloth Desktop. No cloud providers are used." TextWrapping="Wrap" Opacity="0.78" />
-            </Grid></StackPanel></Border>
-                </StackPanel></ScrollViewer>
+                    <!-- General -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="GeneralSection"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind GeneralHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="LanguageSetting" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="LanguageCombo" Grid.Column="1" ItemsSource="{x:Bind Languages}" />
+                                    <TextBlock x:Uid="ThemeSetting" Grid.Row="1" Text="Theme" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind Themes}" />
+                                    <TextBlock x:Uid="UiFontSetting" Grid.Row="2" Text="UI font" Style="{StaticResource SettingsRowLabelStyle}" /><DropDownButton x:Name="UiFontButton" Grid.Row="2" Grid.Column="1" Height="40" MinHeight="40" MaxHeight="40" MaxWidth="420" HorizontalAlignment="Left" VerticalAlignment="Center" HorizontalContentAlignment="Left"><DropDownButton.Flyout><Flyout x:Name="UiFontFlyout" Placement="BottomEdgeAlignedLeft" Opening="OnFontFlyoutOpening"><Grid Width="320" Height="300" MinHeight="300" MaxHeight="300"><ProgressRing x:Name="UiFontProgress" IsActive="True" HorizontalAlignment="Center" VerticalAlignment="Center" /><ListView x:Name="UiFontList" Height="300" MinHeight="300" MaxHeight="300" Visibility="Collapsed" SelectionChanged="OnFontListSelectionChanged" /></Grid></Flyout></DropDownButton.Flyout></DropDownButton>
+                                    <TextBlock x:Uid="RecentItemsSetting" Grid.Row="3" Text="Recent items" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="RecentCountBox" Grid.Row="3" Grid.Column="1" Minimum="1" Maximum="20" SpinButtonPlacementMode="Inline" />
+                                    <CheckBox x:Uid="ResumeSetting" x:Name="ResumeCheck" Grid.Row="4" Grid.Column="1" Content="Resume playback position" VerticalAlignment="Center" />
+                                    <TextBlock x:Uid="DefaultFolderSetting" Grid.Row="5" Text="Default folder" Style="{StaticResource SettingsRowLabelStyle}" />
+                                    <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><Button x:Uid="BrowseDefaultFolderButton" Content="Browse…" Click="OnBrowseDefaultFolderClick" /><Button x:Uid="ClearDefaultFolderButton" Content="Clear" Click="OnClearDefaultFolderClick" /></StackPanel>
+                                    <TextBox x:Uid="DefaultFolderBox" x:Name="DefaultFolderBox" Grid.Row="6" Grid.ColumnSpan="2" PlaceholderText="No default folder — opens Videos on startup" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- Playback -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="PlaybackSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind PlaybackHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="HardwareDecoderSetting" Text="Hardware decoder" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="HardwareCombo" Grid.Column="1" ItemsSource="{x:Bind HardwareDecoders}" />
+                                    <TextBlock x:Uid="HdrOutputSetting" Grid.Row="1" Text="HDR output" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="HdrOutputCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind HdrOutputModes}" />
+                                    <TextBlock x:Uid="RtxSetting" Grid.Row="2" Text="RTX Video Super Resolution" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="RtxCombo" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Bind RtxModes}" />
+                                    <TextBlock x:Uid="DefaultVolumeSetting" Grid.Row="3" Text="Default volume" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="VolumeBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="130" SpinButtonPlacementMode="Inline" />
+                                    <TextBlock x:Uid="SeekIntervalSetting" Grid.Row="4" Text="Seek interval (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="SeekBox" Grid.Row="4" Grid.Column="1" Minimum="1" Maximum="60" SpinButtonPlacementMode="Inline" />
+                                    <TextBlock x:Uid="ToolbarIconSizeSetting" Grid.Row="5" Text="Toolbar icon size" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="ToolbarIconSizeCombo" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind ToolbarIconSizeOptions}" />
+                                    <TextBlock x:Name="RtxStatusText" Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,4,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind PlaybackAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="RendererSetting" Text="Renderer" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="RendererBox" Grid.Column="1" />
+                                    <TextBlock x:Uid="AudioLanguageSetting" Grid.Row="1" Text="Default audio language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AudioLanguageBox" Grid.Row="1" Grid.Column="1" />
+                                    <TextBlock x:Uid="SubtitleLanguageSetting" Grid.Row="2" Text="Default subtitle language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="SubtitleLanguageBox" Grid.Row="2" Grid.Column="1" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- Subtitle -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="SubtitleSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind SubtitleHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="40" /><RowDefinition Height="40" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="FontSetting" Text="Font" Style="{StaticResource SettingsRowLabelStyle}" /><DropDownButton x:Name="SubtitleFontButton" Grid.Column="1" Height="40" MinHeight="40" MaxHeight="40" MaxWidth="420" HorizontalAlignment="Left" VerticalAlignment="Center" HorizontalContentAlignment="Left"><DropDownButton.Flyout><Flyout x:Name="SubtitleFontFlyout" Placement="BottomEdgeAlignedLeft" Opening="OnFontFlyoutOpening"><Grid Width="320" Height="300" MinHeight="300" MaxHeight="300"><ProgressRing x:Name="SubtitleFontProgress" IsActive="True" HorizontalAlignment="Center" VerticalAlignment="Center" /><ListView x:Name="SubtitleFontList" Height="300" MinHeight="300" MaxHeight="300" Visibility="Collapsed" SelectionChanged="OnFontListSelectionChanged" /></Grid></Flyout></DropDownButton.Flyout></DropDownButton>
+                                    <TextBlock x:Uid="FontSizeSetting" Grid.Row="1" Text="Font size" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="SubtitleSizeBox" Grid.Row="1" Grid.Column="1" Minimum="8" Maximum="144" />
+                                    <TextBlock x:Uid="MaxCueDurationSetting" Grid.Row="2" Text="Maximum cue duration" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CueDurationBox" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="20" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind SubtitleAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="SubtitleOffsetSetting" Text="Subtitle offset (ms)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="SubtitleOffsetBox" Grid.Column="1" Minimum="-3000" Maximum="3000" SmallChange="50" PlaceholderText="0" />
+                                    <TextBlock x:Uid="TextColorSetting" Grid.Row="1" Text="Text color" Style="{StaticResource SettingsRowLabelStyle}" /><Button x:Name="SubtitleColorButton" Grid.Row="1" Grid.Column="1" Height="40" MaxWidth="420" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="SubtitleColorPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="SubtitleColorPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="SubtitleColorValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
+                                    <TextBlock x:Uid="BackgroundColorSetting" Grid.Row="2" Text="Background color" Style="{StaticResource SettingsRowLabelStyle}" /><Button x:Name="SubtitleBackgroundButton" Grid.Row="2" Grid.Column="1" Height="40" MaxWidth="420" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="SubtitleBackgroundPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="SubtitleBackgroundPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="SubtitleBackgroundValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
+                                    <TextBlock x:Uid="OutlineSetting" Grid.Row="3" Text="Outline" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="OutlineBox" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="10" />
+                                    <TextBlock x:Uid="BottomMarginSetting" Grid.Row="4" Text="Bottom margin" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="BottomMarginBox" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="500" />
+                                    <TextBlock x:Uid="EncodingSetting" Grid.Row="5" Text="Encoding" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="EncodingBox" Grid.Row="5" Grid.Column="1" />
+                                    <TextBlock x:Uid="MinCueDurationSetting" Grid.Row="6" Text="Minimum cue duration" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="MinCueDurationBox" Grid.Row="6" Grid.Column="1" Minimum="0.1" Maximum="10" />
+                                    <TextBlock x:Uid="MaximumLinesSetting" Grid.Row="7" Text="Maximum lines" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="MaxLinesBox" Grid.Row="7" Grid.Column="1" Minimum="1" Maximum="5" />
+                                    <TextBlock x:Uid="TargetCharactersSetting" Grid.Row="8" Text="Target characters/line" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="TargetCharsBox" Grid.Row="8" Grid.Column="1" Minimum="5" Maximum="100" />
+                                    <TextBlock x:Uid="SilenceSplitSetting" Grid.Row="9" Text="Silence split (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="SilenceSplitBox" Grid.Row="9" Grid.Column="1" Minimum="0.1" Maximum="5" />
+                                    <TextBlock x:Uid="MaximumCpsSetting" Grid.Row="10" Text="Maximum characters/second" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="MaximumCpsBox" Grid.Row="10" Grid.Column="1" Minimum="1" Maximum="100" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- AI: hardware preset, ASR, model packs, translation -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="AiSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}" Background="{ThemeResource RightPanelSubtleFillBrush}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="硬件与推荐配置" Style="{StaticResource SettingsCardTitleStyle}" Margin="0" />
+                                <TextBlock Text="根据本机显卡显存自动预设最佳 ASR 与翻译配置；你仍可在下方手动切换引擎和模型。" Style="{StaticResource SettingsCardDescriptionStyle}" Margin="0" />
+                                <TextBlock x:Name="HardwareStatusText" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="HardwarePresetText" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                <Button x:Name="ApplyRecommendedPresetButton" Content="应用推荐配置" Click="OnApplyRecommendedPresetClick" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind AsrHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock x:Uid="AsrRuntimeSelectionDescription" x:Name="AsrRuntimeSelectionDescriptionText" Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="AsrModelChoiceSetting" Text="Speech recognition model" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrModelCombo" Grid.Column="1" ItemsSource="{x:Bind AsrModelOptions}" SelectionChanged="OnAsrModelSelectionChanged" />
+                                    <TextBlock x:Uid="DeviceSetting" Grid.Row="1" Text="Device" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrDeviceCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind AsrDevices}" SelectionChanged="OnAsrDeviceSelectionChanged" />
+                                    <TextBlock x:Uid="LanguageSetting" Grid.Row="2" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrLanguageBox" Grid.Row="2" Grid.Column="1" PlaceholderText="auto" />
+                                    <TextBlock x:Uid="ChunkDurationSetting" Grid.Row="3" Text="Chunk duration (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="3" Grid.Column="1" Minimum="5" Maximum="30" />
+                                    <CheckBox x:Uid="VadSetting" x:Name="VadCheck" Grid.Row="4" Grid.Column="1" Content="Use Silero VAD" VerticalAlignment="Center" />
+                                    <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="5" Text="Captions during playback" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
+                                    <TextBlock x:Name="AsrAccelerationSummaryText" Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,2,0,0" />
+                                    <Expander Grid.Row="7" Grid.ColumnSpan="2" Header="高级：模型文件与运行时路径" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
+                                        <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                            <TextBlock x:Uid="AsrModelSetting" Text="Model file" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrModelBox" Grid.Column="1" IsReadOnly="True" />
+                                            <TextBlock x:Uid="AlignerSetting" Grid.Row="1" Text="ForcedAligner model" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AlignerBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" />
+                                            <TextBlock x:Uid="CrispAsrRuntimeSetting" Grid.Row="2" Text="CrispASR runtime" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="CrispAsrRuntimeBox" Grid.Row="2" Grid.Column="1" IsReadOnly="True" />
+                                            <TextBlock x:Uid="PrecisionSetting" Grid.Row="3" Text="Precision" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PrecisionCombo" Grid.Row="3" Grid.Column="1" IsEnabled="False" ItemsSource="{x:Bind Precisions}" />
+                                        </Grid>
+                                    </Expander>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Uid="AsrInstallationHeading" Text="ASR installation" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock x:Uid="AsrInstallationDescription" Text="Installs the CrispASR native runtime and the Qwen3 GGUF models into the asr-worker folder below. FFmpeg is installed into the same folder unless it is already available on PATH, which takes priority. Existing components are skipped." Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Uid="InstallAsrButton" x:Name="InstallAsrButton" Content="Install" Style="{StaticResource AccentButtonStyle}" Click="OnInstallAsrClick" />
+                                    <Button x:Uid="ImportOfflinePackButton" x:Name="ImportOfflinePackButton" Content="Import offline pack…" Click="OnImportOfflinePackClick" />
+                                </StackPanel>
+                                <TextBlock x:Name="AsrInstallStatusText" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                <ProgressBar x:Name="AsrInstallProgressBar" Minimum="0" Maximum="100" Visibility="Collapsed" />
+                                <Expander Header="高级：资源目录" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                    <StackPanel Spacing="8" Margin="0,6,0,4">
+                                        <TextBlock x:Uid="AsrWorkerFolderSetting" Text="asr-worker folder" Style="{StaticResource SettingsRowLabelStyle}" />
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <TextBox x:Uid="AsrWorkerFolderInput" x:Name="AsrWorkerFolderBox" PlaceholderText="Empty uses the asr-worker folder beside the executable" TextChanged="OnAsrWorkerFolderChanged" MaxWidth="2000" />
+                                            <Button x:Uid="BrowseAsrWorkerFolderButton" Grid.Column="1" Content="Browse…" Click="OnBrowseAsrWorkerFolderClick" />
+                                            <Button x:Uid="ClearAsrWorkerFolderButton" Grid.Column="2" Content="Clear" Click="OnClearAsrWorkerFolderClick" />
+                                        </Grid>
+                                        <TextBox x:Name="AsrModelFolderBox" IsReadOnly="True" MaxWidth="2000" />
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind LlmHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock Text="默认使用内置 VoxNexus；翻译前会先合并完整句并结合上下文，术语表在译后还原。Hy-MT3 / llama.cpp 等作为可选本地引擎。" Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="ProviderSetting" Text="Provider" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="ProviderCombo" Grid.Column="1" ItemsSource="{x:Bind Providers}" SelectionChanged="OnProviderChanged" />
+                                    <TextBlock x:Uid="TranslationLanguageSetting" Grid.Row="1" Text="Translation language" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="TranslationLanguageCombo" Grid.Row="1" Grid.Column="1" IsEditable="True" MinWidth="220" MaxWidth="320" HorizontalAlignment="Left" ItemsSource="{x:Bind TranslationLanguageChoices}" SelectionChanged="OnTranslationLanguageChanged" />
+                                    <StackPanel x:Name="VoxNexusPanel" Grid.Row="2" Grid.ColumnSpan="2">
+                                        <Grid ColumnSpacing="20" RowSpacing="10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                            <TextBlock x:Uid="VoxNexusAccelerationSetting" Text="VoxNexus acceleration" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="VoxNexusAccelerationCombo" Grid.Column="1" ItemsSource="{x:Bind VoxNexusAccelerationModes}" SelectionChanged="OnVoxNexusAccelerationChanged" />
+                                            <Expander Grid.Row="1" Grid.ColumnSpan="2" Header="高级：VoxNexus 路径" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,4,0,0">
+                                                <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                    <TextBlock x:Uid="VoxNexusRuntimeSetting" Text="VoxNexus runtime folder" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="VoxNexusRuntimeBox" x:Name="VoxNexusRuntimeBox" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\voxnexus" />
+                                                    <TextBlock x:Uid="VoxNexusModelSetting" Grid.Row="1" Text="VoxNexus model path" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="VoxNexusModelBox" x:Name="VoxNexusModelBox" Grid.Row="1" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf" />
+                                                </Grid>
+                                            </Expander>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel x:Name="ExternalProviderPanel" Grid.Row="2" Grid.ColumnSpan="2">
+                                        <Grid ColumnSpacing="20" RowSpacing="10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                            <TextBlock x:Uid="TranslationEngineSetting" Text="Translation engine" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="TranslationEngineCombo" Grid.Column="1" ItemsSource="{x:Bind TranslationEngines}" />
+                                            <TextBlock x:Uid="BaseUrlSetting" Grid.Row="1" Text="Base URL" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="BaseUrlInput" x:Name="BaseUrlBox" Grid.Row="1" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="例如 http://127.0.0.1:8080/v1/" />
+                                            <TextBlock x:Uid="ModelIdSetting" Grid.Row="2" Text="Model id" Style="{StaticResource SettingsRowLabelStyle}" /><Grid Grid.Row="2" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox x:Name="ModelBox" /><Button x:Uid="SyncModelsButton" Grid.Column="1" Content="Sync models" Click="OnSyncModelsClick" /></Grid>
+                                            <TextBlock x:Uid="ThinkingSetting" Grid.Row="3" Text="Thinking level" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="ThinkingCombo" Grid.Row="3" Grid.Column="1" ItemsSource="{x:Bind ThinkingLevels}" />
+                                            <TextBlock x:Uid="ApiKeySetting" Grid.Row="4" Text="API key" Style="{StaticResource SettingsRowLabelStyle}" /><Grid Grid.Row="4" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><PasswordBox x:Uid="ApiKeyInput" x:Name="ApiKeyBox" PlaceholderText="Stored in Windows Credential Manager" /><Button x:Uid="ClearApiKeyButton" Grid.Column="1" Content="Clear stored key" Click="OnClearApiKeyClick" /></Grid>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0">
+                                        <TextBlock Text="术语表（可选）" Style="{StaticResource SettingsRowLabelStyle}" />
+                                        <TextBlock Text="每行一条“原文=译文”，翻译前会保护术语、译后还原；# 开头为注释。例如：大龙猫=龙猫" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                        <TextBox x:Name="GlossaryBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="104" MaxHeight="200" MaxWidth="2000" PlaceholderText="大龙猫=龙猫&#x0a;AIplayer=AI Player" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="ProviderHintText" Margin="0,12,0,0" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                <TextBlock x:Uid="LocalOnlyDescription" Margin="0,4,0,0" Style="{StaticResource SettingsSectionNoteStyle}" Text="All inference runs locally: VoxNexus (default), Hy-MT3, llama.cpp, Ollama, LM Studio or Unsloth Desktop. No cloud providers are used." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- Capture -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="CaptureSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind CaptureHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="CaptureFolderSetting" Text="Capture folder" Style="{StaticResource SettingsRowLabelStyle}" /><StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"><Button x:Uid="BrowseCaptureFolderButton" Content="Browse…" Click="OnBrowseCaptureFolderClick" /><Button x:Uid="ClearCaptureFolderButton" Content="Clear" Click="OnClearCaptureFolderClick" /></StackPanel>
+                                    <TextBox x:Uid="CaptureFolderBox" x:Name="CaptureFolderBox" Grid.Row="1" Grid.ColumnSpan="2" PlaceholderText="Pictures folder when empty" MaxWidth="2000" />
+                                    <TextBlock x:Uid="CameraIdSetting" Grid.Row="2" Text="Camera device id" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="CameraIdBox" Grid.Row="2" Grid.Column="1" />
+                                    <TextBlock x:Uid="MicrophoneIdSetting" Grid.Row="3" Text="Microphone device id" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="MicrophoneIdBox" Grid.Row="3" Grid.Column="1" />
+                                    <TextBlock x:Uid="WidthSetting" Grid.Row="4" Text="Width" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CaptureWidthBox" Grid.Row="4" Grid.Column="1" Minimum="160" Maximum="7680" />
+                                    <TextBlock x:Uid="HeightSetting" Grid.Row="5" Text="Height" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CaptureHeightBox" Grid.Row="5" Grid.Column="1" Minimum="120" Maximum="4320" />
+                                    <TextBlock x:Uid="FrameRateSetting" Grid.Row="6" Text="Frame rate" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CaptureFpsBox" Grid.Row="6" Grid.Column="1" Minimum="1" Maximum="240" />
+                                    <TextBlock x:Uid="CaptionSizeSetting" Grid.Row="7" Text="Caption size" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CaptionSizeBox" Grid.Row="7" Grid.Column="1" Minimum="8" Maximum="144" />
+                                    <TextBlock x:Uid="CaptionTextColorSetting" Grid.Row="8" Text="Caption text color" Style="{StaticResource SettingsRowLabelStyle}" /><Button x:Name="CaptionTextColorButton" Grid.Row="8" Grid.Column="1" Height="40" MaxWidth="420" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="CaptionTextColorPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="CaptionTextColorPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="CaptionTextColorValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
+                                    <TextBlock x:Uid="CaptionBackgroundSetting" Grid.Row="9" Text="Caption background" Style="{StaticResource SettingsRowLabelStyle}" /><Button x:Name="CaptionBackgroundButton" Grid.Row="9" Grid.Column="1" Height="40" MaxWidth="420" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="8,0"><Button.Flyout><Flyout Placement="BottomEdgeAlignedLeft"><ColorPicker x:Name="CaptionBackgroundPicker" Width="320" IsAlphaEnabled="True" IsMoreButtonVisible="False" ColorChanged="OnColorPickerChanged" /></Flyout></Button.Flyout><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Border x:Name="CaptionBackgroundPreview" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" /><TextBlock x:Name="CaptionBackgroundValue" Grid.Column="1" VerticalAlignment="Center" FontFamily="Consolas" /></Grid></Button>
+                                    <TextBlock x:Uid="CaptionPositionSetting" Grid.Row="10" Text="Caption position" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="CaptionPositionCombo" Grid.Row="10" Grid.Column="1" ItemsSource="{x:Bind CaptionPositions}" />
+                                    <TextBlock x:Uid="CaptionLinesSetting" Grid.Row="11" Text="Caption maximum lines" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="CaptionLinesBox" Grid.Row="11" Grid.Column="1" Minimum="1" Maximum="6" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- Network -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="NetworkSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind NetworkHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <Grid ColumnSpacing="20" RowSpacing="10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <TextBlock x:Uid="TimeoutSetting" Text="Timeout (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="NetworkTimeoutBox" Grid.Column="1" Minimum="5" Maximum="300" />
+                                    <TextBlock x:Uid="ProxySetting" Grid.Row="1" Text="Proxy" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="ProxyInput" x:Name="ProxyBox" Grid.Row="1" Grid.Column="1" PlaceholderText="System default when empty" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- File associations -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="AssociationsSection" Visibility="Collapsed"><StackPanel Spacing="16" Padding="26,4,26,28">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel Spacing="14">
+                                <TextBlock x:Uid="FileAssociationsHeading" Text="File associations" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock x:Uid="FileAssociationsDescription" Text="Register AIplayer with Windows, then choose the default app for each media extension. Registration also adds AIplayer to Open with." Style="{StaticResource SettingsCardDescriptionStyle}" Margin="0" />
+                                <ItemsControl x:Name="AssociationOptionsList" ItemsSource="{x:Bind AssociationOptions}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Extension}" IsChecked="{Binding IsSelected, Mode=TwoWay}" MinWidth="92" Margin="0,2,12,2" /></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="AssociationStateText" Opacity="0.78" />
+                                <StackPanel Spacing="8" HorizontalAlignment="Left">
+                                    <Button x:Uid="RegisterAssociationsButton" x:Name="RegisterAssociationsButton" Content="Register with Windows" Click="OnRegisterAssociationsClick" />
+                                    <Button x:Uid="UnregisterAndUnloadButton" x:Name="UnregisterAndUnloadButton" Content="Unregister and unload DLLs" Click="OnUnregisterAndUnloadClick" />
+                                    <Button x:Uid="OpenDefaultAppsButton" Content="Open Windows default apps" Style="{StaticResource AccentButtonStyle}" Click="OnOpenDefaultAppsClick" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
                 </Grid>
             </Grid>
         </Grid>

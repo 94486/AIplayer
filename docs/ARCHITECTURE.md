@@ -19,8 +19,9 @@ AIplayer.slnx
 
 | 目录 | 职责 |
 |---|---|
-| `Asr/` | ASR 模型定义与完整性校验（`ModelIntegrity`）、`AsrWorkerClient`、安装与下载（`AsrInstallationService`）、离线资源包导入（`OfflinePackService` + 嵌入的 `DependencyManifest`）、音频解码（`AsrAudioDecoder`）、分段/时间戳/实时字幕算法 |
-| `Llm/` | 本地翻译与 LLM Provider（VoxNexus、OpenAI 兼容、Google/Gemini）、翻译语言与队列 |
+| `Asr/` | ASR 模型定义与完整性校验（`ModelIntegrity`）、`AsrWorkerClient`、安装与下载（`AsrInstallationService`）、离线资源包导入（`OfflinePackService` + 嵌入的 `DependencyManifest`）、音频解码与 VAD 切块（`AsrAudioDecoder` / `SpeechActivityChunker`）、分段/时间戳/实时字幕算法 |
+| `Llm/` | 本地翻译与 LLM Provider（VoxNexus、OpenAI 兼容、Google/Gemini）、完整句/上下文翻译单元规划与术语表（`SubtitleTranslationUnitPlanner`）、翻译语言与队列 |
+| `Hardware/` | `HardwareProfile` 与 `DevicePresetService`：按显存/CPU 推荐 ASR、对齐器与翻译加速档位，保留用户手动选择 |
 | `Subtitle/` | 字幕文档模型、SRT/VTT/ASS 读写、编辑命令、文本流处理 |
 | `Timeline/`、`History/` | 时间轴布局与撤销/重做栈 |
 | `Media/`、`Network/` | 媒体元数据、远程媒体下载（`RemoteMediaDownloadService`）、共享 HTTP 客户端（`SharedHttpClient`）、WebDAV |
@@ -41,6 +42,7 @@ AIplayer.slnx
 | `Playback/MpvPlaybackEngine*.cs` | libmpv 封装：主文件（初始化/属性/生命周期）、`Events`（事件循环与分发）、`Seeking`（Seek/音量）、`Subtitles`（字幕轨选择与外挂字幕）、`Filters`（RTX VSR 等滤镜） |
 | `Views/*.xaml.cs` | 独立窗口；较大的窗口按职责拆为 `*.Dictation.cs`、`*.Gemini.cs`、`*.Translation.cs`、`*.Actions.cs` 等 partial 文件 |
 | `Diagnostics/DiagnosticsService.cs` | 诊断（ffmpeg/ffprobe 等外部工具） |
+| `Diagnostics/HardwareCapabilityService.cs` | 优先用 `nvidia-smi` 读取 NVIDIA 显卡与真实显存（WMI 32 位显存字段不可靠），注册表 `qwMemorySize` 作为回退；启动时写入设备预设 |
 
 ### 大类拆分约定
 
@@ -51,6 +53,14 @@ AIplayer.slnx
 - `AppSettings.SchemaVersion` 为当前 schema 版本。
 - `SettingsMigrations` 是按目标版本排序的幂等步骤数组；`SettingsService.Normalize` 先补全 null 子对象，再执行所有待应用步骤，最后做当前版本的默认值/夹取。
 - 新增 schema 版本：追加一个 `Step(目标版本, 迁移方法)` 并在 `SettingsMigrationsTests` 中补充对应测试。
+- Schema 12（2.4.0）：新增 `DevicePreset`（Applied / AsrManuallySet / TranslationManuallySet 与硬件快照）。旧配置若保持旧默认值，启动时按硬件应用推荐；已自定义的 ASR（模型/设备/精度）或翻译加速则标记为手动并保留。
+
+## 识别、翻译与设备预设（2.4.0）
+
+- **VAD 切块**：`SpeechActivityChunker` 在 16 kHz 单声道 float PCM 上按 20 ms 帧做自适应噪声底能量 + 过零率 VAD；约 360 ms 静音结束后切段，并在停顿中点切窗；首窗最多 5 s，后续默认 30 s，连续语音在最后 1.5 s 内选择最低能量帧切分；窗口完整覆盖输入样本，绝对采样偏移连续。静音块保留时间轴但 `HasSpeech=false`，`AsrWorkerClient` 跳过静音块不再调用 ASR。
+- **断句**：`AsrSubtitleSegmenter` 在字符数/时长硬上限触发时优先在最近子句标点（逗号/分号/冒号等）切分，避免词中截断。
+- **翻译流水线**：默认 `VoxNexus`；`LlmService` 对 VoxNexus 与 TranslationModel 路径先通过 `SubtitleTranslationUnitPlanner` 合并完整句（最多 12 cue / 280 字符 / 2.5 s 间隔 / 2 句上下文），翻译后按目标句边界或原文长度权重拆分回原 cue；`TranslationGlossary` 用 `[[T0]]` 占位保护术语并在译后容错还原。LLM JSON 路径保持动态批次与上下文，并同样保护术语占位；术语表为空时请求载荷不变。
+- **模型与预设**：ASR 支持 Qwen3-ASR 1.7B、Qwen3-ASR 0.6B（`Qwen3-ASR-0.6B-Q4_K_M.gguf`，需要 Q8_0 对齐器）与 Parakeet TDT 0.6B v3；翻译默认 VoxNexus，可选 Hy-MT3 / llama.cpp 等本地 OpenAI 兼容服务。≥12 GB NVIDIA 预设 1.7B CUDA + VoxNexus GPU；8 GB NVIDIA 预设 0.6B CUDA + VoxNexus CPU（避免与对齐器/播放器争显存）；CPU/无 CUDA 预设 0.6B + VoxNexus CPU。推荐模型文件缺失时回退到已安装的可用模型，避免首次导入旧资源包后无法启动字幕。
 
 ## 外部依赖与完整性
 

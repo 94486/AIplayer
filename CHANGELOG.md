@@ -2,6 +2,21 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.4.0] - 2026-12-18
+
+### 新增
+
+- **自适应 VAD 切块与断句优化**：新增 `SpeechActivityChunker`，按 20 ms 帧做能量+过零率自适应 VAD；约 360 ms 静音后切段，并在停顿中点切窗；首窗最多 5 s（含语音前），后续默认 30 s，连续语音在最后 1.5 s 选择最低能量帧切分。静音窗口直接跳过不再送给 ASR；`AsrSubtitleSegmenter` 触发硬上限时优先在逗号/分号/冒号等子句标点处断句，避免词中截断。
+- **完整句 + 上下文 + 术语表翻译流水线**：新增 `SubtitleTranslationUnitPlanner` 与 `TranslationGlossary`。VoxNexus 与 TranslationModel 路径先把字幕片段合并成完整句（最多 2 句上下文，超长/大间隔/超句数自动切分），翻译后再按目标句边界或原文长度权重回填到原 cue 时间轴；术语表支持 `原文=译文` / `原文=>译文`，翻译前以 `[[T0]]` 占位、译后容错还原。LLM JSON 路径同样支持术语占位保护；术语表为空时保持原有请求结构不变。
+- **Qwen3-ASR 0.6B 模型**：新增 `Qwen3Asr06B`（`Qwen3-ASR-0.6B-Q4_K_M.gguf`），与 Qwen3-ASR 1.7B、Parakeet TDT 0.6B v3 共存；在设置中可手动选择，在线安装器同步补全 0.6B 模型。
+- **按硬件预设最佳配置**：新增 `HardwareCapabilityService`（优先 `nvidia-smi` 读取真实显存，注册表回退）与 `DevicePresetService`。≥12 GB NVIDIA：ASR 1.7B（CUDA）+ VoxNexus GPU；8 GB NVIDIA：ASR 0.6B（CUDA）+ VoxNexus CPU，给 Q8_0 对齐器与系统预留显存；CPU/无 CUDA：ASR 0.6B + VoxNexus CPU。设置保存后记录手动选择，后续启动不再覆盖用户选择；推荐模型缺失时回退到已安装的可用模型。
+- **设置页重做**：导航重排为 常规 / 播放 / 字幕 / AI / 录制 / 网络 / 文件关联；卡片式分组与统一行布局；AI 页新增「硬件与推荐配置」卡片与一键应用推荐配置；VoxNexus 为默认翻译引擎，Hy-MT3（可选 llama.cpp / llama-server 接入说明）、llama.cpp 等外部本地选项按需展开，隐藏无关 API Key / Thinking 字段；新增术语表编辑框；模型路径、资源目录与 VoxNexus 路径收纳进高级折叠区。
+
+### 测试
+
+- 新增 `SpeechActivityChunkerTests`（4 个用例）、`ClauseAwareSegmentationTests`、`TranslationPipelineTests`（7 个用例）与 `DevicePresetTests`（7 个用例）；全量 383/383 通过。
+- `dotnet build -c Release -warnaserror` 0 警告 0 错误。
+
 ## [2.3.0] - 2026-12-17
 
 ### 修复

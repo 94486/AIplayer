@@ -264,8 +264,27 @@ public static class AsrSubtitleSegmenter
         {
             if (current.Count > 0 && ShouldBreakBefore(current, token, options))
             {
-                AddCue(result, source, current);
-                current.Clear();
+                // A hard limit often lands mid-clause even though a comma appeared
+                // a few words earlier. Prefer splitting at the latest clause
+                // punctuation that still leaves both parts within cue limits.
+                var splitAt = -1;
+                var candidateText = ComposeText(current.Select(item => item.Text).Append(token.Text));
+                var projectedDuration = token.EndMicroseconds - current[0].StartMicroseconds;
+                if (CountCharacters(candidateText) > options.MaximumCharacters ||
+                    projectedDuration > options.MaximumCueMicroseconds)
+                    splitAt = FindClauseSplitIndex(current, options);
+                if (splitAt > 0)
+                {
+                    AddCue(result, source, current.GetRange(0, splitAt));
+                    var remainder = current.GetRange(splitAt, current.Count - splitAt);
+                    current.Clear();
+                    current.AddRange(remainder);
+                }
+                else
+                {
+                    AddCue(result, source, current);
+                    current.Clear();
+                }
             }
 
             current.Add(token);
@@ -280,6 +299,29 @@ public static class AsrSubtitleSegmenter
         if (current.Count > 0) AddCue(result, source, current);
         return result;
     }
+
+    private static int FindClauseSplitIndex(List<WordToken> tokens, NormalizedOptions options)
+    {
+        for (var split = tokens.Count - 1; split > 0; split--)
+        {
+            var previous = tokens[split - 1].Text.TrimEnd();
+            if (previous.Length == 0) continue;
+            if (!IsClausePunctuation(previous[^1])) continue;
+            var prefix = tokens.GetRange(0, split);
+            var suffix = tokens.GetRange(split, tokens.Count - split);
+            var prefixDuration = prefix[^1].EndMicroseconds - prefix[0].StartMicroseconds;
+            var suffixDuration = suffix[^1].EndMicroseconds - suffix[0].StartMicroseconds;
+            if (prefixDuration <= options.MaximumCueMicroseconds &&
+                CountCharacters(ComposeText(prefix.Select(token => token.Text))) <= options.MaximumCharacters &&
+                suffixDuration <= options.MaximumCueMicroseconds &&
+                CountCharacters(ComposeText(suffix.Select(token => token.Text))) <= options.MaximumCharacters)
+                return split;
+        }
+        return -1;
+    }
+
+    private static bool IsClausePunctuation(char character) =>
+        character is ',' or '，' or '、' or ';' or '；' or ':' or '：' or '､' or '。' or '！' or '？' or '.' or '!' or '?' or '…';
 
     private static bool ShouldBreakBefore(
         IReadOnlyList<WordToken> current,

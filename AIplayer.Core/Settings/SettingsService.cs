@@ -176,6 +176,7 @@ private static AppSettings Normalize(AppSettings? settings)
         settings.Network.WebDavServers ??= [];
         settings.Capture ??= new CaptureSettings();
         settings.Llm ??= new LlmSettings();
+        settings.DevicePreset ??= new DevicePresetSettings();
         settings.Llm.CachedModels ??= [];
         settings.General ??= new GeneralSettings();
         settings.General.Shortcuts ??= [];
@@ -230,6 +231,7 @@ private static AppSettings Normalize(AppSettings? settings)
             ? null
             : settings.Llm.VoxNexusModelPath.Trim();
         if (!Enum.IsDefined(settings.Llm.VoxNexusAcceleration)) settings.Llm.VoxNexusAcceleration = VoxNexusAcceleration.Auto;
+        settings.Llm.Glossary = (settings.Llm.Glossary ?? string.Empty).Trim();
         if (string.Equals(settings.Llm.Provider, "VoxNexus", StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
             settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;

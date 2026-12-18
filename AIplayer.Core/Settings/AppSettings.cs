@@ -26,9 +26,8 @@ public enum PlaybackCaptionMode { Manual, Auto }
 
 public sealed class AppSettings
 {
-    // Schema 11 makes the application local-only: VoxNexus is the default
-    // translation provider and cloud providers / Gemini Live are migrated out.
-    public const int CurrentSchemaVersion = 11;
+    // Schema 12 adds hardware-based ASR/translation presets and the Qwen3-ASR 0.6B model.
+    public const int CurrentSchemaVersion = 12;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -36,6 +35,7 @@ public sealed class AppSettings
     public NetworkSettings Network { get; set; } = new();
     public CaptureSettings Capture { get; set; } = new();
     public LlmSettings Llm { get; set; } = new();
+    public DevicePresetSettings DevicePreset { get; set; } = new();
     public GeneralSettings General { get; set; } = new();
     public WindowLayoutSettings Window { get; set; } = new();
 }
@@ -146,6 +146,19 @@ public sealed class CaptureSettings
     public int WindowsCaptionPreviousSentenceCount { get; set; } = 1;
 }
 
+public sealed class DevicePresetSettings
+{
+    // Set after the device preset has been evaluated once. Manual flags preserve
+    // user-picked ASR / translation choices across restarts.
+    public bool Applied { get; set; }
+    public bool AsrManuallySet { get; set; }
+    public bool TranslationManuallySet { get; set; }
+    public string? GpuName { get; set; }
+    public long VramMegabytes { get; set; }
+    public bool CudaAvailable { get; set; }
+    public string Tier { get; set; } = string.Empty;
+}
+
 public sealed class LlmSettings
 {
     public const string DefaultGeminiLiveModel = "gemini-4-live-translate";
@@ -167,6 +180,9 @@ public sealed class LlmSettings
     public string? VoxNexusModelPath { get; set; }
     public VoxNexusAcceleration VoxNexusAcceleration { get; set; } = VoxNexusAcceleration.Auto;
     public bool TranslateSubtitles { get; set; }
+    // Optional terminology table, one "source=target" pair per line. Protected
+    // during sentence translation and restored before cues are displayed.
+    public string Glossary { get; set; } = string.Empty;
     // Live captions either combine the local ASR model with a text LLM, or use
     // Gemini 4 Live Translate to recognize and translate the audio in one session.
     public LiveTranslateMode LiveTranslate { get; set; } = LiveTranslateMode.LocalLlm;

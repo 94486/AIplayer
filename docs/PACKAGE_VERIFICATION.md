@@ -141,3 +141,12 @@ pwsh scripts\package-portable.ps1 -WorkerDirectory D:\path\to\asr-worker -Versio
 - 实机验证：Debug 指定 asr-worker 测试 55 s 中文 WAV，自动字幕开启，转写中跳到 41 s 再跳回 13 s，日志依次出现 `AI_SEEK_RESTART`、`AI_PIPELINE_START`、`ASR_GENERATION_COVERAGE_ADDED`（41 s 覆盖到 EOF 3 条、13 s 覆盖到 EOF 11 条）；Release 打包程序启动 6 秒无崩溃，`WINDOW_SIZE_APPLIED preferred=1280x820 scale=2 applied=2560x1640`，未创建 `%LOCALAPPDATA%\AIplayer`。
 - 已知限制：真实 WinUI Slider 鼠标拖动未由自动化截获（PowerShell 合成鼠标坐标受 DPI 影响），但 Slider 释放与时间线跳转共用 `SeekAndRestartAi` / `ScheduleRestartAfterSeek` 路径，时间线跳转已实机验证。
 - 离线资源包 v1.0.0 未变更，与 2.3.0 程序包直接配套使用。
+
+## 11. 2.4.0 识别/翻译质量与设备预设（2026-12-18）
+
+- 内容：自适应 VAD 切块（`SpeechActivityChunker`）、子句标点优先断句、完整句 + 上下文 + 术语表翻译流水线（VoxNexus 默认，TranslationModel/LLM 兼容）、Qwen3-ASR 0.6B 模型、硬件显存探测与按档位预设、设置页重做（卡片分组、硬件与推荐配置卡片、术语表、高级路径折叠）。
+- 版本：`AIplayer/Package.appxmanifest` 为 `2.4.0.0`；发布包 `AIplayer.exe` FileVersion `2.4.0.0`；`dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false` 0 警告 0 错误；单元测试 `TOTAL=383 PASSED=383 FAILED=0 SKIPPED=0`（新增 VAD 4、断句、翻译流水线 7、设备预设 7 等用例）。
+- 程序包（lite）：`dist/AIplayer-2.4.0-portable-win-x64-lite/`（不含 `asr-worker`），压缩包 `dist/AIplayer-2.4.0-portable-win-x64-lite.zip`（141,901,496 字节），SHA-256 为 `e585bdd34d21930e2ffce6532c2a636481dcc346a9bf4dd9a44d08bf352c6b49`，与本目录 `.sha256` 一致；`verify-deps.ps1 -ExcludeAsrWorker` 校验 1/1 通过。
+- 实机 smoke test：便携包复制到 scratch 空目录启动 6 秒存活、未崩溃；自动生成 `settings.json`（SchemaVersion 12），`DevicePreset` 写入 `GpuName=Tesla T10`、`VramMegabytes=16384`、`CudaAvailable=true`、`Tier=nvidia-12gb-plus`，预设为 `Asr.Model=Qwen3Asr17B` / `Asr.Device=Cuda` / `Llm.VoxNexusAcceleration=Gpu`；未写入 `%LOCALAPPDATA%\AIplayer`。
+- 说明：本机为 Tesla T10 16 GB，8 GB 档位（Qwen3-ASR 0.6B CUDA + VoxNexus CPU）按显存预算规则实现并有单元测试覆盖，但未在 8 GB N 卡实机做吞吐/显存峰值实测；设置界面通过 XAML 编译、全部 x:Uid 资源存在性校验与启动 smoke test，未完成 GUI 截图级视觉检查（本机桌面接管授权被关闭，未继续打扰用户）。
+- 离线资源包：`AIplayer-resource-pack-v1.0.0-win-x64.zip` 未变更，仍含 Qwen3-ASR 1.7B、Q8_0 对齐器、Parakeet、VoxNexus；不含新增的 Qwen3-ASR 0.6B。未手动改选 ASR 时，如果 8 GB/CPU 预设的 0.6B 文件缺失会回退到已安装的 1.7B，可在设置页在线安装补全 0.6B 或等待后续资源包。

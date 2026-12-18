@@ -60,26 +60,7 @@ internal static class AsrAudioDecoder
         bool probeMore, bool discardPrefix,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo(ffmpeg)
-            {
-                UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true
-            }
-        };
-        foreach (var argument in BuildArguments(input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex))
-            process.StartInfo.ArgumentList.Add(argument);
-        try
-        {
-            if (!process.Start()) throw new InvalidOperationException("FFmpeg did not start.");
-            AIplayer.Diagnostics.ChildProcessJob.TryAttach(process);
-        }
-        catch (System.ComponentModel.Win32Exception exception)
-        {
-            throw new AsrWorkerException("AUDIO_DECODE_ERROR", $"FFmpeg is required to decode ASR input: {exception.Message}");
-        }
-
+        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex);
         // Cancellation must also kill a decoder blocked on a full stdout pipe while
         // the caller is running inference or has paused enumeration.
         using var registration = cancellationToken.Register(() => TryTerminate(process));
@@ -113,6 +94,78 @@ internal static class AsrAudioDecoder
         CancellationToken cancellationToken = default) =>
         ReadChunksCoreAsync(pcm, chunkSamples, firstChunkSamples, skipSamples, cancellationToken);
 
+    internal static IAsyncEnumerable<DecodedSpeechChunk> ReadSpeechChunksAsync(
+        Stream pcm, int chunkSamples, int firstChunkSamples, long skipSamples = 0,
+        CancellationToken cancellationToken = default) =>
+        SpeechActivityChunker.ReadAsync(pcm, chunkSamples, firstChunkSamples, skipSamples, cancellationToken);
+
+    /// <summary>
+    /// Decodes audio and emits windows cut at detected speech pauses instead of
+    /// hard-coded timestamps. Window offsets are relative to the decoded stream
+    /// start so the caller can add the absolute media seek position.
+    /// </summary>
+    internal static async IAsyncEnumerable<DecodedSpeechChunk> DecodeSpeechAsync(
+        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (chunkSamples <= 0) throw new ArgumentOutOfRangeException(nameof(chunkSamples));
+        if (firstChunkSamples <= 0 || firstChunkSamples > chunkSamples) throw new ArgumentOutOfRangeException(nameof(firstChunkSamples));
+        for (var attempt = 0; attempt <= RetryDelays.Length; attempt++)
+        {
+            var receivedAudio = false;
+            await foreach (var chunk in DecodeSpeechOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
+                audioStreamIndex, attempt > 0, false, cancellationToken).ConfigureAwait(false))
+            {
+                receivedAudio = true;
+                yield return chunk;
+            }
+            if (receivedAudio) yield break;
+            if (attempt < RetryDelays.Length)
+                await Task.Delay(RetryDelays[attempt], cancellationToken).ConfigureAwait(false);
+        }
+
+        if (startMicroseconds > 0)
+        {
+            await foreach (var chunk in DecodeSpeechOnceAsync(ffmpeg, input, startMicroseconds, chunkSamples, firstChunkSamples,
+                audioStreamIndex, true, true, cancellationToken).ConfigureAwait(false))
+                yield return chunk;
+        }
+    }
+
+    private static async IAsyncEnumerable<DecodedSpeechChunk> DecodeSpeechOnceAsync(
+        string ffmpeg, string input, long startMicroseconds, int chunkSamples, int firstChunkSamples, int? audioStreamIndex,
+        bool probeMore, bool discardPrefix,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using var process = CreateDecoderProcess(ffmpeg, input, discardPrefix ? 0 : startMicroseconds, probeMore, audioStreamIndex);
+        using var registration = cancellationToken.Register(() => TryTerminate(process));
+        var errorTask = ReadErrorTailAsync(process.StandardError);
+        try
+        {
+            var skipSamples = discardPrefix ? (long)Math.Floor(startMicroseconds * (double)SampleRate / 1_000_000) : 0;
+            var chunker = new SpeechActivityChunker(chunkSamples, firstChunkSamples);
+            var sampleBatch = SpeechActivityChunker.FrameSamples * 5;
+            await foreach (var samples in ReadChunksCoreAsync(process.StandardOutput.BaseStream, sampleBatch, sampleBatch, skipSamples, cancellationToken).ConfigureAwait(false))
+            {
+                foreach (var chunk in chunker.Append(samples))
+                    yield return chunk;
+            }
+            foreach (var chunk in chunker.Flush())
+                yield return chunk;
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            var error = await errorTask.ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (process.ExitCode != 0)
+                throw new AsrWorkerException("AUDIO_DECODE_ERROR", string.IsNullOrWhiteSpace(error) ? "FFmpeg could not decode the media." : error.Trim());
+        }
+        finally
+        {
+            TryTerminate(process);
+            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            await errorTask.ConfigureAwait(false);
+        }
+    }
+
     private static async IAsyncEnumerable<float[]> ReadChunksCoreAsync(
         Stream pcm, int chunkSamples, int firstChunkSamples, long skipSamples,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -134,6 +187,36 @@ internal static class AsrAudioDecoder
             skipSamples -= skipped;
             if (skipped * sizeof(float) < count)
                 yield return MemoryMarshal.Cast<byte, float>(buffer.AsSpan(skipped * sizeof(float), count - skipped * sizeof(float))).ToArray();
+        }
+    }
+
+    private static Process CreateDecoderProcess(string ffmpeg, string input, long startMicroseconds, bool probeMore, int? audioStreamIndex)
+    {
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo(ffmpeg)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            }
+        };
+        foreach (var argument in BuildArguments(input, startMicroseconds, probeMore, audioStreamIndex))
+            process.StartInfo.ArgumentList.Add(argument);
+        try
+        {
+            if (!process.Start()) throw new InvalidOperationException("FFmpeg did not start.");
+            AIplayer.Diagnostics.ChildProcessJob.TryAttach(process);
+            return process;
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            process.Dispose();
+            throw new AsrWorkerException("AUDIO_DECODE_ERROR", $"FFmpeg is required to decode ASR input: {exception.Message}");
+        }
+        catch
+        {
+            process.Dispose();
+            throw;
         }
     }
 

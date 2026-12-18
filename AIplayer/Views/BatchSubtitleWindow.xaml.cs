@@ -158,7 +158,8 @@ public sealed partial class BatchSubtitleWindow : Window
             if (translate && string.IsNullOrWhiteSpace(settings.Llm.Model)) throw new InvalidOperationException(L("LlmModelMissingMessage"));
             var provider = translate ? new LlmProviderFactory(new WindowsCredentialService()).Create(settings.Llm) : null;
             using var disposable = provider as IDisposable;
-            var translator = provider is null ? null : new LlmService(provider, settings.Llm.Model!, settings.Llm.ThinkingLevel, settings.Llm.TranslationEngine);
+            var translator = provider is null ? null : new LlmService(provider, settings.Llm.Model!, settings.Llm.ThinkingLevel, settings.Llm.TranslationEngine,
+                AIplayer.Llm.TranslationGlossary.Parse(settings.Llm.Glossary));
             await using var engine = new AsrWorkerClient();
             var progress = new InlineProgress<BatchSubtitleUpdate>(update => DispatcherQueue.TryEnqueue(() =>
             {

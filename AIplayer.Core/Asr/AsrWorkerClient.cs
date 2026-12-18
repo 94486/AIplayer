@@ -117,9 +117,11 @@ public sealed class AsrWorkerClient : IAsrEngine
             var fileName = Path.GetFileName(resolvedModelPath);
             AsrModelChoice? expected = fileName.Equals(AsrModels.Qwen3FileName, StringComparison.OrdinalIgnoreCase)
                 ? AsrModelChoice.Qwen3Asr17B
-                : fileName.Equals(AsrModels.ParakeetFileName, StringComparison.OrdinalIgnoreCase)
-                    ? AsrModelChoice.ParakeetTdt06B
-                    : null;
+                : fileName.Equals(AsrModels.Qwen3LiteFileName, StringComparison.OrdinalIgnoreCase)
+                    ? AsrModelChoice.Qwen3Asr06B
+                    : fileName.Equals(AsrModels.ParakeetFileName, StringComparison.OrdinalIgnoreCase)
+                        ? AsrModelChoice.ParakeetTdt06B
+                        : null;
             modelKind = CrispAsrModelFormat.ValidateModel(resolvedModelPath, expected);
         }
         catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException)
@@ -314,30 +316,60 @@ public sealed class AsrWorkerClient : IAsrEngine
             var segmenter = new AsrSubtitleStreamSegmenter(segmentation);
             long processedSamples = 0;
             var ffmpeg = AsrRuntimePaths.TryGetFfmpegPath(_runtimeDirectory) ?? "ffmpeg";
-            await foreach (var chunk in AsrAudioDecoder.DecodeWithFirstChunkAsync(ffmpeg, input, startMicroseconds,
-                chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
+            if (useVad)
             {
-                token.ThrowIfCancellationRequested();
-                var segments = !useVad || HasSpeech(chunk)
-                    ? await TranscribeChunkAsync(chunk, processedSamples, startMicroseconds, language, token).ConfigureAwait(false)
-                    : [];
-                foreach (var segment in segmenter.Append(segments))
+                await foreach (var chunk in AsrAudioDecoder.DecodeSpeechAsync(ffmpeg, input, startMicroseconds,
+                    chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
                 {
                     token.ThrowIfCancellationRequested();
-                    yield return new AsrEvent { Id = requestId, Event = "segment", Segment = segment };
-                }
+                    var segments = chunk.HasSpeech
+                        ? await TranscribeChunkAsync(chunk.Samples, 0,
+                            startMicroseconds + SamplesToMicroseconds(chunk.StartSample), language, token).ConfigureAwait(false)
+                        : [];
+                    foreach (var segment in segmenter.Append(segments))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        yield return new AsrEvent { Id = requestId, Event = "segment", Segment = segment };
+                    }
 
-                processedSamples += chunk.Length;
-                yield return new AsrEvent
+                    processedSamples = Math.Max(processedSamples, chunk.StreamEndSample);
+                    yield return new AsrEvent
+                    {
+                        Id = requestId,
+                        Event = "progress",
+                        Stage = "transcribe",
+                        Progress = durationMicroseconds is { } duration && duration > startMicroseconds
+                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (duration - startMicroseconds), 0, 0.999)
+                            : null,
+                        Message = chunk.HasSpeech ? "Transcribing with CrispASR." : "Skipping silence."
+                    };
+                }
+            }
+            else
+            {
+                await foreach (var chunk in AsrAudioDecoder.DecodeWithFirstChunkAsync(ffmpeg, input, startMicroseconds,
+                    chunkSamples, firstChunkSamples, audioStreamIndex, token).ConfigureAwait(false))
                 {
-                    Id = requestId,
-                    Event = "progress",
-                    Stage = "transcribe",
-                    Progress = durationMicroseconds is { } duration && duration > startMicroseconds
-                        ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (duration - startMicroseconds), 0, 0.999)
-                        : null,
-                    Message = "Transcribing with CrispASR."
-                };
+                    token.ThrowIfCancellationRequested();
+                    var segments = await TranscribeChunkAsync(chunk, processedSamples, startMicroseconds, language, token).ConfigureAwait(false);
+                    foreach (var segment in segmenter.Append(segments))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        yield return new AsrEvent { Id = requestId, Event = "segment", Segment = segment };
+                    }
+
+                    processedSamples += chunk.Length;
+                    yield return new AsrEvent
+                    {
+                        Id = requestId,
+                        Event = "progress",
+                        Stage = "transcribe",
+                        Progress = durationMicroseconds is { } duration && duration > startMicroseconds
+                            ? Math.Clamp((double)SamplesToMicroseconds(processedSamples) / (duration - startMicroseconds), 0, 0.999)
+                            : null,
+                        Message = "Transcribing with CrispASR."
+                    };
+                }
             }
 
             if (processedSamples == 0) throw new AsrWorkerException("AUDIO_EMPTY", "The media file contains no decodable audio samples.");

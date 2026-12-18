@@ -19,6 +19,7 @@ public static class SettingsMigrations
         new(7, MigrateToVersion7CaptureFolderFallback),
         new(8, MigrateToVersion8SwapLegacyShortcutDefaults),
         new(10, MigrateToVersion10AsrModelFromFileName),
+        new(12, MigrateToVersion12DevicePreset),
     ];
 
     /// <summary>
@@ -81,4 +82,20 @@ public static class SettingsMigrations
     // derive the explicit model choice once from it.
     private static void MigrateToVersion10AsrModelFromFileName(AppSettings settings) =>
         settings.Asr.Model = AsrModels.FromFileName(settings.Asr.ModelPath);
+
+    // Schema 12: hardware presets are evaluated on startup. Profiles that already
+    // customised the legacy defaults keep their choices; untouched defaults adopt
+    // the recommended model for the current GPU/CPU.
+    private static void MigrateToVersion12DevicePreset(AppSettings settings)
+    {
+        settings.DevicePreset ??= new DevicePresetSettings();
+        settings.DevicePreset.Applied = false;
+        settings.DevicePreset.AsrManuallySet =
+            settings.Asr.Model != AsrModelChoice.Qwen3Asr17B ||
+            settings.Asr.Device != AsrDevice.Auto ||
+            settings.Asr.Precision != AsrPrecision.Auto;
+        settings.DevicePreset.TranslationManuallySet =
+            settings.Llm.VoxNexusAcceleration != VoxNexusAcceleration.Auto ||
+            !settings.Llm.Provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase);
+    }
 }
