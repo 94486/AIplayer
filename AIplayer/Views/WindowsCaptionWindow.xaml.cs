@@ -3,7 +3,6 @@ using AIplayer.Capture;
 using AIplayer.Diagnostics;
 using AIplayer.Llm;
 using AIplayer.Localization;
-using AIplayer.Network;
 using AIplayer.Settings;
 using AIplayer.Subtitle;
 using Microsoft.UI.Dispatching;
@@ -40,11 +39,6 @@ public sealed partial class WindowsCaptionWindow : Window
     private Task? _translationTask;
     private CancellationTokenSource? _translationCancellation;
     private LlmService? _llm;
-    private GeminiLiveCaptionController? _gemini;
-    private string _geminiCommittedCaption = string.Empty;
-    private string _geminiInterimCaption = string.Empty;
-    private string _geminiTranslation = string.Empty;
-    private bool _geminiTurnActive;
     private string _pendingCommittedSource = string.Empty;
     private string _translationSourceContext = string.Empty;
     private string _latestCaptionText = string.Empty;
@@ -181,14 +175,6 @@ public sealed partial class WindowsCaptionWindow : Window
     {
         try
         {
-            if (_gemini is not null)
-            {
-                CaptionButton.IsEnabled = false;
-                await StopGeminiCaptionsAsync();
-                CaptionButton.IsEnabled = true;
-                SetStatus(L("WindowsCaptionStopped.Title"), L("WindowsCaptionStopped.Message"), InfoBarSeverity.Informational);
-                return;
-            }
             if (_liveAsr.IsRunning)
             {
                 CaptionButton.IsEnabled = false;
@@ -196,15 +182,6 @@ public sealed partial class WindowsCaptionWindow : Window
                 CaptionButton.Content = L("WindowsCaptionStart.Content");
                 CaptionButton.IsEnabled = true;
                 SetStatus(L("WindowsCaptionStopped.Title"), L("WindowsCaptionStopped.Message"), InfoBarSeverity.Informational);
-                return;
-            }
-            if (_settings.Llm.LiveTranslate == LiveTranslateMode.GeminiLiveTranslate)
-            {
-                // Gemini 4 Live Translate handles recognition and translation in
-                // one Live API session, so the local ASR model is not needed.
-                CaptionButton.IsEnabled = false;
-                await StartGeminiCaptionsAsync();
-                CaptionButton.IsEnabled = true;
                 return;
             }
             if (!File.Exists(AsrRuntimePaths.CrispAsrDllPath))
@@ -511,18 +488,6 @@ public sealed partial class WindowsCaptionWindow : Window
     private async Task ShutdownAsync()
     {
         _translating = false;
-        var gemini = _gemini;
-        _gemini = null;
-        if (gemini is not null)
-        {
-            gemini.InputTranscriptionReceived -= OnGeminiInputTranscription;
-            gemini.OutputTranscriptionReceived -= OnGeminiOutputTranscription;
-            gemini.TurnCompleted -= OnGeminiTurnCompleted;
-            gemini.Failed -= OnGeminiFailed;
-            gemini.Disconnected -= OnGeminiDisconnected;
-            try { await gemini.DisposeAsync(); }
-            catch (Exception exception) { await AppLog.WriteAsync("error", "captions", "CAPTION_GEMINI_SHUTDOWN_ERROR", exception.Message, exception); }
-        }
         _translationCancellation?.Cancel();
         if (_translationTask is not null) { try { await _translationTask.ConfigureAwait(false); } catch (Exception swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); } }
         _translationCancellation?.Dispose(); _translationCancellation = null; _translationTask = null;

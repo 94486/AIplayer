@@ -152,8 +152,7 @@ public sealed partial class BatchSubtitleWindow : Window
         try
         {
             var settings = await SettingsService.CreateDefault().LoadAsync(token);
-            // Batch jobs always use the local Qwen3 ASR model and the text LLM, even when
-            // Gemini 4 Live Translate is selected for live captions.
+            // Batch jobs always use the configured local ASR model and text LLM.
             TranslationText.Text = F("BatchTranslationSettings", settings.Llm.Provider, settings.Llm.Model ?? "—", settings.Llm.TranslationLanguage);
             if (translate && string.IsNullOrWhiteSpace(settings.Llm.Model)) throw new InvalidOperationException(L("LlmModelMissingMessage"));
             var provider = translate ? new LlmProviderFactory(new WindowsCredentialService()).Create(settings.Llm) : null;

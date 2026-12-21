@@ -1,8 +1,8 @@
 namespace AIplayer.Llm;
 
 /// <summary>
-/// Maps the free-form translation language setting to the BCP-47 code the
-/// Gemini Live API expects for translation targets and transcription hints.
+/// Maps the free-form translation and live-caption language settings to BCP-47
+/// codes used by local translation engines and language pickers.
 /// </summary>
 public static class LiveTranslateLanguages
 {

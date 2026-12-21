@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 移除
+
+- **清理 Gemini Live 云端链路**：删除 Gemini Live 客户端、字幕组装/播放控制器、`GeminiLiveSubtitleService`、`SpeechRegionTiming`、摄像头 Gemini 控制器及相关测试；移除 `LiveTranslateMode`、`LiveTranslate`、`GeminiLiveModel` 设置字段与保存/规范化逻辑；移除工作流、主窗口、字幕覆盖层、Windows 实时字幕、摄像头字幕和四语言资源中的 Gemini Live 分支与文案。本地 ASR + 本地翻译（VoxNexus / llama.cpp 等）链路保持不变，旧设置中的遗留字段加载时忽略、保存时丢弃。
+
 ### 优化
 
 - **在线下载与运行时完整性**：新增 `ResumableFileDownloader` 统一模型/运行时下载，校验 `Content-Range` 起点与钉定大小，增加 60 秒无数据超时，损坏续传自动删除并从零重试一次，可复用已完成但未能发布的临时文件；CrispASR / FFmpeg 压缩包先解压到暂存目录并按 `dependencies.json` 校验哈希后再发布，已有不匹配运行时会自动修复。
@@ -17,7 +21,7 @@
 
 ### 测试
 
-- 全量单元测试 427/427 通过；新增下载续传、范围重试、暂存复用、运行时哈希校验、设置保存规范化、异常历史路径容错、批量翻译缺少翻译器、离线包回滚与非法路径等回归用例。
+- 全量单元测试 382/382 通过（移除 Gemini Live 专项用例后重新统计）；新增下载续传、范围重试、暂存复用、运行时哈希校验、设置保存规范化、异常历史路径容错、批量翻译缺少翻译器、离线包回滚与非法路径等回归用例；设置迁移测试覆盖遗留 `LiveTranslate` / `GeminiLiveModel` 字段加载忽略且保存丢弃。
 
 ## [2.7.1] - 2026-12-21
 

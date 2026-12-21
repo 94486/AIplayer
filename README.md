@@ -20,7 +20,7 @@
 - **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。
 - **实时字幕与同声翻译**：Windows 实时字幕、摄像头实时字幕、播放中实时字幕；支持语音活动检测（VAD）和自适应解码节流。
 - **批量字幕 / OCR / 摘要**：批量生成并翻译字幕；VLM OCR 与字幕摘要需在设置中配置本地通用 LLM 服务（VoxNexus 为专用翻译模型，不承担这些任务）。
-- **纯本地策略**：设置页只提供本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio）；旧配置中的云端 Provider 与 Gemini Live 会在加载时自动迁移为本地默认项。
+- **纯本地策略**：设置页只提供本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio）；旧配置中的云端 Provider 会在加载时迁移为 VoxNexus，已移除的 Gemini Live 字段在加载时忽略、保存时丢弃。
 
 ### 硬件加速与性能
 - CrispASR 使用 Windows CUDA 运行时：`Auto` 仅在检测到 CUDA 可用时启用 GPU，打开失败时透明回退 CPU；`Cuda` 保持严格，`Cpu` 强制 CPU。

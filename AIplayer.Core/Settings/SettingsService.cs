@@ -250,8 +250,8 @@ public sealed class SettingsService
         settings.Capture.WindowsCaptionPreviousSentenceCount = Math.Clamp(settings.Capture.WindowsCaptionPreviousSentenceCount, 1, 2);
         settings.Capture.CaptionMaximumLines = Math.Clamp(settings.Capture.CaptionMaximumLines, 1, 6);
         settings.Capture.CaptureFolder = string.IsNullOrWhiteSpace(settings.Capture.CaptureFolder) ? null : settings.Capture.CaptureFolder.Trim();
-        // Pure local build: cloud providers and Gemini Live Translate are no
-        // longer selectable. Existing cloud settings migrate to VoxNexus.
+        // Pure local build: legacy cloud providers are no longer selectable.
+        // Existing cloud settings migrate to VoxNexus.
         var wasCloudProvider = IsCloudProvider(settings.Llm.Provider);
         if (wasCloudProvider || string.IsNullOrWhiteSpace(settings.Llm.Provider))
         {
@@ -259,13 +259,9 @@ public sealed class SettingsService
             settings.Llm.Model = null;
         }
         if (string.Equals(settings.Llm.Provider, "Unsloth", StringComparison.OrdinalIgnoreCase)) settings.Llm.Provider = "Unsloth Desktop";
-        settings.Llm.LiveTranslate = LiveTranslateMode.LocalLlm;
         if (settings.Llm.Provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
             settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
-        settings.Llm.GeminiLiveModel = string.IsNullOrWhiteSpace(settings.Llm.GeminiLiveModel)
-            ? LlmSettings.DefaultGeminiLiveModel
-            : settings.Llm.GeminiLiveModel.Trim();
         settings.Llm.VoxNexusRuntimeDirectory = string.IsNullOrWhiteSpace(settings.Llm.VoxNexusRuntimeDirectory)
             ? null
             : settings.Llm.VoxNexusRuntimeDirectory.Trim();

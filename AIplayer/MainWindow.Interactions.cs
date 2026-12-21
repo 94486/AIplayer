@@ -300,11 +300,6 @@ public sealed partial class MainWindow
             }
             // Refresh the current generated cue when playback resumes.
             _subtitleOverlay.InvalidateGeneratedCue();
-            // Gemini 4 Live Translate streams only while playback runs, so resume it
-            // after a stop or after the session was paused for the viewer.
-            if (_settings.Llm.LiveTranslate == LiveTranslateMode.GeminiLiveTranslate &&
-                _settings.Asr.GenerateSubtitles && _playback.CurrentSource is not null)
-                StartCheckedAiPipeline(continueExistingResults: true);
         }
         RefreshGeneratedSubtitleOsd(CurrentPlaybackPositionMicroseconds);
     }

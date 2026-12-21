@@ -9,7 +9,6 @@ public enum AppLanguage { Default, English, Korean, Japanese, Chinese }
 public enum AsrDevice { Auto, Cpu, Cuda }
 public enum AsrPrecision { Auto, Float32, Float16, BFloat16, Int8 }
 public enum ThinkingLevel { Default, Off, Low, Medium, High, XHigh, Max }
-public enum LiveTranslateMode { LocalLlm, GeminiLiveTranslate }
 
 // VoxNexus-MT runs through its native CLI. Auto enables GPU offload when the
 // runtime supports it and transparently falls back to CPU when a worker fails.
@@ -167,7 +166,6 @@ public sealed class DevicePresetSettings
 
 public sealed class LlmSettings
 {
-    public const string DefaultGeminiLiveModel = "gemini-4-live-translate";
     public const string DefaultTranslationLanguage = "English";
     public const string DefaultVoxNexusModel = "VoxNexus-MT-0.6B-Q4_0";
     public const string DefaultLocalProvider = "VoxNexus";
@@ -189,10 +187,6 @@ public sealed class LlmSettings
     // Optional terminology table, one "source=target" pair per line. Protected
     // during sentence translation and restored before cues are displayed.
     public string Glossary { get; set; } = string.Empty;
-    // Live captions either combine the local ASR model with a text LLM, or use
-    // Gemini 4 Live Translate to recognize and translate the audio in one session.
-    public LiveTranslateMode LiveTranslate { get; set; } = LiveTranslateMode.LocalLlm;
-    public string GeminiLiveModel { get; set; } = DefaultGeminiLiveModel;
     public Dictionary<string, List<string>> CachedModels { get; set; } = [];
 }
 

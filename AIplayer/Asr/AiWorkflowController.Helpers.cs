@@ -90,7 +90,7 @@ internal sealed partial class AiWorkflowController
         void Apply()
         {
             var track = _host.Document.ActiveTrack;
-            var ready = !IsLiveTranslateMode && !_host.Document.HasCompletedFileSubtitles &&
+            var ready = !_host.Document.HasCompletedFileSubtitles &&
                         _subtitleCoverage.CoversAll(Math.Max(0, _playback.Duration.Ticks / 10), track?.Cues);
             if (_completeSubtitleReady == ready) return;
             _completeSubtitleReady = ready;
@@ -106,7 +106,7 @@ internal sealed partial class AiWorkflowController
     {
         void Apply()
         {
-            if (_autoFillScheduled || _autoFillCancelledByUser || !GenerateEnabled || IsLiveTranslateMode || IsSeekRestartPending ||
+            if (_autoFillScheduled || _autoFillCancelledByUser || !GenerateEnabled || IsSeekRestartPending ||
                 _operationCancellation is not null || _host.IsSubtitleDiscoveryPending ||
                 _host.Document.HasCompletedFileSubtitles) return;
             var source = _playback.CurrentSource;
@@ -142,7 +142,7 @@ internal sealed partial class AiWorkflowController
             await DispatchSubtitleUiAsync(() =>
             {
                 _autoFillScheduled = false;
-                if (_autoFillCancelledByUser || !GenerateEnabled || IsLiveTranslateMode || IsSeekRestartPending || _operationCancellation is not null ||
+                if (_autoFillCancelledByUser || !GenerateEnabled || IsSeekRestartPending || _operationCancellation is not null ||
                     _pipelineTask is { IsCompleted: false } || _host.IsSubtitleDiscoveryPending ||
                     _host.Document.HasCompletedFileSubtitles || !ReferenceEquals(_host.Document, document) ||
                     !string.Equals(_playback.CurrentSource, source, StringComparison.OrdinalIgnoreCase)) return;
@@ -209,26 +209,6 @@ internal sealed partial class AiWorkflowController
     private static bool IsAlreadyGeneratedCue(SubtitleTrack track, AsrSegment segment)
     {
         return IsAlreadyGeneratedCue(track, segment.StartMicroseconds, segment.EndMicroseconds, segment.Text);
-    }
-
-    private static bool IsAlreadyGeneratedCue(SubtitleTrack track, SubtitleCue cue) =>
-        IsAlreadyGeneratedCue(track, cue.StartMicroseconds, cue.EndMicroseconds, cue.Text);
-
-    /// <summary>
-    /// Interim text is only shown once it carries the translation when the viewer
-    /// selected translation-only display, so untranslated source never appears.
-    /// </summary>
-    private bool ShouldShowLiveCaption(SubtitleCue cue) =>
-        _host.CurrentSubtitleDisplayMode != SubtitleDisplayMode.Translation ||
-        !string.IsNullOrWhiteSpace(cue.TranslatedText);
-
-    private static void InsertLiveCue(SubtitleTrack track, SubtitleCue cue)
-    {
-        // Live cues arrive in order while playing forward; a restart after a rewind
-        // can add slightly earlier cues, so keep the list sorted for cue lookup.
-        var index = track.Cues.Count;
-        while (index > 0 && track.Cues[index - 1].StartMicroseconds > cue.StartMicroseconds) index--;
-        track.Cues.Insert(index, cue);
     }
 
     private static bool IsAlreadyGeneratedCue(SubtitleTrack track, long startMicroseconds,

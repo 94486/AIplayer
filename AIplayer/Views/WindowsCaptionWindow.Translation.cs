@@ -21,11 +21,6 @@ public sealed partial class WindowsCaptionWindow
 {
     private void OnTranslateClick(object sender, RoutedEventArgs e)
     {
-        if (_settings.Llm.LiveTranslate == LiveTranslateMode.GeminiLiveTranslate)
-        {
-            ApplyGeminiTranslationToggle();
-            return;
-        }
         if (TranslateButton.IsChecked == true)
         {
             if (string.IsNullOrWhiteSpace(_settings.Llm.Model))
@@ -265,4 +260,12 @@ public sealed partial class WindowsCaptionWindow
 
     private static string AppendTranslation(string current, string next) =>
         SubtitleTextFlow.Append(NormalizeHistoryText(current), NormalizeHistoryText(next));
+
+    private void OnPendingFlushTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        if (!_translating || string.IsNullOrWhiteSpace(_pendingCommittedSource)) return;
+        EnqueueTranslationChunk(_pendingCommittedSource, IsSentenceComplete(_pendingCommittedSource));
+        _pendingCommittedSource = string.Empty;
+    }
 }

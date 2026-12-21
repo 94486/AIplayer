@@ -12,8 +12,8 @@ public sealed record TranslationLanguageChoice(string Value, string Label)
 
 /// <summary>
 /// Translation target languages offered in Preferences. The list mirrors the
-/// languages mapped by <see cref="LiveTranslateLanguages"/> so both the local LLM
-/// path and the Gemini Live path accept every choice.
+/// languages mapped by <see cref="LiveTranslateLanguages"/> so every choice can
+/// be resolved to a BCP-47 code by local translation engines.
 /// </summary>
 public static class TranslationLanguages
 {

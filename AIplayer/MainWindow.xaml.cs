@@ -620,7 +620,6 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     void IAiWorkflowHost.ScheduleSubtitleOverlaySync(bool force) => ScheduleSubtitleOverlaySync(force);
     void IAiWorkflowHost.ScheduleGeneratedSubtitleUiRefresh() => ScheduleGeneratedSubtitleUiRefresh();
     void IAiWorkflowHost.EnableGeneratedSubtitleOverlay() => EnableGeneratedSubtitleOverlay();
-    void IAiWorkflowHost.ShowLiveSubtitle(SubtitleCue? cue) => _subtitleOverlay.ShowLiveCaption(cue);
     void IAiWorkflowHost.ExecuteSubtitleCommand(IUndoableSubtitleCommand command) => _subtitleEditor.Execute(command);
     void IAiWorkflowHost.SetStatus(string message)
     {

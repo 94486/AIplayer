@@ -38,7 +38,6 @@ internal sealed class SubtitleOverlayController : IDisposable
     private bool _generatedOsdConfigured;
     private Guid? _generatedOsdCueId;
     private string? _generatedOsdText;
-    private SubtitleCue? _liveCaption;
     private bool _disposed;
 
     public SubtitleOverlayController(
@@ -75,7 +74,6 @@ internal sealed class SubtitleOverlayController : IDisposable
     {
         ClearGeneratedOsd(force: true);
         IsGeneratedOverlayActive = false;
-        _liveCaption = null;
         CancelPendingSync();
         _renderedContent = null;
         _renderedFontFamily = null;
@@ -91,20 +89,7 @@ internal sealed class SubtitleOverlayController : IDisposable
     public void DisableGeneratedOverlay()
     {
         IsGeneratedOverlayActive = false;
-        _liveCaption = null;
         ClearGeneratedOsd(force: true);
-    }
-
-    /// <summary>
-    /// Pins the newest live-translated segment on screen until the next one
-    /// arrives, like Windows captions, while its recorded cue keeps its own
-    /// timeline for playback and saving.
-    /// </summary>
-    public void ShowLiveCaption(SubtitleCue? cue)
-    {
-        _liveCaption = cue;
-        if (!IsGeneratedOverlayActive) return;
-        RefreshGeneratedOsd(_playbackPositionMicroseconds());
     }
 
     public void ScheduleSync(bool force = false)
@@ -178,12 +163,9 @@ internal sealed class SubtitleOverlayController : IDisposable
             return;
         }
 
-        // While Gemini 4 Live Translate streams, the newest segment is shown until
-        // the next one arrives instead of waiting for its recorded cue time.
-        // Positive offset delays captions (cue appears later); live pinned
-        // captions are already in real time and are not offset.
+        // Positive offset delays captions (cue appears later).
         var lookupPosition = Math.Max(0, positionMicroseconds - _settings().Subtitle.SyncOffsetMs * 1000L);
-        var cue = _liveCaption ?? _document().FindActiveCue(lookupPosition);
+        var cue = _document().FindActiveCue(lookupPosition);
         var text = cue?.GetDisplayText(displayMode).Replace("\r\n", "\n").Replace('\r', '\n').Trim();
         if (cue is null || string.IsNullOrWhiteSpace(text))
         {

@@ -164,7 +164,6 @@ public sealed class SettingsServiceTests
             var settings = await new SettingsService(path).LoadAsync();
             Assert.Equal("VoxNexus", settings.Llm.Provider);
             Assert.Equal(AIplayer.Settings.LlmSettings.DefaultVoxNexusModel, settings.Llm.Model);
-            Assert.Equal(AIplayer.Settings.LiveTranslateMode.LocalLlm, settings.Llm.LiveTranslate);
             Assert.Equal(AIplayer.Asr.AsrModelChoice.Qwen3Asr17B, settings.Asr.Model);
         }
         finally
@@ -174,7 +173,7 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
-    public async Task LoadMigratesCloudProviderAndGeminiLiveToLocalDefaults()
+    public async Task LoadMigratesLegacyCloudProviderAndDropsRemovedLiveFields()
     {
         var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
         var path = Path.Combine(root, "settings.json");
@@ -185,7 +184,11 @@ public sealed class SettingsServiceTests
             var settings = await new SettingsService(path).LoadAsync();
             Assert.Equal("VoxNexus", settings.Llm.Provider);
             Assert.Equal(AIplayer.Settings.LlmSettings.DefaultVoxNexusModel, settings.Llm.Model);
-            Assert.Equal(AIplayer.Settings.LiveTranslateMode.LocalLlm, settings.Llm.LiveTranslate);
+
+            await new SettingsService(path).SaveAsync(settings);
+            var saved = await File.ReadAllTextAsync(path);
+            Assert.DoesNotContain("LiveTranslate", saved);
+            Assert.DoesNotContain("GeminiLiveModel", saved);
         }
         finally
         {

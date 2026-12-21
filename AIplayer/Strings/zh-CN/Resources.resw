@@ -561,16 +561,6 @@ SHA-256：{3}
 是否信任此证书并连接？</value></data>
   <data name="WebDavConnectButton"><value>连接</value></data>
   <data name="WebDavConnectionCancelled"><value>WebDAV 连接已取消。</value></data>
-  <data name="LiveCaptionEngineSetting.Text"><value>实时字幕引擎</value></data>
-  <data name="LiveCaptionEngineLocalOption"><value>本地语音识别 + LLM 翻译</value></data>
-  <data name="LiveCaptionEngineGeminiOption"><value>Gemini 4 Live Translate</value></data>
-  <data name="GeminiLiveModelSetting.Text"><value>Gemini Live 模型</value></data>
-  <data name="GeminiLiveDescription.Text"><value>Gemini 4 Live Translate 用于系统字幕、摄像头实时字幕和视频播放。播放时，它会按播放速度把音频流式发送到一个 Live API 会话，因此字幕可以实时显示并在到达时记录下来，使用的是 Google 提供商的 API 密钥。批量字幕生成始终使用本地 Qwen3 语音识别模型。</value></data>
-  <data name="GeminiLiveApiKeyMissingTitle"><value>需要 Google API 密钥</value></data>
-  <data name="GeminiLiveApiKeyMissingMessage"><value>请在 AI 设置中为 Google 提供商保存 Google API 密钥，以使用 Gemini 4 Live Translate。</value></data>
-  <data name="GeminiLiveDisconnectedTitle"><value>Gemini Live 会话已结束</value></data>
-  <data name="GeminiLiveDisconnectedMessage"><value>实时翻译会话已关闭。重新开始字幕即可重新连接。</value></data>
-  <data name="StatusGeminiLiveStreaming"><value>正在通过 Gemini 4 Live Translate 传输实时字幕…</value></data>
   <data name="LanguageSystemOption"><value>跟随系统</value></data>
   <data name="BaseUrlSetting.Text"><value>接口地址</value></data>
   <data name="BaseUrlInput.PlaceholderText" xml:space="preserve"><value>服务商默认（例如 http://127.0.0.1:8080/v1/）</value></data>

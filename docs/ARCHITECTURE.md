@@ -16,7 +16,7 @@ AIplayer.slnx
 | Core 目录 | 职责 |
 |---|---|
 | `Asr/` | ASR 模型目录/校验、`AsrWorkerClient`（模型会话缓存）、音频解码与 VAD、断句与时间戳、离线包导入、安装下载 |
-| `Llm/` | VoxNexus / OpenAI 兼容 / Gemini Provider、`LlmService`、完整句与上下文规划、术语表、VoxNexus worker 池 |
+| `Llm/` | 本地 Provider（VoxNexus / OpenAI 兼容）与旧云端 Provider 兼容层、`LlmService`、完整句与上下文规划、术语表、VoxNexus worker 池 |
 | `Hardware/` | 硬件档案与 `DevicePresetService`（按显存/CPU 推荐配置，保留用户手动选择） |
 | `Subtitle/` | 字幕文档/轨道/Cue、SRT/VTT/ASS 读写、编辑命令、归一化与覆盖分析、ASS 生成 |
 | `Playback/`、`Media/`、`Network/`、`Timeline/`、`History/` | 播放状态/轨道模型、媒体元数据与远程下载、共享 HttpClient/WebDAV、时间轴与撤销栈 |
