@@ -4,10 +4,10 @@
 
 ## 2.7.1（2026-12-21）
 
-- **提交 / 标签**：`3f96d08` / `v2.7.1`
+- **标签**：`v2.7.1`
 - **程序包（lite）**：`dist/AIplayer-2.7.1-portable-win-x64-lite.zip`（140,248,046 字节，约 133.75 MiB）
   - SHA-256：`244ab81987423e57d4b3030a640dd03481bd8b7af2d9f71242a67d81893ce67d`
-  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.1.0+3f96d08...`；358 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.1.0`；358 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
 - **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动，无需重新下载）
   - 4,721,258,296 字节；SHA-256：`50c4f8d10b7d26e14a0720e275b81ee71dd8f1485efe5331f0a236dbaa31c521`
   - 含 5 个模型（Qwen3-ASR 1.7B / 0.6B、Qwen3-ForcedAligner Q8_0、Parakeet TDT 0.6B v3、VoxNexus-MT 0.6B）与完整 `asr-worker` 运行时。

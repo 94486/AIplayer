@@ -137,8 +137,8 @@ internal sealed class AboutDialogService
         string.Format(System.Globalization.CultureInfo.CurrentCulture, L(key), arguments);
 
     private const string ThirdPartyLicensesText =
-        "AIplayer — GNU General Public License v2.0 or later\n" +
-        "Derived from AIMediaWorker (Copyright (C) 2026 kirinonakar)\n\n" +
+        "AIplayer — MIT + NO CLAUDE License (MITNC-1.0)\n" +
+        "Derived from AIMediaWorker (Copyright (C) 2026 kirinonakar, GPL-2.0)\n\n" +
         "CrispASR native runtime — MIT License (ggml authors)\nhttps://github.com/CrispStrobe/CrispASR\n\n" +
         "Qwen3-ASR 1.7B — Apache License 2.0\nhttps://huggingface.co/cstr/qwen3-asr-1.7b-GGUF\n\n" +
         "Parakeet TDT 0.6B v3 — CC-BY-4.0 (NVIDIA)\nhttps://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF\n\n" +
