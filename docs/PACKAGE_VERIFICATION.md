@@ -2,12 +2,12 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
-## 2.7.0（2026-12-18）
+## 2.7.1（2026-12-21）
 
-- **提交 / 标签**：`20e00f1` / `v2.7.0`
-- **程序包（lite）**：`dist/AIplayer-2.7.0-portable-win-x64-lite.zip`（140,256,002 字节，约 133.8 MiB）
-  - SHA-256：`72dd9a0dd08abc3bfc3230a45a0f16e226e7b25d691f4451bbbe7d1abf664587`
-  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.0.0+20e00f1...`；包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **提交 / 标签**：`3f96d08` / `v2.7.1`
+- **程序包（lite）**：`dist/AIplayer-2.7.1-portable-win-x64-lite.zip`（140,248,046 字节，约 133.75 MiB）
+  - SHA-256：`244ab81987423e57d4b3030a640dd03481bd8b7af2d9f71242a67d81893ce67d`
+  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.1.0+3f96d08...`；358 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
 - **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动，无需重新下载）
   - 4,721,258,296 字节；SHA-256：`50c4f8d10b7d26e14a0720e275b81ee71dd8f1485efe5331f0a236dbaa31c521`
   - 含 5 个模型（Qwen3-ASR 1.7B / 0.6B、Qwen3-ForcedAligner Q8_0、Parakeet TDT 0.6B v3、VoxNexus-MT 0.6B）与完整 `asr-worker` 运行时。
@@ -15,23 +15,22 @@
 ### 构建与自动化检查
 
 - Debug 与 Release `dotnet build AIplayer.slnx -warnaserror`：均 **0 警告 / 0 错误**。
-- 单元测试：**402 / 402 通过**，0 失败 0 跳过（新增 schema 13→14 工作区模式推断测试）。
+- 单元测试：**406 / 406 通过**，0 失败 0 跳过；覆盖 VoxNexus 后端探测、低显存回退顺序、ASR Auto CUDA 探测、显式 GPU 失败回退 CPU、强制应用推荐清除手动标记等。
 - `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过（`mpv-2.dll` 字节数与 SHA-256）。
 - 程序包 zip SHA-256 与 `.sha256` 文件核对一致。
 
 ### 运行与界面实测
 
-使用项目自带 5 秒 H.264/AAC 测试视频与 sidecar SRT，200% DPI 环境，Debug 与 2.7.0 打包程序分别验证：
+使用项目自带 5 秒 H.264/AAC 测试视频、sidecar SRT 与 Debug 设置窗口（200% DPI）验证：
 
-- **启动**：打包程序启动日志 `STARTUP_UI_TIMING total=420.5 ms`；2.6.1 基线外部窗口显示耗时为暖启动 504–506 ms、首次 605 ms，暖启动工作集 227–229 MB（2.7.0 未重复测外部显示耗时）。
-- **播放模式**：全宽视频、无右侧栏/时间线；打开命令行媒体不会强制弹出侧栏；sidecar 字幕经 ASS 覆盖层正常显示。
-- **字幕编辑模式**：切换后显示右侧字幕列表与底部时间线；添加字幕后覆盖层由 `-1.ass` 切换到 `-2.ass`，旧文件自动清理，状态栏无报错。
-- **覆盖层目录**：写入程序目录 `Cache/`，不再写用户 `%TEMP%`（本机火绒拦截桌面程序写 Temp）；启动时清理已退出进程遗留的覆盖层文件。
-- **设置持久化**：模式切换立即写入 `settings.json`（schema 14），重启后恢复播放模式与面板状态。
+- **打包程序启动**：解压 zip 到空目录启动，日志 `DEVICE_PRESET_APPLIED` 记录 `tier=nvidia-12gb-plus asr=Qwen3Asr17B device=Cuda vox=Cpu voxGpuBackend=False`；`settings.json` 为 schema 14，无手动覆盖标记。本机首次解压启动 `STARTUP_UI_TIMING total=861.2 ms`。
+- **设置页（语音识别）**：硬件卡片显示本机推荐 `Qwen3-ASR 1.7B Q4（CUDA）+ VoxNexus（CPU）`；状态文案显示「当前配置：与本机推荐一致（以下选项仍可自由修改，修改后下次启动会保留）」；模型下拉说明标注「未找到模型文件，请安装或导入离线资源包」；加速摘要显示 `ASR: 4 线程（CUDA）· 对齐器 CUDA（自动）· 翻译: VoxNexus CPU`。
+- **手动覆盖与持久化**：在设置页把 ASR 设备从 CUDA 改为 CPU，状态立即变为「当前配置：自定义（重启后保留）」；保存后 `settings.json` 记录 `Asr.Device=Cpu`、`AsrManuallySet=true`；重启后保持 CPU 与手动标记。
+- **恢复推荐**：点击「应用推荐配置」并保存后状态回到「与本机推荐一致」，`Asr.Device=Cuda`、`AsrManuallySet=false`、`TranslationManuallySet=false`。
 
 ### 已知限制
 
 - 本机为 Tesla T10 16 GB；8 GB NVIDIA 显存/吞吐仍为预算估算，未在 8 GB 真机实测。
-- 端到端 AI 流水线的速度、峰值内存与显存快照尚未按运行批次落盘；已有实测数据见 `docs/PERFORMANCE.md`。
+- Qwen3-ASR 0.6B 与 Qwen3 ForcedAligner 0.6B 未做同机峰值实测；端到端 AI 流水线速度/内存/显存快照尚未按批次落盘。
 - 包未签名，首次运行可能触发 SmartScreen。
-- VoxNexus 随包为 CPU CLI；GPU 翻译需按 `docs/PERFORMANCE.md` 自行编译替换。
+- VoxNexus 随包为 CPU CLI；GPU 翻译需按 `docs/PERFORMANCE.md` 编译 CUDA 版并替换；对齐器由 CrispASR 原生 ABI 自动决定设备，无独立开关。
