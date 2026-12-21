@@ -274,7 +274,7 @@ SHA-256: {3}
   <data name="AboutAuthor" xml:space="preserve"><value>開発・メンテナンス：略懂的大龙猫</value></data>
   <data name="AboutUpstream" xml:space="preserve"><value>kirinonakar の AIMediaWorker をベースに移植・改修 · GPL-2.0</value></data>
   <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>MIT + NO CLAUDE License（MITNC-1.0）で公開されています。ライセンス全文と第三者声明はポータブル版に同梱されています。</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>GNU GPL v2.0 以降で公開されています。完全なソースと第三者声明はポータブル版に同梱されています。</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus は字幕翻訳専用モデルのため要約は作成できません。要約するには「設定 → AI」でローカル汎用 LLM プロバイダー（Hy-MT3、Unsloth Desktop、llama.cpp、Ollama、LM Studio）を選択してください。</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>要約できません</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>空欄時は asr-worker\voxnexus を使用</value></data>

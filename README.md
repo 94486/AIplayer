@@ -6,7 +6,7 @@
 
 - 开发者 / 维护者：**略懂的大龙猫**
 - 移植自：AIMediaWorker（原作者 kirinonakar，原项目 GPL-2.0）
-- 许可证：MIT + NO CLAUDE License（MITNC-1.0，SPDX: `LicenseRef-MITNC-1.0`，见 [LICENSE](LICENSE)）
+- 许可证：GNU GPL v2.0 或更高版本（见 [LICENSE](LICENSE)）
 
 ## 功能概览
 
@@ -70,7 +70,7 @@ AIplayer/
 │     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 可选 ASR（~418 MB）
 │     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
 ├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
-├─ LICENSE                          # MIT + NO CLAUDE License (MITNC-1.0)
+├─ LICENSE                          # GNU GPL v2.0
 ├─ THIRD_PARTY_NOTICES.md           # 第三方组件与模型许可/来源
 └─ README.md
 ```
@@ -132,8 +132,19 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 ## 致谢与许可
 - 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0。
-- 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，以 **MIT + NO CLAUDE License（MITNC-1.0）** 发布。完整许可文本见 [`LICENSE`](LICENSE)；该许可基于 MIT 条款，排除 Anthropic, PBC 及其关联方与 Claude 等自动化系统的授权，不属于 OSI 认可的开源许可证。
+- 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，遵循 GNU GPL v2.0 或更高版本发布。完整许可文本见 [`LICENSE`](LICENSE)。
 - 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms）、libmpv / mpv（GPLv2+）、FFmpeg（LGPL/GPL）、Silero VAD（MIT）、NAudio（MIT）、TagLibSharp、Microsoft Windows App SDK / WinUI 3。各组件仍受其自身许可证约束，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于 → 第三方许可」。
 
 ## 第三方 GPL / LGPL 组件说明
 随绿色版分发的 libmpv / mpv、FFmpeg 等第三方 GPL/LGPL 组件仍受其各自许可证约束；其来源、构建信息与对应源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「第三方 GPL / LGPL 组件的源码获取」。再分发二进制时请保留相应声明与源码获取渠道。
+
+## 源码获取（GPL-2.0 二进制分发说明）
+
+AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.7.1`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+
+- `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
+- `scripts/` 构建、依赖获取/校验与绿色包打包脚本；
+- `global.json`、`dependencies.json`、`Directory.Build.props`、`.editorconfig` 等构建配置；
+- 生成安装包/绿色包所需的说明（见上文「从源码构建」与 `docs/ARCHITECTURE.md`）。
+
+再分发本软件二进制时，请随附本说明或提供至少三年有效的书面承诺，向任何第三方按不超过实际分发成本的价格提供对应源码。随包分发的第三方 GPL/LGPL 组件（libmpv/mpv、FFmpeg 等）的源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。

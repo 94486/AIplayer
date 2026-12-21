@@ -1,6 +1,6 @@
 # AIplayer — 第三方组件与模型声明 / Third-Party Notices
 
-AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWorker** 移植并改造；AIplayer 以 MITNC-1.0 发布，上游 AIMediaWorker 原许可为 GNU GPL v2.0-or-later。
+AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWorker** 移植并改造（GNU GPL v2.0-or-later）。
 本文件汇总绿色版随附或可选下载的第三方运行时、模型权重与依赖；各组件仍受其自身许可证约束。
 
 ## 随绿色版分发的运行时与二进制
@@ -38,16 +38,17 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 ## 上游项目与作者
 
 - **AIMediaWorker**：Copyright (C) 2026 kirinonakar，GNU GPL v2.0-or-later。
-- **AIplayer**：Copyright (C) 2026 略懂的大龙猫（移植、界面重做、运行时修复与绿色打包），以 MIT + NO CLAUDE License（MITNC-1.0）发布。完整许可文本见 `LICENSE`。
+- **AIplayer**：Copyright (C) 2026 略懂的大龙猫（移植、界面重做、运行时修复与绿色打包），亦以 GNU GPL v2.0-or-later 发布。完整 GPL 文本见 `LICENSE`。
 
-## 第三方 GPL / LGPL 组件的源码获取
+## GPL / LGPL 组件的源码获取
 
-随包分发的 GPL/LGPL 第三方组件的**对应源码（Corresponding Source）**按下述渠道提供；再分发本绿色包或其中组件时，请保留本节说明或以书面承诺提供等价渠道。
+AIplayer 自身及其随包分发的 GPL/LGPL 组件的**对应源码（Corresponding Source）**按下述渠道提供；再分发本绿色包或其中组件时，请保留本节说明或以书面承诺提供等价渠道。
 
 | 组件 | 许可 | 对应源码获取方式 |
 |---|---|---|
+| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | GPL-2.0-or-later | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v2.0.0`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
 | **libmpv / mpv**（`mpv-2.dll`） | GPL-2.0-or-later（以所用构建为准） | 所用构建来源为 shinchiro 的 libmpv Windows 构建：<https://github.com/shinchiro/mpv-winbuild-cmake/releases>（对应 release 的构建脚本与源码补丁）；mpv 上游源码：<https://github.com/mpv-player/mpv>，具体版本以 `dependencies.json` 记录的构建/版本说明为准。 |
 | **FFmpeg / FFprobe**（Gyan.dev 9.0.1 essentials 构建） | LGPL-2.1+ / GPL-2.0+（以该构建启用的配置为准） | 构建与源码包：<https://www.gyan.dev/ffmpeg/builds/>（同版本 source 下载与构建脚本）；FFmpeg 上游源码：<https://git.ffmpeg.org/ffmpeg.git>，许可说明：<https://ffmpeg.org/legal.html>。 |
 | **AIMediaWorker**（上游项目） | GPL-2.0-or-later | 上游作者 kirinonakar 的 AIMediaWorker 公开仓库（如上游仓库不可用，AIplayer 仓库历史与衍生源码已覆盖本项目全部修改）。 |
 
-> 第三方 GPL/LGPL 组件仍受其各自许可证约束；以离线介质等方式再分发二进制时，请按对应许可证保留源码获取渠道或提供等价书面承诺。
+> 本仓库遵循 GPL-2.0 的「对应源码」定义提供同版本完整源码；若以 U 盘/离线介质等方式再分发二进制且无法附带仓库说明，请附上书面承诺：自分发之日起至少三年内，向任何第三方提供对应源码（可收取不超过介质与邮寄成本的费用）。

@@ -274,7 +274,7 @@ Trust this certificate and connect?</value></data>
   <data name="AboutAuthor" xml:space="preserve"><value>Created and maintained by 略懂的大龙猫</value></data>
   <data name="AboutUpstream" xml:space="preserve"><value>Based on AIMediaWorker by kirinonakar · GPL-2.0</value></data>
   <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>Released under the MIT + NO CLAUDE License (MITNC-1.0). License text and third-party notices ship with the portable package.</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>Released under the GNU General Public License v2.0 or later. Full source and third-party notices ship with the portable package.</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus is a dedicated subtitle translator and does not create summaries. Choose a local general LLM provider (Hy-MT3, Unsloth Desktop, llama.cpp, Ollama or LM Studio) in Settings → AI to summarize transcripts.</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>Summary unavailable</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>Empty uses asr-worker\voxnexus</value></data>

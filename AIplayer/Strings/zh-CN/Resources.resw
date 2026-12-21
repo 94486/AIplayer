@@ -597,7 +597,7 @@ SHA-256：{3}
   <data name="AboutAuthor" xml:space="preserve"><value>由 略懂的大龙猫 开发与维护</value></data>
   <data name="AboutUpstream" xml:space="preserve"><value>基于 kirinonakar 的 AIMediaWorker 移植改造 · GPL-2.0</value></data>
   <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>以 MIT + NO CLAUDE License（MITNC-1.0）发布。许可证文本与第三方声明随绿色版一同提供。</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>以 GNU GPL v2.0 或更高版本发布。完整源码与第三方声明随绿色版一同提供。</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus 是专用字幕翻译模型，不提供摘要功能。请在“设置 → AI”中选择本地通用 LLM 服务（Hy-MT3、Unsloth Desktop、llama.cpp、Ollama 或 LM Studio）后再生成摘要。</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>无法生成摘要</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>留空使用 asr-worker\voxnexus</value></data>
