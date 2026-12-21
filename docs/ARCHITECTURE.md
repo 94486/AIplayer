@@ -91,13 +91,13 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 - `dependencies.json` 是随包二进制/模型的单一清单（路径、字节数、SHA-256、下载地址），通过 `EmbeddedResource` 嵌入 Core 为 `DependencyManifest`。
 - 资源包结构：zip 根目录 `pack.json`（`schemaVersion=1`、`kind="asr-worker"`、`version`、`files[]`）+ `asr-worker/...`。当前 v1.1.0 含 5 个模型与完整运行时。
-- 导入：`OfflinePackService.ImportAsync(packPath, selectedPaths, ...)` 始终安装全部运行时，只校验/解压/提交选中的模型；先解压到 `WorkerDirectory\.offline-import-<guid>` 边写边算 SHA-256，全部通过后 `File.Move(overwrite:true)` 提交。任何失败返回 `OfflinePackException{Code}`（`INVALID_PACK` / `UNSUPPORTED_PACK` / `MANIFEST_MISMATCH` / `NO_FILES_SELECTED` / `INVALID_SELECTION` / `INSUFFICIENT_SPACE` / `EXTRACT_FAILED` / `INSTALL_FAILED`），不得改动旧文件。v1.0.0 旧包允许缺少新增模型，但运行时与提交文件必须与钉定清单一致。
+- 导入：`OfflinePackService.ImportAsync(packPath, selectedPaths, ...)` 始终安装全部运行时，只校验/解压/提交选中的模型；先解压到 `WorkerDirectory\.offline-import-<guid>` 边写边算 SHA-256，全部通过后备份旧文件并记录 journal 再 `File.Move(overwrite:true)` 提交，中途失败按 journal 反向回滚；回滚不完整时保留备份目录并在异常中提示路径。任何失败返回 `OfflinePackException{Code}`（`INVALID_PACK` / `UNSUPPORTED_PACK` / `MANIFEST_MISMATCH` / `NO_FILES_SELECTED` / `INVALID_SELECTION` / `INSUFFICIENT_SPACE` / `EXTRACT_FAILED` / `INSTALL_FAILED`）。v1.0.0 旧包允许缺少新增模型，但运行时与提交文件必须与钉定清单一致。
 - 模型勾选：Qwen3-ASR 自动选中并锁定 Qwen3 ForcedAligner Q8_0；Parakeet 不需要对齐器。导入后当前 ASR 模型缺失会切到已导入的可用模型。
-- 应用内下载 `AsrInstallationService.DownloadModelAsync` 使用相同钉定大小/SHA-256，支持 `.download` 断点续传，校验通过才落盘。
+- 应用内下载 `AsrInstallationService` 统一经 `ResumableFileDownloader`：校验 `Content-Range` 起点与钉定总大小，支持 `.download` 断点续传、60 秒无数据超时、损坏续传自动从零重试一次，并复用已下载完成但上次未能发布的临时文件；校验通过才落盘。运行时压缩包先解压到暂存目录，按 `dependencies.json` 校验 CrispASR / FFmpeg 文件哈希后才复制到正式目录，已有不匹配运行时会被修复。
 
 ### 设置、日志与运行数据
 
-- `AppSettings.CurrentSchemaVersion = 14`。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取。
+- `AppSettings.CurrentSchemaVersion = 14`。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取，读取与保存前都会执行，避免异常值写入磁盘。
 - 数据目录优先级：程序目录 `settings.json` / `Logs\` / `Cache\`；不可写时回退 `%LOCALAPPDATA%\AIplayer\`。不要随意申请文件夹权限或强制写 AppData。
 - `AppLog` 写结构化 JSONL；空 `catch` 必须用 `AppLog.Swallow(exception)` 留痕。UI 异常 60 秒内前 3 次记录并恢复，超限记录致命日志交还系统。
 - `ChildProcessJob` 将所有外部进程（ffmpeg、VoxNexus、诊断工具）绑定到 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Job，应用退出/崩溃不遗留子进程。`SharedHttpClient` 提供进程级连接池与 DNS 刷新；需要自定义代理/证书时用独立 handler。

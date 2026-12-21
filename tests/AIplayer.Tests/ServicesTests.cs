@@ -200,6 +200,35 @@ public sealed class ServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task CorruptHistoryLocationsDoNotCrashHistoryMutations()
+    {
+        var recentPath = Path.Combine(_folder, "recent-corrupt.json");
+        var favoritesPath = Path.Combine(_folder, "favorites-corrupt.json");
+        Directory.CreateDirectory(_folder);
+        await File.WriteAllTextAsync(favoritesPath, """
+            {"Favorites":[{"SourceType":"LocalFile","DisplayName":"broken","Location":"bad\u0000path","IsFolder":true,"Added":"2026-01-01T00:00:00Z"}]}
+            """);
+        var history = new MediaHistoryService(recentPath, favoritesPath);
+        await history.LoadFavoritesAsync();
+
+        Assert.False(history.ReorderFavorites(["bad\u0000path", "https://example.test/new.mp4"]));
+        Assert.Single(history.Favorites);
+        Assert.True(history.AddFavorite(new FakeMediaSource("https://example.test/new.mp4")));
+        Assert.True(history.RemoveFavorite("bad\u0000path"));
+        Assert.Single(history.Favorites);
+
+        history.AddRecent(new FakeMediaSource("bad\u0000path"), 10, 20);
+        Assert.Single(history.Recent);
+    }
+
+    private sealed record FakeMediaSource(string Location) : IMediaSource
+    {
+        public MediaSourceKind Kind => MediaSourceKind.LocalFile;
+        public string DisplayName => "Broken";
+        public bool IsLive => false;
+    }
+
+    [Fact]
     public void OpenCodeZenAllowsKeylessRequestsButOtherCloudProvidersRequireKeys()
     {
         var factory = new LlmProviderFactory(new MemoryCredentials());

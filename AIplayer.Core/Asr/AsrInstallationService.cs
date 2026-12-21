@@ -1,8 +1,6 @@
 using System.Formats.Tar;
 using System.IO.Compression;
-using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using AIplayer.Llm;
 
 namespace AIplayer.Asr;
@@ -31,7 +29,7 @@ public sealed class AsrInstallationService
     private static readonly HttpClient SharedHttp = AIplayer.Network.SharedHttpClient.Create(Timeout.InfiniteTimeSpan);
 
     private readonly string _modelsDirectory;
-    private readonly HttpClient _http;
+    private readonly ResumableFileDownloader _downloader;
 
     /// <summary>The asr-worker folder the runtime, FFmpeg, and models are installed into.</summary>
     public string WorkerDirectory { get; }
@@ -40,7 +38,7 @@ public sealed class AsrInstallationService
     {
         WorkerDirectory = Path.GetFullPath(workerDirectory ?? AsrRuntimePaths.WorkerDirectory);
         _modelsDirectory = Path.Combine(WorkerDirectory, "models");
-        _http = httpClient ?? SharedHttp;
+        _downloader = new ResumableFileDownloader(httpClient ?? SharedHttp);
     }
 
     public async Task InstallAsync(IProgress<AsrInstallationProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -78,12 +76,21 @@ public sealed class AsrInstallationService
         var library = Path.Combine(runtimeDirectory, "crispasr.dll");
         if (IsNonEmptyFile(library))
         {
-            progress?.Report(new("runtime-skipped", "CrispASR", rangeEnd));
-            return;
+            try
+            {
+                VerifyRuntimeFiles("crispasr", runtimeDirectory);
+                progress?.Report(new("runtime-skipped", "CrispASR", rangeEnd));
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                // A partially extracted or mismatched runtime is repaired by reinstalling below.
+            }
         }
 
         var archivePath = Path.Combine(WorkerDirectory, $".crispasr-{Guid.NewGuid():N}.tar.gz");
         var extractionDirectory = Path.Combine(WorkerDirectory, $".crispasr-extract-{Guid.NewGuid():N}");
+        var stagingDirectory = Path.Combine(WorkerDirectory, $".crispasr-stage-{Guid.NewGuid():N}");
         try
         {
             await DownloadArchiveAsync("runtime", "CrispASR", CrispAsrArchiveUrl, archivePath,
@@ -92,15 +99,18 @@ public sealed class AsrInstallationService
 
             Directory.CreateDirectory(extractionDirectory);
             ExtractTarGZip(archivePath, extractionDirectory);
-            InstallCrispAsrFiles(extractionDirectory, runtimeDirectory);
-
-            if (!IsNonEmptyFile(library))
+            InstallCrispAsrFiles(extractionDirectory, stagingDirectory);
+            if (!IsNonEmptyFile(Path.Combine(stagingDirectory, "crispasr.dll")))
                 throw new InvalidOperationException("The downloaded CrispASR archive did not contain crispasr.dll.");
+            VerifyRuntimeFiles("crispasr", stagingDirectory);
+            cancellationToken.ThrowIfCancellationRequested();
+            CopyDirectory(stagingDirectory, runtimeDirectory);
         }
         finally
         {
             TryDeleteFile(archivePath);
             TryDeleteDirectory(extractionDirectory);
+            TryDeleteDirectory(stagingDirectory);
         }
     }
 
@@ -108,8 +118,21 @@ public sealed class AsrInstallationService
                                          IProgress<AsrInstallationProgress>? progress,
                                          CancellationToken cancellationToken)
     {
-        var existingPath = FindInstalledFfmpegPath(WorkerDirectory) ?? FindFfmpegOnPath();
-        if (existingPath is not null)
+        var existingPath = FindInstalledFfmpegPath(WorkerDirectory);
+        if (existingPath is not null && IsNonEmptyFile(Path.Combine(WorkerDirectory, "ffmpeg", "ffmpeg.exe")))
+        {
+            try
+            {
+                VerifyRuntimeFiles("ffmpeg", Path.Combine(WorkerDirectory, "ffmpeg"));
+                progress?.Report(new("requirements-skipped", "FFmpeg", rangeEnd));
+                return;
+            }
+            catch (InvalidDataException)
+            {
+                // Repair a mismatched local runtime instead of trusting it.
+            }
+        }
+        else if (existingPath is not null || FindFfmpegOnPath() is not null)
         {
             progress?.Report(new("requirements-skipped", "FFmpeg", rangeEnd));
             return;
@@ -117,6 +140,7 @@ public sealed class AsrInstallationService
 
         var archivePath = Path.Combine(WorkerDirectory, $".ffmpeg-{Guid.NewGuid():N}.zip");
         var extractionDirectory = Path.Combine(WorkerDirectory, $".ffmpeg-extract-{Guid.NewGuid():N}");
+        var stagingDirectory = Path.Combine(WorkerDirectory, $".ffmpeg-stage-{Guid.NewGuid():N}");
         var ffmpegDirectory = Path.Combine(WorkerDirectory, "ffmpeg");
         try
         {
@@ -126,15 +150,18 @@ public sealed class AsrInstallationService
 
             Directory.CreateDirectory(extractionDirectory);
             ZipFile.ExtractToDirectory(archivePath, extractionDirectory, overwriteFiles: true);
-            InstallFfmpegFiles(extractionDirectory, ffmpegDirectory);
-
-            if (!IsNonEmptyFile(Path.Combine(ffmpegDirectory, "ffmpeg.exe")))
+            InstallFfmpegFiles(extractionDirectory, stagingDirectory);
+            if (!IsNonEmptyFile(Path.Combine(stagingDirectory, "ffmpeg.exe")))
                 throw new InvalidOperationException("The downloaded FFmpeg archive did not contain ffmpeg.exe.");
+            VerifyRuntimeFiles("ffmpeg", stagingDirectory);
+            cancellationToken.ThrowIfCancellationRequested();
+            CopyDirectory(stagingDirectory, ffmpegDirectory);
         }
         finally
         {
             TryDeleteFile(archivePath);
             TryDeleteDirectory(extractionDirectory);
+            TryDeleteDirectory(stagingDirectory);
         }
     }
 
@@ -155,29 +182,17 @@ public sealed class AsrInstallationService
         try
         {
             progress?.Report(new(stage, displayName, rangeStart));
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
-            var total = response.Content.Headers.ContentLength ?? 0;
-            await using var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            await using var target = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            var buffer = new byte[1024 * 1024];
-            long downloaded = 0;
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-            {
-                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                downloaded += read;
-                var fileProgress = total > 0 ? Math.Clamp((double)downloaded / total, 0, 1) : 0;
-                progress?.Report(new(stage, displayName,
-                    rangeStart + (rangeEnd - rangeStart) * fileProgress, downloaded, total));
-            }
-
-            await target.FlushAsync(cancellationToken).ConfigureAwait(false);
-            if (downloaded == 0) throw new InvalidOperationException($"The {displayName} download was empty.");
-            File.Move(temporary, destination, overwrite: true);
-            progress?.Report(new(stage, displayName, rangeEnd, downloaded, total));
+            var result = await _downloader.DownloadAsync(
+                url, destination, temporary, allowResume: false, expectedBytes: 0,
+                validateBeforePublish: null,
+                (downloaded, total) =>
+                {
+                    var fileProgress = total > 0 ? Math.Clamp((double)downloaded / total, 0, 1) : 0;
+                    progress?.Report(new(stage, displayName,
+                        rangeStart + (rangeEnd - rangeStart) * fileProgress, downloaded, total));
+                },
+                cancellationToken).ConfigureAwait(false);
+            progress?.Report(new(stage, displayName, rangeEnd, result.Bytes, result.TotalBytes));
         }
         finally
         {
@@ -260,56 +275,59 @@ public sealed class AsrInstallationService
 
         var temporary = destination + ".download";
         // Resume an interrupted download when the server supports Range requests. The
-        // partial file is intentionally kept on cancellation/network failure.
-        var resumedBytes = File.Exists(temporary) ? new FileInfo(temporary).Length : 0;
-        if (expected is not null && resumedBytes >= expected.Bytes) { TryDeleteFile(temporary); resumedBytes = 0; }
-
+        // partial file is intentionally kept on cancellation/network failure; stale or
+        // corrupt partials are discarded and retried once from zero by the downloader.
         progress?.Report(new(stage, fileName, rangeStart));
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        if (resumedBytes > 0) request.Headers.Range = new RangeHeaderValue(resumedBytes, null);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        if (resumedBytes > 0 && response.StatusCode != HttpStatusCode.PartialContent)
-            resumedBytes = 0; // Server ignored the Range header: restart from zero.
-        response.EnsureSuccessStatusCode();
-        var total = response.Content.Headers.ContentRange?.Length ?? response.Content.Headers.ContentLength ?? 0;
-        if (total == 0 && expected is not null) total = expected.Bytes;
-        await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-        await using (var target = new FileStream(temporary, resumedBytes > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024,
-            FileOptions.Asynchronous | FileOptions.SequentialScan))
-        {
-            var buffer = new byte[1024 * 1024];
-            long downloaded = resumedBytes;
-            int read;
-            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        var result = await _downloader.DownloadAsync(
+            url, destination, temporary, allowResume: true, expected?.Bytes ?? 0,
+            path =>
             {
-                await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                downloaded += read;
+                if (expected is not null && !ModelIntegrity.Matches(path, expected))
+                    throw new InvalidDataException($"The downloaded file for {fileName} failed SHA-256 verification.");
+                if (existingFileValidator is not null && !existingFileValidator(path))
+                    throw new InvalidDataException($"The downloaded file for {fileName} failed GGUF validation.");
+            },
+            (downloaded, total) =>
+            {
                 var fileProgress = total > 0 ? Math.Clamp((double)downloaded / total, 0, 1) : 0;
                 progress?.Report(new(stage, fileName,
                     rangeStart + (rangeEnd - rangeStart) * fileProgress, downloaded, total));
+            },
+            cancellationToken).ConfigureAwait(false);
+        progress?.Report(new(stage, fileName, rangeEnd, result.Bytes, result.TotalBytes));
+    }
+
+    /// <summary>
+    /// Verifies unpacked runtime files against the embedded pinned dependency
+    /// manifest so an upstream archive change or a partial extraction cannot
+    /// silently leave mismatched DLLs or executables behind.
+    /// </summary>
+    internal static void VerifyRuntimeFiles(
+        string component,
+        string rootDirectory,
+        IReadOnlyDictionary<string, DependencyFile>? manifest = null)
+    {
+        manifest ??= DependencyManifest.LoadEmbedded();
+        var prefix = $"asr-worker/{component}/";
+        var verified = 0;
+        foreach (var file in manifest.Values)
+        {
+            if (!string.Equals(file.Component, component, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!file.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            var relative = file.Path[prefix.Length..];
+            if (relative.Length == 0) continue;
+            var path = Path.Combine(rootDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(path))
+                throw new InvalidDataException($"The extracted {component} runtime is missing '{relative}'.");
+            if (new FileInfo(path).Length != file.Bytes ||
+                !string.Equals(ModelIntegrity.ComputeSha256(path), file.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException($"The extracted {component} file '{relative}' failed dependency integrity verification.");
             }
-            await target.FlushAsync(cancellationToken).ConfigureAwait(false);
-
-            if (downloaded == 0) throw new InvalidOperationException($"The model download for {fileName} was empty.");
-            if (total > 0 && downloaded < total)
-                throw new IOException($"The model download for {fileName} ended early ({downloaded} of {total} bytes).");
+            verified++;
         }
-
-        // Validate the temporary file before publishing it: first the pinned SHA-256
-        // (rejects truncated or tampered downloads), then the format probe so a
-        // wrong-architecture GGUF is never accepted as an installed model.
-        if (expected is not null && !ModelIntegrity.Matches(temporary, expected))
-        {
-            TryDeleteFile(temporary);
-            throw new InvalidDataException($"The downloaded file for {fileName} failed SHA-256 verification.");
-        }
-        if (existingFileValidator is not null && !existingFileValidator(temporary))
-        {
-            TryDeleteFile(temporary);
-            throw new InvalidDataException($"The downloaded file for {fileName} failed GGUF validation.");
-        }
-        File.Move(temporary, destination, overwrite: true);
-        progress?.Report(new(stage, fileName, rangeEnd, new FileInfo(destination).Length, total));
+        if (verified == 0)
+            throw new InvalidDataException($"No pinned dependency files are registered for component '{component}'.");
     }
 
     private static bool IsNonEmptyFile(string path) => File.Exists(path) && new FileInfo(path).Length > 0;

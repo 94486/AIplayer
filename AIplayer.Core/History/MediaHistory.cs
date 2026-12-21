@@ -101,7 +101,8 @@ public sealed class MediaHistoryService
     {
         lock (_favoritesSync)
         {
-            var favoritesByLocation = Favorites.ToDictionary(item => Normalize(item.Location));
+            var favoritesByLocation = new Dictionary<string, FavoriteItem>();
+            foreach (var item in Favorites) favoritesByLocation[Normalize(item.Location)] = item;
             var reordered = new List<FavoriteItem>(Favorites.Count);
 
             foreach (var location in orderedLocations)
@@ -247,7 +248,21 @@ public sealed class MediaHistoryService
         return items.Where(item => item.IsFolder).Concat(items.Where(item => !item.IsFolder)).ToList();
     }
 
-    private static string Normalize(string location) => Uri.TryCreate(location, UriKind.Absolute, out var uri) && !uri.IsFile ? uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped).TrimEnd('/').ToUpperInvariant() : Path.GetFullPath(location).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant();
+    private static string Normalize(string? location)
+    {
+        var value = location?.Trim() ?? string.Empty;
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && !uri.IsFile)
+            return uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped).TrimEnd('/').ToUpperInvariant();
+        try
+        {
+            return Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToUpperInvariant();
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException or System.Security.SecurityException)
+        {
+            // A hand-edited or corrupt history entry must never crash opening the player.
+            return value.Replace('\\', '/').TrimEnd('/').ToUpperInvariant();
+        }
+    }
     private sealed record RecentHistoryData(List<RecentMediaItem> Recent);
     private sealed record FavoritesData(List<FavoriteItem> Favorites);
 }

@@ -144,6 +144,21 @@ public sealed class BatchSubtitleTests : IDisposable
         Assert.Equal([paths[0]], engine.Inputs);
     }
 
+    [Fact]
+    public async Task TranslationRequestedWithoutTranslatorFailsBeforeLoadingEngine()
+    {
+        var engine = new FakeEngine();
+        var updates = new List<BatchSubtitleUpdate>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => new BatchSubtitleService(engine).RunAsync(
+            [Media("clip.mp4")], new AppSettings(), new InlineProgress<BatchSubtitleUpdate>(updates.Add),
+            translateGeneratedSubtitles: true));
+
+        Assert.Contains("translator", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(engine.Inputs);
+        Assert.Empty(Directory.GetFiles(_directory, "*.srt"));
+    }
+
     private string Media(string name)
     {
         var path = Path.Combine(_directory, name);

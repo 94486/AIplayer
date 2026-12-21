@@ -213,6 +213,42 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public async Task SaveNormalizesUnsafeValuesBeforeWriting()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "settings.json");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var settings = new AppSettings();
+            settings.Playback.DefaultVolume = double.NaN;
+            settings.Playback.SeekIntervalSeconds = double.NaN;
+            settings.Subtitle.FontSize = 999;
+            settings.Subtitle.Segmentation.MinimumCueSeconds = double.NaN;
+            settings.Window.RightPanelWidth = double.PositiveInfinity;
+            settings.Window.BottomPanelHeight = double.NaN;
+            settings.Asr.Device = (AsrDevice)999;
+            settings.Llm.Provider = "Google";
+
+            await new SettingsService(path).SaveAsync(settings);
+            var loaded = await new SettingsService(path).LoadAsync();
+
+            Assert.Equal(100, loaded.Playback.DefaultVolume);
+            Assert.Equal(5, loaded.Playback.SeekIntervalSeconds);
+            Assert.Equal(144, loaded.Subtitle.FontSize);
+            Assert.Equal(1, loaded.Subtitle.Segmentation.MinimumCueSeconds);
+            Assert.Equal(360, loaded.Window.RightPanelWidth);
+            Assert.Equal(140, loaded.Window.BottomPanelHeight);
+            Assert.Equal(AsrDevice.Auto, loaded.Asr.Device);
+            Assert.Equal(LlmSettings.DefaultLocalProvider, loaded.Llm.Provider);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ParallelSavesAreAtomicAndLeaveNoTemporaryFiles()
     {
         var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));

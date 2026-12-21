@@ -118,6 +118,7 @@ public sealed class SettingsService
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        Normalize(settings);
         await SaveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -182,7 +183,7 @@ public sealed class SettingsService
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
-private static AppSettings Normalize(AppSettings? settings)
+    private static AppSettings Normalize(AppSettings? settings)
     {
         settings ??= new AppSettings();
         settings.Playback ??= new PlaybackSettings();
@@ -287,11 +288,11 @@ private static AppSettings Normalize(AppSettings? settings)
         foreach (var item in ShortcutActions.CreateDefaults()) settings.General.Shortcuts.TryAdd(item.Key, item.Value);
         settings.General.RecentMediaCount = Math.Clamp(settings.General.RecentMediaCount, 1, 20);
         settings.Network.TimeoutSeconds = Math.Clamp(settings.Network.TimeoutSeconds, 5, 300);
-        settings.Playback.SeekIntervalSeconds = Math.Clamp(settings.Playback.SeekIntervalSeconds, 1, 60);
+        settings.Playback.SeekIntervalSeconds = ClampFinite(settings.Playback.SeekIntervalSeconds, 1, 60, 5);
         settings.Window.Width = Math.Clamp(settings.Window.Width, 640, 7680);
         settings.Window.Height = Math.Clamp(settings.Window.Height, 420, 4320);
-        settings.Window.RightPanelWidth = Math.Clamp(settings.Window.RightPanelWidth, 240, 1200);
-        settings.Window.BottomPanelHeight = Math.Clamp(settings.Window.BottomPanelHeight, WindowLayoutSettings.MinimumBottomPanelHeight, 800);
+        settings.Window.RightPanelWidth = ClampFinite(settings.Window.RightPanelWidth, 240, 1200, 360);
+        settings.Window.BottomPanelHeight = ClampFinite(settings.Window.BottomPanelHeight, WindowLayoutSettings.MinimumBottomPanelHeight, 800, 140);
         if (!Enum.IsDefined(settings.Window.WorkspaceMode)) settings.Window.WorkspaceMode = WorkspaceMode.Player;
         settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
         return settings;

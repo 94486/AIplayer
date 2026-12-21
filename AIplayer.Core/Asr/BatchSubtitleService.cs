@@ -14,12 +14,13 @@ public sealed record BatchSubtitleUpdate(string? Path, BatchSubtitleStage Stage,
 /// <summary>Processes local media sequentially, keeping each file's results independent of playback.</summary>
 public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translator = null)
 {
-    // Batch subtitle generation always uses the local Qwen3 ASR model; Gemini 4 Live
-    // Translate is reserved for Windows captions and camera live captions.
+    // Batch subtitle generation uses the local ASR engine; live captions are separate.
     public async Task RunAsync(IReadOnlyList<string> paths, AppSettings settings,
         IProgress<BatchSubtitleUpdate>? progress = null, CancellationToken cancellationToken = default,
         bool translateGeneratedSubtitles = false)
     {
+        if (translateGeneratedSubtitles && translator is null)
+            throw new InvalidOperationException("Batch subtitle translation was requested without a translator.");
         progress?.Report(new(null, BatchSubtitleStage.Loading));
         await engine.StartAsync(AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory), cancellationToken).ConfigureAwait(false);
         await engine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
@@ -56,11 +57,11 @@ public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translat
                 cancellationToken.ThrowIfCancellationRequested();
                 if (track.Cues.Count == 0) throw new InvalidDataException("No speech subtitles were detected.");
                 originalPath = await SaveUniqueAsync(track, path, false, cancellationToken).ConfigureAwait(false);
-                if (translator is not null || translateGeneratedSubtitles)
+                if (translator is not null)
                 {
                     progress?.Report(new(path, BatchSubtitleStage.Translating, OriginalPath: originalPath));
                     // Retry missing cues, rather than silently saving source text in a translated SRT.
-                    for (var attempt = 0; translator is not null && attempt < 3; attempt++)
+                    for (var attempt = 0; attempt < 3; attempt++)
                     {
                         var missing = track.Cues.Where(cue => string.IsNullOrWhiteSpace(cue.TranslatedText)).ToArray();
                         if (missing.Length == 0) break;
@@ -75,7 +76,7 @@ public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translat
                                 return Task.CompletedTask;
                             }, contextCues: track.Cues.ToArray(), cancellationToken: cancellationToken).ConfigureAwait(false);
                     }
-                    if (translator is not null && track.Cues.Any(cue => string.IsNullOrWhiteSpace(cue.TranslatedText)))
+                    if (track.Cues.Any(cue => string.IsNullOrWhiteSpace(cue.TranslatedText)))
                         throw new InvalidDataException("Some subtitles could not be translated. The original SRT was saved.");
                     translationPath = await SaveUniqueAsync(track, path, true, cancellationToken).ConfigureAwait(false);
                 }
