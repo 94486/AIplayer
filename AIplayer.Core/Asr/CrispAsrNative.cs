@@ -150,7 +150,7 @@ internal static class CrispAsrNative
             throw new AsrWorkerException("UNSUPPORTED_PRECISION", "CrispASR precision is determined by the GGUF model. Select Auto.");
         return device.Trim().ToLowerInvariant() switch
         {
-            "auto" => true,
+            "auto" => ThreadBudget.CudaAvailable,
             "cuda" or "gpu" => true,
             "cpu" => false,
             _ => throw new AsrWorkerException("UNSUPPORTED_DEVICE", "Select Auto, CPU, or CUDA for CrispASR.")

@@ -1,6 +1,6 @@
 # AIplayer 模型清单与内存/显存需求
 
-> 适用版本：**AIplayer 2.7.0 / 离线资源包 v1.1.0**（2026-12-18）  
+> 适用版本：**AIplayer 2.7.1 / 离线资源包 v1.1.0**（2026-12-21）
 > 口径：模型文件大小取自 `dependencies.json` 与模型卡；CPU 内存为进程工作集/峰值 RSS，CUDA 显存为模型会话增量。除特别标注“实测”外，均为按文件体积与运行时开销做的**工程估算**，不是保证值。
 
 ## 1. 结论速览
@@ -8,7 +8,7 @@
 - 当前应用使用的本地 AI 模型共 **5 个 GGUF**：3 个 ASR、1 个强制对齐器、1 个翻译模型；**v1.1.0 离线资源包已全部包含**，导入时可勾选需要的模型（Qwen3-ASR 会自动带上 Q8_0 对齐器）。v1.0.0 旧包只含其中 4 个（不含 `Qwen3-ASR-0.6B`），仍可导入但需按需在线补装 0.6B。
 - 没有云端模型，也没有内置 OCR / 摘要 / 向量模型权重。截图 OCR 使用 Windows 自带 `Windows.Media.Ocr`；VLM OCR 与字幕摘要需要用户自行配置外部本地 LLM。
 - 显存最紧张的是 **Qwen3-ASR + Q8_0 对齐器** 同驻留：对齐器不跟 ASR 的 CPU/CUDA 选择走，机器有可用 CUDA 时默认走 GPU，且首次使用后常驻进程直到退出。
-- 随包 VoxNexus 是 **CPU 版 CLI**，默认不占显存；即使预设写 `GPU/Auto`，GPU 启动失败也会回退 CPU。只有自行替换为 CUDA 版 CLI 后才需要给 VoxNexus 留显存。
+- 随包 VoxNexus 是 **CPU 版 CLI**，默认不占显存；2.7.1 起预设与设置摘要会检测运行时目录是否存在 `ggml-cuda*.dll`，无 CUDA 后端时直接推荐并显示 `CPU`，显式 `GPU` / `Auto` 失败也会回退 CPU。只有自行替换为 CUDA 版 CLI 后才需要给 VoxNexus 留显存。
 
 ## 2. 模型清单（名称 / 量化 / 大小）
 
@@ -20,7 +20,7 @@
 | Qwen3 强制对齐 | Qwen3-ForcedAligner 0.6B | `Q8_0` | `qwen3-forced-aligner-0.6b-q8_0.gguf` | 985,594,624 B<br>≈ 0.92 GiB（0.99 GB） | 有 |
 | 默认翻译 | VoxNexus-MT 0.6B | `Q4_0` | `VoxNexus-MT-0.6B-Q4_0.gguf` | 362,850,848 B<br>≈ 0.34 GiB（0.36 GB） | 有 |
 
-> 量化说明：Qwen3-ASR 的 `Q4_K/Q4_K_M` 不是整模统一 4-bit。按 cstr 模型卡的配方，LLM 主体为 Q4_K，`attn_v`/`ffn_down` 等敏感张量为 Q6_K，音频编码器保留 Q8_0，部分音频投影为 F16；Parakeet 源文件与模型卡标注为 Q4_K（应用显示 Q4_K_M）。  
+> 量化说明：Qwen3-ASR 的 `Q4_K/Q4_K_M` 不是整模统一 4-bit。按 cstr 模型卡的配方，LLM 主体为 Q4_K，`attn_v`/`ffn_down` 等敏感张量为 Q6_K，音频编码器保留 Q8_0，部分音频投影为 F16；Parakeet 源文件与模型卡标注为 Q4_K（应用显示 Q4_K_M）。
 > 磁盘总量：v1.1.0 离线包内 5 个模型合计 **4,042,917,184 B ≈ 3.77 GiB（4.04 GB）**（v1.0.0 旧包 4 个模型合计 3,373,549,216 B ≈ 3.14 GiB）。这只是权重文件，`asr-worker` 运行时（CrispASR + CUDA DLL、FFmpeg、VoxNexus CLI）另占磁盘约 1.3 GiB，不会整份常驻内存；资源包 zip 约 4.5 GB。
 
 ### 2.1 来源与校验
@@ -72,16 +72,16 @@
 
 | 硬件档位 | ASR | 对齐器 | VoxNexus | 说明 |
 |---|---|---|---|---|
-| NVIDIA CUDA ≥ 12 GB 显存 | Qwen3-ASR 1.7B CUDA | Qwen3 Q8_0（GPU 优先） | GPU（随包 CPU CLI 实际会回退 CPU） | 优先准确率；12 GB 为门槛，16 GB 更舒适 |
+| NVIDIA CUDA ≥ 12 GB 显存 | Qwen3-ASR 1.7B CUDA | Qwen3 Q8_0（GPU 优先） | 检测到 `ggml-cuda*.dll` 用 GPU，否则 CPU | 优先准确率；12 GB 为门槛，16 GB 更舒适 |
 | NVIDIA CUDA 8–12 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0（GPU 优先） | CPU | 给对齐器、系统与播放器预留显存 |
 | NVIDIA CUDA 3–8 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0（GPU 优先） | CPU | 显存优先留给轻量 ASR |
 | 有 CUDA 但显存未识别 | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0（有 CUDA 时仍可能走 GPU） | CPU | 确认显存后再手动启用 CUDA |
 | CPU / 无 CUDA | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0（CPU） | CPU | 无硬件加速时以轻量模型保证出字幕 |
 
-### 4.2 必须注意的两个问题
+### 4.2 注意事项
 
-1. **旧离线资源包 v1.0.0 缺少 0.6B 的回退风险**：`AIplayer-resource-pack-v1.0.0` 不含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`。如果 8 GB N 卡用户导入旧包且没有在线补装 0.6B，`DevicePresetService.EffectiveAsrModel` 会回退到已安装的 1.7B。此时 1.7B CUDA + 对齐器 + 播放器的总显存估算约 **6.9–8.9 GB**，8 GB 卡可能紧张或触发溢出/回退。请优先使用 **v1.1.0 资源包**，并在设置页确认 0.6B 已安装。
-2. **VoxNexus 的“GPU”预设与包内容不一致**：设置预设会给 ≥12 GB 档写 `VoxNexusAcceleration = Gpu`，但当前绿色包内是 CPU 版 `voxnexus-mt-cli.exe`；`Auto` 会尝试 `--n-gpu-layers -1` 后失败并回退 CPU。想真正使用 GPU 翻译，需要按 `docs/PERFORMANCE.md` §1.3 自行编译 CUDA 版并替换 `asr-worker/voxnexus`，并额外预留每 worker 约 0.8–1.2 GB 显存。
+1. **旧离线资源包 v1.0.0 缺少 0.6B**：`AIplayer-resource-pack-v1.0.0` 不含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`。若 8 GB N 卡用户导入旧包且未在线补装 0.6B，2.7.1 起低显存档位回退顺序为 `Qwen3-ASR 0.6B → Parakeet → Qwen3-ASR 1.7B`：装了 Parakeet 会优先用它；只有 1.7B 可用时仍回退 1.7B。此时 1.7B CUDA + 对齐器 + 播放器的总显存估算约 **6.9–8.9 GB**，8 GB 卡可能紧张或触发溢出/回退。请优先使用 **v1.1.0 资源包**，并在设置页确认 0.6B 已安装。
+2. **VoxNexus GPU 需要自备 CUDA 运行时**：随包内是 CPU 版 `voxnexus-mt-cli.exe`，没有 `ggml-cuda*.dll`；2.7.1 起预设与设置页会据此推荐 `VoxNexusAcceleration.Cpu` 并如实显示，不再写入无效的 GPU 预设；手动选择 `GPU/Auto` 且 worker 失败时销毁 worker 池并用 CPU 重试一次。想真正使用 GPU 翻译，需要按 `docs/PERFORMANCE.md` §1.3 自行编译 CUDA 版并替换 `asr-worker/voxnexus`，并额外预留每 worker 约 0.8–1.2 GB 显存。
 
 ## 5. 按机器档位的快速建议
 

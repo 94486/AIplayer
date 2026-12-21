@@ -2,6 +2,25 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.7.1] - 2026-12-21
+
+### 优化
+
+- **硬件预设如实反映 VoxNexus 实际后端**：`VoxNexusRuntimePaths.HasGpuBackend` 检查运行时根目录与 `bin` 下是否存在 `ggml-cuda*.dll`。12 GB+ NVIDIA 档在随包 CPU 运行时下推荐 `VoxNexus CPU` 并如实显示说明，不再写入无效的 GPU 预设；替换 CUDA 版运行时后自动识别并恢复 GPU 推荐与显示。
+- **设置页可读性**：硬件卡片新增「当前配置：与本机推荐一致 / 自定义（重启后保留）」；ASR 模型选择处显示「模型已就绪 / 未找到模型文件」；加速摘要补充对齐器 CUDA/CPU 状态，VoxNexus 无 CUDA 后端时显示「GPU（不可用，回退 CPU）」；运行时路径变更会即时刷新推荐与摘要。
+- **低显存档位回退顺序**：8 GB / 小显存 / 未识别显存 / 纯 CPU 档推荐模型缺失时按 `Qwen3-ASR 0.6B → Parakeet → Qwen3-ASR 1.7B` 回退，避免已安装 1.7B 抢占轻量档位；12 GB+ 保持 `Parakeet → 0.6B → 1.7B`。
+
+### 修复
+
+- **显式 GPU 翻译失败回退 CPU**：`VoxNexusTranslationEngine` 在 `Auto` 或显式 `Gpu` 模式下若 GPU worker 失败，均销毁 worker 池并改用 CPU 重试一次；`AccelerationLabel` 区分 `CPU (GPU unavailable)` 与 `CPU (auto fallback)`。
+- **ASR Auto 设备遵循 CUDA 探测**：`CrispAsrNative.ResolveUseGpu("auto")` 改为依据 `ThreadBudget.CudaAvailable`，无 CUDA 机器手动选 Auto 时不再尝试打开 GPU 会话。
+- **强制应用推荐配置清除手动标记**：点击「应用推荐配置」并保存后会重置 `AsrManuallySet` / `TranslationManuallySet`，重新回到与本机推荐一致；手动修改任意选项仍会记录为自定义并在重启后保留。
+
+### 测试
+
+- 全量单元测试 406/406 通过；新增低显存回退优先级、12 GB 无 GPU 后端选 CPU 且保留手动 GPU 选择、CUDA DLL 探测、强制应用推荐清除手动标记、ASR Auto 依 CUDA 探测、显式 GPU worker 失败回退 CPU 等用例。
+- Debug 构建 0 警告 0 错误；本机实测手动把 ASR 设备改为 CPU 后状态变为「自定义」、保存并重启后保持；点击「应用推荐配置」保存后恢复 CUDA 并清除手动标记。
+
 ## [2.7.0] - 2026-12-18
 
 ### 新增

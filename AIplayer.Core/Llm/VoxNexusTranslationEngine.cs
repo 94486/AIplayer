@@ -47,6 +47,27 @@ public static class VoxNexusRuntimePaths
         return null;
     }
 
+    /// <summary>
+    /// True when the VoxNexus runtime directory contains a CUDA backend
+    /// (ggml-cuda*.dll). The bundled CLI is CPU-only; telling the user "GPU"
+    /// without this check would be misleading because llama.cpp silently stays
+    /// on CPU when no GPU backend is present.
+    /// </summary>
+    public static bool HasGpuBackend(string? customDirectory)
+    {
+        try
+        {
+            var runtimeDirectory = ResolveRuntimeDirectory(customDirectory);
+            foreach (var directory in new[] { runtimeDirectory, Path.Combine(runtimeDirectory, "bin") })
+            {
+                if (!Directory.Exists(directory)) continue;
+                if (Directory.EnumerateFiles(directory, "ggml-cuda*.dll").Any()) return true;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException) { }
+        return false;
+    }
+
     public static string ResolveModelPath(string? customModelPath)
     {
         if (string.IsNullOrWhiteSpace(customModelPath))
@@ -217,8 +238,9 @@ internal sealed record VoxNexusLaunchOptions(string ExecutablePath, string Model
             "--threads-batch", Threads.ToString()
         };
         // voxnexus-mt.cpp exposes CUDA/GPU backends through the usual llama.cpp
-        // offload switch; CPU-only builds simply reject the process and the
-        // engine retries without the flag when acceleration is Auto.
+        // offload switch; CPU-only builds may silently ignore the flag, so the
+        // preset service checks for ggml-cuda*.dll and the engine retries on CPU
+        // if a GPU worker fails.
         if (UseGpu) { args.Add("--n-gpu-layers"); args.Add("-1"); }
         return args;
     }
@@ -318,7 +340,13 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
         get
         {
             var gpu = UsesGpu();
-            return gpu ? "GPU (CUDA)" : _options.Acceleration == VoxNexusAcceleration.Cpu ? "CPU" : "CPU (auto fallback)";
+            if (gpu) return "GPU (CUDA)";
+            return _options.Acceleration switch
+            {
+                VoxNexusAcceleration.Cpu => "CPU",
+                VoxNexusAcceleration.Gpu => "CPU (GPU unavailable)",
+                _ => "CPU (auto fallback)"
+            };
         }
     }
 
@@ -386,10 +414,11 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
 
         var message = string.IsNullOrWhiteSpace(error) ? "VoxNexus translation failed" : error!;
         // A fresh GPU worker may exit before producing any output when the
-        // installed build or driver lacks CUDA. In Auto mode switch the pool to
-        // CPU and retry once, mirroring HYMP's automatic CPU fallback.
+        // installed build or driver lacks CUDA. In Auto or explicit GPU mode
+        // switch the pool to CPU and retry once, mirroring HYMP's automatic CPU
+        // fallback instead of failing translation outright.
         var workerFailed = IsDeadWorkerError(message) || message.Contains("timed out", StringComparison.OrdinalIgnoreCase);
-        if (retry && workerFailed && _options.Acceleration == VoxNexusAcceleration.Auto && UsesGpu())
+        if (retry && workerFailed && _options.Acceleration != VoxNexusAcceleration.Cpu && UsesGpu())
         {
             _gpuFallback = true;
             DestroyAllWorkers();

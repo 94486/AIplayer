@@ -254,6 +254,35 @@ public sealed class InferenceEngineTests
     }
 
     [Fact]
+    public async Task VoxNexusEngineFallsBackToCpuWhenExplicitGpuWorkerFails()
+    {
+        var (directory, options) = CreateVoxNexusOptions(VoxNexusAcceleration.Gpu);
+        var launches = new List<VoxNexusLaunchOptions>();
+        var engine = new VoxNexusTranslationEngine(options, launch =>
+        {
+            launches.Add(launch);
+            return new FakeVoxNexusProcess((line, process) =>
+            {
+                if (launch.UseGpu) { process.Exit(); return null; }
+                return "OK:" + line;
+            });
+        });
+        try
+        {
+            var result = await engine.TranslateAsync("hello", "en", "German", null, CancellationToken.None);
+            Assert.Equal("OK:hello", result);
+            Assert.True(launches[0].UseGpu);
+            Assert.False(launches[1].UseGpu);
+            Assert.Equal("CPU (GPU unavailable)", engine.AccelerationLabel);
+        }
+        finally
+        {
+            engine.Dispose();
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task VoxNexusEngineCancellationKillsBlockedWorker()
     {
         var (directory, options) = CreateVoxNexusOptions(VoxNexusAcceleration.Cpu);

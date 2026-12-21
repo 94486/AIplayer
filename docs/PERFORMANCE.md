@@ -1,7 +1,7 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
-测试日期：2026-12-17（模型与翻译基准），2026-12-18 更新适用版本与设备预设结论  
-适用版本：AIplayer 2.7.0 / 离线资源包 v1.1.0  
+测试日期：2026-12-17（模型与翻译基准），2026-12-21 更新设备预设与 GPU 后端探测说明
+适用版本：AIplayer 2.7.1 / 离线资源包 v1.1.0
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
 系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
 
@@ -9,7 +9,7 @@
 
 ## 1. VoxNexus-MT-0.6B Windows 构建命令
 
-源码：<https://github.com/VoxNexusAI/voxnexus-mt.cpp>（本次构建基于 v0.1.3 / ggml 8531fe2）  
+源码：<https://github.com/VoxNexusAI/voxnexus-mt.cpp>（本次构建基于 v0.1.3 / ggml 8531fe2）
 模型：`VoxNexus-MT-0.6B-Q4_0.gguf`（346 MB）
 
 ### 1.1 前置条件
@@ -74,7 +74,7 @@ cmake --build build-win-cuda --target voxnexus-mt-cli --parallel
 
 - `CMAKE_CUDA_ARCHITECTURES` 按显卡调整：Turing（Tesla T10/RTX 20 系）= `75`；Ampere = `80;86`；Ada = `89`；多卡可分号写 `75;80;86;89`。
 - 本机只安装了 CUDA 头文件/库，没有 `nvcc.exe`，因此 GPU 版命令未在本机执行；CPU 版命令与产物已实际验证。
-- CUDA 运行还需 `cudart64_*.dll` / `cublas64_*.dll` / `cublasLt64_*.dll` 与 `ggml-cuda.dll`（构建产物在 `bin\`，或使用 CUDA 运行时 DLL）。应用内 `VoxNexus acceleration = Auto/Gpu` 时会自动追加 `--n-gpu-layers -1`。
+- CUDA 运行还需 `cudart64_*.dll` / `cublas64_*.dll` / `cublasLt64_*.dll` 与 `ggml-cuda.dll`（构建产物在 `bin\`，或使用 CUDA 运行时 DLL）。应用内 `VoxNexus acceleration = Auto/Gpu` 时会自动追加 `--n-gpu-layers -1`；2.7.1 起预设/设置页按运行时目录是否存在 `ggml-cuda*.dll` 判断 GPU 后端，显式 `GPU` worker 失败也会回退 CPU。
 
 ### 1.4 放入播放器
 
@@ -176,7 +176,7 @@ build-win-cpu\bin\voxnexus-mt-cli.exe -m VoxNexus-MT-0.6B-Q4_0.gguf --list-langu
 
 ## 6. 设备预设与未实测项
 
-- 本机实测：Tesla T10 16 GB，`nvidia-smi` 返回 16384 MB；启动后设备预设写入 `tier=nvidia-12gb-plus`，ASR = Qwen3-ASR 1.7B（CUDA），翻译加速 = VoxNexus GPU（随包为 CPU CLI，实际回退 CPU）。
+- 本机实测：Tesla T10 16 GB，`nvidia-smi` 返回 16384 MB；启动后设备预设写入 `tier=nvidia-12gb-plus`，ASR = Qwen3-ASR 1.7B（CUDA）；翻译加速因随包运行时无 `ggml-cuda*.dll` 写入 `VoxNexus CPU`（日志 `voxGpuBackend=False`），替换 CUDA 版运行时后才推荐 GPU。
 - 8 GB NVIDIA 预设：Qwen3-ASR 0.6B（CUDA）+ Qwen3 ForcedAligner Q8_0 + VoxNexus CPU。该档位按显存预算实现并有单元测试覆盖，**未在 8 GB 真机做吞吐/显存峰值实测**。
 - 未实测项：Qwen3-ASR 0.6B 的 RAM/显存/吞吐、Qwen3 ForcedAligner 单独占用、VoxNexus CUDA 版 GPU 耗时、整机端到端（解码 + ASR + 对齐 + 翻译 + 播放）分段耗时。
 - 完整模型清单、量化与分场景内存/显存估算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)。

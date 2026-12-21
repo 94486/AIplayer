@@ -38,20 +38,25 @@ public static class DevicePresetService
     public const long TwelveGigabyteThresholdMb = 12 * 1024;
     public const long MinimumAsrGpuVramMb = 3 * 1024;
 
-    public static DevicePreset Recommend(HardwareProfile hardware)
+    public static DevicePreset Recommend(HardwareProfile hardware, bool voxNexusGpuBackendAvailable = true)
     {
         ArgumentNullException.ThrowIfNull(hardware);
         var hasUsableNvidia = hardware.Nvidia && hardware.CudaAvailable;
         if (hasUsableNvidia && hardware.VramMegabytes >= TwelveGigabyteThresholdMb)
         {
+            var acceleration = voxNexusGpuBackendAvailable ? VoxNexusAcceleration.Gpu : VoxNexusAcceleration.Cpu;
             return new DevicePreset(
                 AsrModelChoice.Qwen3Asr17B,
                 AsrDevice.Cuda,
-                VoxNexusAcceleration.Gpu,
+                acceleration,
                 "nvidia-12gb-plus",
                 "NVIDIA 12 GB+",
-                "Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器 + VoxNexus（GPU）可同时驻留，优先准确率。",
-                "可选安装 Hy-MT3-1.8B Q4_K_M + llama.cpp 作为专用翻译引擎，按需分阶段加载。");
+                voxNexusGpuBackendAvailable
+                    ? "Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器 + VoxNexus（GPU）可同时驻留，优先准确率。"
+                    : "Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器可同时驻留；VoxNexus 当前运行时为 CPU 版，翻译走 CPU。",
+                voxNexusGpuBackendAvailable
+                    ? "可选安装 Hy-MT3-1.8B Q4_K_M + llama.cpp 作为专用翻译引擎，按需分阶段加载。"
+                    : "未检测到 VoxNexus 的 CUDA 后端（ggml-cuda*.dll）；需要 GPU 翻译时请换用 CUDA 版运行时，替换后可在翻译页手动切到 GPU。");
         }
         if (hasUsableNvidia && hardware.VramMegabytes >= EightGigabyteThresholdMb)
         {
@@ -104,10 +109,17 @@ public static class DevicePresetService
     public static AsrModelChoice EffectiveAsrModel(DevicePreset preset, Func<AsrModelChoice, bool>? isInstalled)
     {
         if (isInstalled is null || isInstalled(preset.AsrModel)) return preset.AsrModel;
-        if (preset.AsrModel != AsrModelChoice.Qwen3Asr17B && isInstalled(AsrModelChoice.Qwen3Asr17B))
-            return AsrModelChoice.Qwen3Asr17B;
-        if (preset.AsrModel != AsrModelChoice.ParakeetTdt06B && isInstalled(AsrModelChoice.ParakeetTdt06B))
-            return AsrModelChoice.ParakeetTdt06B;
+        // Small-VRAM and CPU tiers must not fall back to the 1.7B model just
+        // because it happens to be installed; prefer the lightweight Parakeet or
+        // 0.6B options first. The 12 GB+ tier keeps the higher-quality model as
+        // its preferred replacement.
+        var fallbackOrder = preset.Tier is "nvidia-8gb" or "nvidia-small" or "cuda-unknown-vram" or "cpu"
+            ? new[] { AsrModelChoice.Qwen3Asr06B, AsrModelChoice.ParakeetTdt06B, AsrModelChoice.Qwen3Asr17B }
+            : new[] { AsrModelChoice.ParakeetTdt06B, AsrModelChoice.Qwen3Asr06B, AsrModelChoice.Qwen3Asr17B };
+        foreach (var candidate in fallbackOrder)
+        {
+            if (candidate != preset.AsrModel && isInstalled(candidate)) return candidate;
+        }
         return preset.AsrModel;
     }
 
@@ -119,11 +131,17 @@ public static class DevicePresetService
         AppSettings settings,
         HardwareProfile hardware,
         Func<AsrModelChoice, bool>? isInstalled = null,
-        bool force = false)
+        bool force = false,
+        bool voxNexusGpuBackendAvailable = true)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var preset = Recommend(hardware);
+        var preset = Recommend(hardware, voxNexusGpuBackendAvailable);
         var changed = false;
+        if (force)
+        {
+            if (settings.DevicePreset.AsrManuallySet) { settings.DevicePreset.AsrManuallySet = false; changed = true; }
+            if (settings.DevicePreset.TranslationManuallySet) { settings.DevicePreset.TranslationManuallySet = false; changed = true; }
+        }
         if (force || !settings.DevicePreset.AsrManuallySet)
         {
             var model = EffectiveAsrModel(preset, isInstalled);
@@ -156,10 +174,11 @@ public static class DevicePresetService
     public static void RecordUserChoices(
         AppSettings settings,
         HardwareProfile hardware,
-        Func<AsrModelChoice, bool>? isInstalled = null)
+        Func<AsrModelChoice, bool>? isInstalled = null,
+        bool voxNexusGpuBackendAvailable = true)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var preset = Recommend(hardware);
+        var preset = Recommend(hardware, voxNexusGpuBackendAvailable);
         var effectiveAsr = EffectiveAsrModel(preset, isInstalled);
         settings.DevicePreset.AsrManuallySet =
             settings.Asr.Model != effectiveAsr || settings.Asr.Device != preset.AsrDevice;

@@ -25,6 +25,7 @@ using AIplayer.Asr;
 using AIplayer.Localization;
 using AIplayer.Diagnostics;
 using AIplayer.Hardware;
+using AIplayer.Llm;
 using AIplayer.Media;
 using AIplayer.Network;
 using AIplayer.Playback;
@@ -131,12 +132,18 @@ namespace AIplayer
                 var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
                 bool Installed(AsrModelChoice choice) =>
                     File.Exists(System.IO.Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
-                var changed = DevicePresetService.ApplyRecommended(settings, hardware, Installed);
+                var voxGpuBackend = VoxNexusRuntimePaths.HasGpuBackend(settings.Llm.VoxNexusRuntimeDirectory);
+                var changed = DevicePresetService.ApplyRecommended(
+                    settings,
+                    hardware,
+                    Installed,
+                    voxNexusGpuBackendAvailable: voxGpuBackend);
                 if (!changed) return;
                 await settingsService.SaveAsync(settings).ConfigureAwait(false);
                 await AppLog.WriteAsync("info", "hardware", "DEVICE_PRESET_APPLIED",
                     $"gpu={hardware.GpuName ?? "none"} vram={hardware.VramLabel} cuda={hardware.CudaAvailable} tier={settings.DevicePreset.Tier} " +
-                    $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration}").ConfigureAwait(false);
+                    $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration} " +
+                    $"voxGpuBackend={voxGpuBackend}").ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
             {

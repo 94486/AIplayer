@@ -1,5 +1,6 @@
 using AIplayer.Asr;
 using AIplayer.Hardware;
+using AIplayer.Llm;
 using AIplayer.Settings;
 
 namespace AIplayer.Tests;
@@ -52,6 +53,59 @@ public sealed class DevicePresetTests
     }
 
     [Fact]
+    public void LowVramPresetPrefersLightweightFallbackOverInstalled17B()
+    {
+        var preset = DevicePresetService.Recommend(new HardwareProfile("NVIDIA RTX 4060", 8192, true, true, 16));
+
+        Assert.Equal(AsrModelChoice.ParakeetTdt06B,
+            DevicePresetService.EffectiveAsrModel(preset,
+                choice => choice is AsrModelChoice.Qwen3Asr17B or AsrModelChoice.ParakeetTdt06B));
+    }
+
+    [Fact]
+    public void TwelveGbPresetUsesCpuTranslationWhenVoxNexusRuntimeHasNoGpuBackend()
+    {
+        var hardware = new HardwareProfile("NVIDIA RTX 4070", 12288, true, true, 16);
+        var preset = DevicePresetService.Recommend(hardware, voxNexusGpuBackendAvailable: false);
+        Assert.Equal(VoxNexusAcceleration.Cpu, preset.VoxAcceleration);
+        Assert.Contains("CPU", preset.Summary);
+
+        var settings = new AppSettings();
+        Assert.True(DevicePresetService.ApplyRecommended(settings, hardware,
+            voxNexusGpuBackendAvailable: false));
+        Assert.Equal(VoxNexusAcceleration.Cpu, settings.Llm.VoxNexusAcceleration);
+        Assert.False(settings.DevicePreset.TranslationManuallySet);
+
+        // A manual GPU choice is preserved on later startups even if the runtime
+        // still has no CUDA backend; the user can replace the runtime later.
+        settings.Llm.VoxNexusAcceleration = VoxNexusAcceleration.Gpu;
+        DevicePresetService.RecordUserChoices(settings, hardware,
+            voxNexusGpuBackendAvailable: false);
+        Assert.True(settings.DevicePreset.TranslationManuallySet);
+        DevicePresetService.ApplyRecommended(settings, hardware,
+            voxNexusGpuBackendAvailable: false);
+        Assert.Equal(VoxNexusAcceleration.Gpu, settings.Llm.VoxNexusAcceleration);
+    }
+
+    [Fact]
+    public void VoxNexusGpuBackendDetectionChecksCudaLibrary()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Assert.False(VoxNexusRuntimePaths.HasGpuBackend(directory));
+            Directory.CreateDirectory(Path.Combine(directory, "bin"));
+            File.WriteAllBytes(Path.Combine(directory, "bin", "ggml-cuda.dll"), [0]);
+            Assert.True(VoxNexusRuntimePaths.HasGpuBackend(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ApplyRecommendedSetsDefaultsAndDoesNotOverrideManualChoices()
     {
         var hardware = new HardwareProfile("NVIDIA RTX 4060", 8192, true, true, 16);
@@ -77,10 +131,12 @@ public sealed class DevicePresetTests
         Assert.Equal(AsrDevice.Cpu, settings.Asr.Device);
         Assert.Equal(VoxNexusAcceleration.Gpu, settings.Llm.VoxNexusAcceleration);
 
-        // "Reapply recommended" explicitly resets both categories.
+        // "Reapply recommended" explicitly resets both categories and manual flags.
         DevicePresetService.ApplyRecommended(settings, hardware, force: true);
         Assert.Equal(AsrModelChoice.Qwen3Asr06B, settings.Asr.Model);
         Assert.Equal(VoxNexusAcceleration.Cpu, settings.Llm.VoxNexusAcceleration);
+        Assert.False(settings.DevicePreset.AsrManuallySet);
+        Assert.False(settings.DevicePreset.TranslationManuallySet);
     }
 
     [Fact]

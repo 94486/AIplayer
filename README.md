@@ -23,8 +23,8 @@
 - **纯本地策略**：设置页只提供本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio）；旧配置中的云端 Provider 与 Gemini Live 会在加载时自动迁移为本地默认项。
 
 ### 硬件加速与性能
-- CrispASR 使用 Windows CUDA 运行时：`Device = Auto / Cuda` 在 GPU 上推理；`Auto` 打开 GPU 会话失败时透明回退 CPU 并记住结果，`Cuda` 保持严格，`Cpu` 强制 CPU。
-- VoxNexus 使用 `--n-gpu-layers -1` 启用 GPU（需 CUDA 版 CLI）；当前绿色包内置 CPU 版 CLI，`Auto` 检测到 CUDA 驱动时会尝试 GPU 启动并在失败时回退 CPU。
+- CrispASR 使用 Windows CUDA 运行时：`Auto` 仅在检测到 CUDA 可用时启用 GPU，打开失败时透明回退 CPU；`Cuda` 保持严格，`Cpu` 强制 CPU。
+- VoxNexus 使用 `--n-gpu-layers -1` 启用 GPU（需 CUDA 版 CLI）；当前绿色包内置 CPU 版 CLI，应用按运行时目录是否存在 `ggml-cuda*.dll` 识别 GPU 后端，随包环境预设与设置摘要如实显示 CPU，`Auto`/显式 `GPU` 启动失败都会回退 CPU。
 - `ThreadBudget` 统一协调 ASR 与翻译线程，为 mpv 解码/渲染和 UI 保留 CPU 余量。
 - `InferenceMetrics` 以 EWMA 统计 ASR 延迟、RTF（实时因子）、翻译字符/秒，并驱动自适应实时解码间隔（600 ms / 1.2 s 起步，上限 3 s）。
 - 实测数据（RTF、显存/内存占用、推荐配置）见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)；当前模型清单、量化格式、文件大小与分场景内存/显存估算见 [`docs/MODELS_AND_MEMORY.md`](docs/MODELS_AND_MEMORY.md)；本次绿色包的完整验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
@@ -35,7 +35,7 @@
 | Qwen3-ASR 1.7B Q8 / CUDA（旧模型参考） | 22.2 s 音频 0.68 s，RTF ≈ 0.031（≈33× 实时） |
 | VoxNexus 0.6B Q4 / CPU（4 线程） | 普通字幕句 0.1–0.3 s/句，~100 tokens/s |
 
-### 界面（2.7.0 双模式播放 / 字幕编辑）
+### 界面（双模式播放 / 字幕编辑）
 - **双模式**：右上角分段按钮在「播放模式」与「字幕编辑」之间切换，也可从「视图」菜单切换；选择自动保存。播放模式收起侧栏与时间线，只保留全宽视频和贴底播放条；字幕编辑模式展开右侧字幕列表与底部时间线，用于逐句校对、增删与翻译对照。
 - **主窗口**：参考 mpv 的克制布局——紧凑自定义标题栏（图标、`AIplayer`、媒体名、`by 略懂的大龙猫`）、36 DIP 标题栏 + 32 DIP 菜单栏、全出血无圆角视频区与细圆环空状态；空闲时原生视频窗口隐藏，空状态与文件拖放正常显示。
 - **播放条**：贴底 docked 布局，顶部 1px 发丝线；时间与进度共用一行，控制按钮 34×32 圆角，播放键 38×34；音量、倍速、全屏等常用操作单行排开。
@@ -76,7 +76,7 @@ AIplayer/
 ```
 
 使用说明：
-1. 解压到任意目录，双击 `AIplayer.exe`。首次启动按显卡自动预设 ASR 与翻译（导入资源包后启用），可在设置页「语音识别」与「翻译」中手动切换任意引擎或模型。
+1. 解压到任意目录，双击 `AIplayer.exe`。首次启动按显卡自动预设 ASR 与翻译（导入资源包后启用），可在设置页「语音识别」与「翻译」中手动切换任意引擎、模型或加速设备；设置页「硬件与推荐配置」会标明当前与本机推荐一致还是自定义，手动修改重启后保留，「应用推荐配置」可恢复推荐并清除手动覆盖。
 2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。
 3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
 4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
@@ -137,7 +137,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 ## 源码获取（GPL-2.0 二进制分发说明）
 
-AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.7.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v2.7.1`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
 - `scripts/` 构建、依赖获取/校验与绿色包打包脚本；

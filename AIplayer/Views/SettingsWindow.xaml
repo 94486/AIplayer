@@ -269,6 +269,7 @@
                                 <TextBlock x:Uid="SettingsHardwarePresetDescription" Text="Picks the best local ASR and translation setup for this GPU. You can still override every engine below." Style="{StaticResource SettingsCardDescriptionStyle}" Margin="0" />
                                 <TextBlock x:Name="HardwareStatusText" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock x:Name="HardwarePresetText" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                <TextBlock x:Name="HardwarePresetStateText" Style="{StaticResource SettingsSectionNoteStyle}" />
                                 <Button x:Uid="SettingsApplyRecommendedPreset" x:Name="ApplyRecommendedPresetButton" Content="Apply recommendation" Click="OnApplyRecommendedPresetClick" HorizontalAlignment="Left" />
                             </StackPanel>
                         </Border>
@@ -348,7 +349,7 @@
                                                 <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                                    <TextBlock x:Uid="VoxNexusRuntimeSetting" Text="VoxNexus runtime folder" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="VoxNexusRuntimeBox" x:Name="VoxNexusRuntimeBox" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\voxnexus" />
+                                                    <TextBlock x:Uid="VoxNexusRuntimeSetting" Text="VoxNexus runtime folder" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="VoxNexusRuntimeBox" x:Name="VoxNexusRuntimeBox" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" TextChanged="OnVoxNexusRuntimeChanged" PlaceholderText="Empty uses asr-worker\voxnexus" />
                                                     <TextBlock x:Uid="VoxNexusModelSetting" Grid.Row="1" Text="VoxNexus model path" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Uid="VoxNexusModelBox" x:Name="VoxNexusModelBox" Grid.Row="1" Grid.Column="1" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" PlaceholderText="Empty uses asr-worker\models\VoxNexus-MT-0.6B-Q4_0.gguf" />
                                                 </Grid>
                                             </Expander>

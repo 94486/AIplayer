@@ -442,9 +442,14 @@ public sealed partial class SettingsWindow : Window
         if (AsrModelBox is null || AlignerBox is null) return;
         UpdateAsrModelPaths();
         UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
     }
 
-    private void OnAsrDeviceSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateAsrAccelerationSummary();
+    private void OnAsrDeviceSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
+    }
 
     private static int IndexOfAsrChoice(AsrModelChoice choice)
     {
@@ -463,7 +468,11 @@ public sealed partial class SettingsWindow : Window
         AsrModelBox.Text = descriptor.FileName;
         AlignerBox.Text = descriptor.UsesForcedAligner ? AsrSettings.DefaultAlignerId : "—";
         if (AsrRuntimeSelectionDescriptionText is not null)
-            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {AsrModelDescription(descriptor)}";
+        {
+            var installed = IsAsrModelInstalled(choice);
+            var status = installed ? "模型已就绪" : "未找到模型文件，请安装或导入离线资源包";
+            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {AsrModelDescription(descriptor)} · {status}";
+        }
     }
 
     private static string AsrModelDescription(AsrModelDescriptor descriptor)
@@ -484,38 +493,78 @@ public sealed partial class SettingsWindow : Window
     {
         try
         {
-            var workerDirectory = ResolveAsrWorkerDirectory(AsrWorkerFolderBox.Text);
+            var workerText = AsrWorkerFolderBox?.Text ?? _settings.Asr.WorkerDirectory ?? string.Empty;
+            var workerDirectory = ResolveAsrWorkerDirectory(workerText);
             return File.Exists(Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
         }
         catch (InvalidOperationException) { return false; }
     }
 
+    private bool IsVoxNexusGpuBackendAvailable()
+    {
+        try { return VoxNexusRuntimePaths.HasGpuBackend(EmptyToNull(VoxNexusRuntimeBox?.Text ?? _settings.Llm.VoxNexusRuntimeDirectory ?? string.Empty)); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
+    }
+
+    private static string AsrDeviceLabel(AsrDevice device) => device switch
+    {
+        AsrDevice.Cuda => "CUDA",
+        AsrDevice.Cpu => "CPU",
+        _ => "自动"
+    };
+
+    private static string VoxAccelerationLabel(VoxNexusAcceleration acceleration) => acceleration switch
+    {
+        VoxNexusAcceleration.Gpu => "GPU",
+        VoxNexusAcceleration.Cpu => "CPU",
+        _ => "自动"
+    };
+
     private void UpdateHardwarePresetDisplay()
     {
         if (HardwareStatusText is null || HardwarePresetText is null) return;
-        var preset = DevicePresetService.Recommend(_hardware);
+        var voxGpuBackend = IsVoxNexusGpuBackendAvailable();
+        var preset = DevicePresetService.Recommend(_hardware, voxGpuBackend);
         var gpu = string.IsNullOrWhiteSpace(_hardware.GpuName) ? "未检测到 NVIDIA GPU" : _hardware.GpuName;
         HardwareStatusText.Text = $"{gpu} · 显存 {_hardware.VramLabel} · CUDA {(_hardware.CudaAvailable ? "可用" : "不可用")} · CPU {_hardware.LogicalCores} 线程";
         var recommendedModel = AsrModels.Get(preset.AsrModel);
         var installedNote = IsAsrModelInstalled(preset.AsrModel)
             ? "已安装"
             : $"未找到 {recommendedModel.FileName}（导入/安装资源包后启用；缺失时会回退到已安装的模型）";
-        HardwarePresetText.Text = $"{preset.Label} 推荐：{recommendedModel.ShortLabel}（{preset.AsrDevice}）+ VoxNexus（{preset.VoxAcceleration}）\n{preset.Summary}\n{preset.OptionalTranslationNote}\n{installedNote}";
+        HardwarePresetText.Text = $"{preset.Label} 推荐：{recommendedModel.ShortLabel}（{AsrDeviceLabel(preset.AsrDevice)}）+ VoxNexus（{VoxAccelerationLabel(preset.VoxAcceleration)}）\n{preset.Summary}\n{preset.OptionalTranslationNote}\n{installedNote}";
+        if (HardwarePresetStateText is not null && AsrModelCombo?.SelectedIndex >= 0)
+        {
+            var selectedModel = SelectedAsrChoice();
+            var selectedDevice = (AsrDevice)(AsrDeviceCombo?.SelectedItem ?? _settings.Asr.Device);
+            var provider = ProviderCombo?.SelectedItem?.ToString() ?? _settings.Llm.Provider;
+            var selectedVoxAcceleration = (VoxNexusAcceleration)(VoxNexusAccelerationCombo?.SelectedItem ?? _settings.Llm.VoxNexusAcceleration);
+            var effectiveRecommended = DevicePresetService.EffectiveAsrModel(preset, IsAsrModelInstalled);
+            var asrMatches = selectedModel == effectiveRecommended && selectedDevice == preset.AsrDevice;
+            var translationMatches = provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase) &&
+                                    selectedVoxAcceleration == preset.VoxAcceleration;
+            HardwarePresetStateText.Text = asrMatches && translationMatches
+                ? "当前配置：与本机推荐一致（以下选项仍可自由修改，修改后下次启动会保留）。"
+                : $"当前配置：自定义（重启后保留）；ASR 推荐 {AsrModels.Get(effectiveRecommended).ShortLabel} / {AsrDeviceLabel(preset.AsrDevice)}，翻译推荐 {(provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase) ? $"VoxNexus {VoxAccelerationLabel(preset.VoxAcceleration)}" : provider)}。";
+        }
     }
 
     private void OnApplyRecommendedPresetClick(object sender, RoutedEventArgs e)
     {
-        var preset = DevicePresetService.Recommend(_hardware);
+        var preset = DevicePresetService.Recommend(_hardware, IsVoxNexusGpuBackendAvailable());
         var effectiveModel = DevicePresetService.EffectiveAsrModel(preset, IsAsrModelInstalled);
         AsrModelCombo.SelectedIndex = IndexOfAsrChoice(effectiveModel);
         AsrDeviceCombo.SelectedItem = preset.AsrDevice;
-        if (ProviderCombo.SelectedItem?.ToString() is null or "VoxNexus")
+        var usingVoxNexus = ProviderCombo.SelectedItem?.ToString() is null or "VoxNexus";
+        if (usingVoxNexus)
             VoxNexusAccelerationCombo.SelectedItem = preset.VoxAcceleration;
         UpdateAsrModelPaths();
         UpdateAsrAccelerationSummary();
+        UpdateLlmProviderVisibility();
         UpdateHardwarePresetDisplay();
         StatusBar.Title = "推荐配置已填入";
-        StatusBar.Message = "已按当前硬件选择 ASR 与翻译加速方式，点击“保存”后生效；仍可随时手动修改。";
+        StatusBar.Message = usingVoxNexus
+            ? "已按当前硬件选择 ASR 与翻译加速方式，点击“保存”后生效；仍可随时手动修改，手动修改不会被下次启动覆盖。"
+            : "已按当前硬件选择 ASR 模型与设备；当前使用外部翻译引擎，翻译引擎设置保持不变。点击“保存”后生效。";
         StatusBar.Severity = InfoBarSeverity.Success;
         StatusBar.IsOpen = true;
     }
@@ -524,29 +573,34 @@ public sealed partial class SettingsWindow : Window
     {
         if (AsrAccelerationSummaryText is null || AsrModelCombo is null || AsrDeviceCombo is null) return;
         var choice = SelectedAsrChoice();
+        var descriptor = AsrModels.Get(choice);
         var kind = AsrModels.KindOf(choice);
         var device = (AsrDevice)(AsrDeviceCombo.SelectedItem ?? AsrDevice.Auto);
-        var asrOnGpu = device != AsrDevice.Cpu;
+        var asrOnGpu = device == AsrDevice.Cuda || (device == AsrDevice.Auto && ThreadBudget.CudaAvailable);
         var provider = ProviderCombo?.SelectedItem?.ToString() ?? _settings.Llm.Provider;
         var voxAcceleration = (VoxNexusAcceleration)(VoxNexusAccelerationCombo?.SelectedItem ?? _settings.Llm.VoxNexusAcceleration);
+        var voxGpuBackend = IsVoxNexusGpuBackendAvailable();
         var mtOnGpu = provider.Equals("VoxNexus", StringComparison.OrdinalIgnoreCase) &&
-                      voxAcceleration != VoxNexusAcceleration.Cpu && ThreadBudget.CudaAvailable;
+                      voxAcceleration != VoxNexusAcceleration.Cpu && ThreadBudget.CudaAvailable && voxGpuBackend;
         var threads = ThreadBudget.AsrThreads(kind, asrOnGpu, translationActive: true, translationOnGpu: mtOnGpu);
         var mtLabel = provider.Equals("VoxNexus", StringComparison.OrdinalIgnoreCase)
             ? voxAcceleration switch
             {
-                VoxNexusAcceleration.Gpu => "VoxNexus GPU",
                 VoxNexusAcceleration.Cpu => "VoxNexus CPU",
-                _ => ThreadBudget.CudaAvailable ? "VoxNexus GPU (Auto)" : "VoxNexus CPU (Auto)"
+                VoxNexusAcceleration.Gpu => mtOnGpu ? "VoxNexus GPU" : "VoxNexus GPU（不可用，回退 CPU）",
+                _ => mtOnGpu ? "VoxNexus GPU (Auto)" : "VoxNexus CPU (Auto)"
             }
             : $"{provider} (外部或独立进程)";
+        var alignerLabel = descriptor.UsesForcedAligner
+            ? (ThreadBudget.CudaAvailable ? "对齐器 CUDA（自动）" : "对齐器 CPU（自动）")
+            : "不使用对齐器";
         var (asrMs, mtMs) = InferenceMetrics.Snapshot();
         var perf = asrMs > 0
             ? $"RTF {InferenceMetrics.AsrRtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} · ASR {asrMs} ms" +
               (InferenceMetrics.MtCharactersPerSecond > 0 ? $" · MT {InferenceMetrics.MtCharactersPerSecond.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} chars/s" : "")
             : "尚无推理样本";
         var gpuInfo = _hardware.GpuName is { Length: > 0 } gpuName ? $"{gpuName} ({_hardware.VramLabel})" : "未检测到 NVIDIA GPU";
-        AsrAccelerationSummaryText.Text = $"GPU: {gpuInfo} · CUDA: {(ThreadBudget.CudaAvailable ? "可用" : "不可用")} · ASR: {threads} 线程（{device}）· 翻译: {mtLabel} · {perf}";
+        AsrAccelerationSummaryText.Text = $"GPU: {gpuInfo} · CUDA: {(ThreadBudget.CudaAvailable ? "可用" : "不可用")} · ASR: {threads} 线程（{AsrDeviceLabel(device)}）· {alignerLabel} · 翻译: {mtLabel} · {perf}";
     }
 
     private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
@@ -561,6 +615,7 @@ public sealed partial class SettingsWindow : Window
         BaseUrlBox.IsEnabled = provider is "Unsloth Desktop" or "llama.cpp" or "Hy-MT3" or "Ollama" or "LM Studio";
         UpdateLlmProviderVisibility();
         UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
     }
 
     private void UpdateLlmProviderVisibility()
@@ -572,7 +627,7 @@ public sealed partial class SettingsWindow : Window
         ExternalProviderPanel.Visibility = isVox ? Visibility.Collapsed : Visibility.Visible;
         if (ProviderHintText is not null)
         {
-            ProviderHintText.Text = provider switch
+            var hint = provider switch
             {
                 "VoxNexus" => "VoxNexus 是默认翻译引擎，完全离线；字幕会先合并为完整句并结合上下文再翻译，术语表在译后保护还原。",
                 "Hy-MT3" => "Hy-MT3 可选方案：用 llama.cpp 的 llama-server 加载 Hy-MT3-1.8B-Q4_K_M.gguf，Base URL 填 http://127.0.0.1:8080/v1/，Model id 填服务端模型别名（无需 API key）；也兼容其他 OpenAI 兼容本地服务。",
@@ -581,10 +636,27 @@ public sealed partial class SettingsWindow : Window
                 "LM Studio" => "LM Studio：默认连接 http://localhost:1234/v1/，先在 LM Studio 中启动本地服务器。",
                 _ => "Unsloth Desktop：默认连接 http://127.0.0.1:8888/v1/；按服务要求填写 Base URL、Model id 与 API key。"
             };
+            var voxAcceleration = (VoxNexusAcceleration)(VoxNexusAccelerationCombo?.SelectedItem ?? _settings.Llm.VoxNexusAcceleration);
+            if (isVox && voxAcceleration != VoxNexusAcceleration.Cpu && ThreadBudget.CudaAvailable && !IsVoxNexusGpuBackendAvailable())
+                hint += " 当前 VoxNexus 运行时未检测到 CUDA 后端（ggml-cuda*.dll），GPU 选项会自动回退到 CPU；需要 GPU 翻译请替换为 CUDA 版运行时。";
+            ProviderHintText.Text = hint;
         }
     }
 
-    private void OnVoxNexusAccelerationChanged(object sender, SelectionChangedEventArgs e) => UpdateAsrAccelerationSummary();
+    private void OnVoxNexusAccelerationChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateLlmProviderVisibility();
+        UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
+    }
+
+    private void OnVoxNexusRuntimeChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ProviderHintText is null) return;
+        UpdateLlmProviderVisibility();
+        UpdateAsrAccelerationSummary();
+        UpdateHardwarePresetDisplay();
+    }
 
     private void OnTranslationLanguageChanged(object sender, SelectionChangedEventArgs e)
     {

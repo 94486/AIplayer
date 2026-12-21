@@ -80,13 +80,18 @@ public sealed class AsrStreamingTests
     }
 
     [Theory]
-    [InlineData("Auto", true)]
     [InlineData("Cuda", true)]
     [InlineData("Cpu", false)]
     public void NativeSessionOptionsHonorSupportedDevice(string device, bool useGpu)
     {
         Assert.Equal(useGpu, CrispAsrNative.ResolveUseGpu(device, "Auto"));
         Assert.Equal(48, Marshal.SizeOf<CrispAsrNative.OpenParams>());
+    }
+
+    [Fact]
+    public void NativeSessionAutoDeviceFollowsDetectedCudaAvailability()
+    {
+        Assert.Equal(ThreadBudget.CudaAvailable, CrispAsrNative.ResolveUseGpu("Auto", "Auto"));
     }
 
     [Fact]
