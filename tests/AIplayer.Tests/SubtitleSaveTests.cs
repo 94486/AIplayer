@@ -36,6 +36,29 @@ public sealed class SubtitleSaveTests
     }
 
     [Fact]
+    public async Task CancelledSaveLeavesExistingSubtitleUntouchedAndCleansTemporaryFile()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"aimw-save-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var path = Path.Combine(directory, "movie.srt");
+            await File.WriteAllTextAsync(path, "existing subtitle");
+            var track = new SubtitleTrack();
+            track.Cues.Add(new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 1_000_000, Text = "new text" });
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                new SubtitleFileService().SaveAsync(track, path, SubtitleDisplayMode.Original, "Arial", "utf-8", cancellation.Token));
+
+            Assert.Equal("existing subtitle", await File.ReadAllTextAsync(path));
+            Assert.Equal([path], Directory.GetFiles(directory));
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+    [Fact]
     public async Task OriginalOnlyKeepsChosenFilenameAndWritesOneFile()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"aimw-save-{Guid.NewGuid():N}");

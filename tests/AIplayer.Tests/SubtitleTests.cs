@@ -75,6 +75,19 @@ public sealed class SubtitleTests
     }
 
     [Fact]
+    public void SubtitleDecoderFallsBackWhenInvalidUtf8BytesFollowUtf8Bom()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var gb2312 = Encoding.GetEncoding("GB2312");
+        var payload = gb2312.GetBytes("中文字幕");
+        var bytes = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(payload).ToArray();
+
+        var decoded = SubtitleTextDecoder.Decode(bytes, gb2312);
+
+        Assert.Equal("中文字幕", decoded);
+    }
+
+    [Fact]
     public void AssOverlayKeepsIndependentCueTimings()
     {
         var track = new SubtitleTrack { Format = "ass" };

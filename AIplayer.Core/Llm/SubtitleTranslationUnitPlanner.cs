@@ -74,7 +74,7 @@ public static class TranslationGlossary
             foreach (var entry in entries)
             {
                 if (string.IsNullOrEmpty(entry.Source)) continue;
-                var found = text.IndexOf(entry.Source, cursor, StringComparison.OrdinalIgnoreCase);
+                var found = FindNextMatch(text, entry.Source, cursor);
                 if (found < 0) continue;
                 if (bestIndex < 0 || found < bestIndex ||
                     (found == bestIndex && bestEntry is not null && entry.Source.Length > bestEntry.Source.Length))
@@ -96,6 +96,33 @@ public static class TranslationGlossary
         }
         return new GlossaryProtection(builder.ToString(), replacements);
     }
+
+    private static int FindNextMatch(string text, string source, int startIndex)
+    {
+        var search = startIndex;
+        while (search <= text.Length - source.Length)
+        {
+            var found = text.IndexOf(source, search, StringComparison.OrdinalIgnoreCase);
+            if (found < 0) return -1;
+            if (HasAsciiWordBoundaries(text, found, source)) return found;
+            search = found + 1;
+        }
+        return -1;
+    }
+
+    private static bool HasAsciiWordBoundaries(string text, int index, string source)
+    {
+        // ASCII terms such as "AI" or "C++" must not match inside larger Latin words
+        // (for example "chair" or "said"). CJK terms legitimately sit next to other
+        // CJK characters without spaces, so only ASCII word characters need protection.
+        if (IsAsciiWordCharacter(source[0]) && index > 0 && IsAsciiWordCharacter(text[index - 1])) return false;
+        var end = index + source.Length;
+        if (IsAsciiWordCharacter(source[^1]) && end < text.Length && IsAsciiWordCharacter(text[end])) return false;
+        return true;
+    }
+
+    private static bool IsAsciiWordCharacter(char value) =>
+        value < 128 && (char.IsLetterOrDigit(value) || value == '_');
 
     public static string Restore(string text, GlossaryProtection protection)
     {

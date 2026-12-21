@@ -90,6 +90,21 @@ public sealed class CompleteSubtitleExportTests
     }
 
     [Fact]
+    public void NormalizerPreservesTranslationWhenSameStartLongerCueReplacesShortOne()
+    {
+        var shorter = Cue(1_000, 2_000, "short");
+        shorter.TranslatedText = "翻译";
+        var longer = Cue(1_000, 4_500, "longer corrected line");
+
+        var track = Track(shorter, longer);
+        SubtitleTrackNormalizer.NormalizeInPlace(track);
+
+        var only = Assert.Single(track.Cues);
+        Assert.Equal("longer corrected line", only.Text);
+        Assert.Equal("翻译", only.TranslatedText);
+    }
+
+    [Fact]
     public void NormalizedCopyWithExistingOverlapsDoesNotMutateLiveTrack()
     {
         var track = Track(

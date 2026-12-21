@@ -56,8 +56,27 @@ public sealed class SubtitleFileService
         };
         var styleLoss = !track.Format.Equals(targetFormat, StringComparison.OrdinalIgnoreCase) &&
                         track.Cues.Any(cue => !string.IsNullOrWhiteSpace(cue.Style));
-        await File.WriteAllTextAsync(path, text, ResolveEncoding(encodingName), cancellationToken);
+        await WriteTextAtomicallyAsync(path, text, ResolveEncoding(encodingName), cancellationToken).ConfigureAwait(false);
         return new SubtitleSaveResult(targetFormat, styleLoss);
+    }
+
+    private static async Task WriteTextAtomicallyAsync(string path, string text, System.Text.Encoding encoding, CancellationToken cancellationToken)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var directory = Path.GetDirectoryName(fullPath)!;
+        var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await File.WriteAllTextAsync(temporaryPath, text, encoding, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, fullPath, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     public static string GetMediaBaseName(string? mediaSource, string fallback)

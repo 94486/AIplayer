@@ -586,6 +586,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             else translatedCountResult = await translationTask.ConfigureAwait(false);
         }
         if (!ReferenceEquals(_host.Document, document)) return false;
+        var translationFinished = false;
         await DispatchSubtitleUiAsync(() =>
         {
             var normalization = SubtitleTrackNormalizer.NormalizeInPlace(track);
@@ -595,6 +596,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             document.MarkDirty();
             _host.DrawTimeline();
             _host.ScheduleSubtitleOverlaySync(force: true);
+            translationFinished = !translateGeneratedCues || track.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
             var missing = GetMissingSubtitleRanges(track);
             if (missing.Count > 0)
             {
@@ -613,7 +615,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 ? F("StatusTranslated", translatedCountResult)
                 : F("StatusGeneratedSubtitles", track.Cues.Count)));
         }, document, token);
-        return !translateGeneratedCues || track.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        return translationFinished;
     }
 
     /// <summary>

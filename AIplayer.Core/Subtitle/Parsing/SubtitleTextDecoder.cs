@@ -16,11 +16,17 @@ public static class SubtitleTextDecoder
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(fallbackEncoding);
 
-        if (bytes.AsSpan().StartsWith(Utf8Preamble)) return StrictUtf8.GetString(bytes, Utf8Preamble.Length, bytes.Length - Utf8Preamble.Length);
+        if (bytes.AsSpan().StartsWith(Utf8Preamble))
+            return DecodeUtf8OrFallback(bytes.AsSpan(Utf8Preamble.Length), fallbackEncoding, detectKorean);
         if (bytes.AsSpan().StartsWith(Utf16LittleEndianPreamble)) return Encoding.Unicode.GetString(bytes, Utf16LittleEndianPreamble.Length, bytes.Length - Utf16LittleEndianPreamble.Length);
         if (bytes.AsSpan().StartsWith(Utf16BigEndianPreamble)) return Encoding.BigEndianUnicode.GetString(bytes, Utf16BigEndianPreamble.Length, bytes.Length - Utf16BigEndianPreamble.Length);
 
-        try { return StrictUtf8.GetString(bytes); }
+        return DecodeUtf8OrFallback(bytes.AsSpan(), fallbackEncoding, detectKorean);
+    }
+
+    private static string DecodeUtf8OrFallback(ReadOnlySpan<byte> payload, Encoding fallbackEncoding, bool detectKorean)
+    {
+        try { return StrictUtf8.GetString(payload); }
         catch (DecoderFallbackException)
         {
             if (detectKorean)
@@ -28,11 +34,11 @@ public static class SubtitleTextDecoder
                 // CP949 is a superset of EUC-KR and covers the legacy Korean SAMI files
                 // commonly found alongside older media.
                 var korean = Encoding.GetEncoding(949, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-                try { return korean.GetString(bytes); }
+                try { return korean.GetString(payload); }
                 catch (DecoderFallbackException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
             }
 
-            return fallbackEncoding.GetString(bytes);
+            return fallbackEncoding.GetString(payload);
         }
     }
 }

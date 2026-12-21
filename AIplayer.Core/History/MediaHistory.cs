@@ -14,6 +14,10 @@ public sealed class MediaHistoryService
     private readonly string[] _favoritePaths;
     private readonly SemaphoreSlim _recentLock = new(1, 1);
     private readonly SemaphoreSlim _favoritesLock = new(1, 1);
+    // UI mutations run on the dispatcher while saves snapshot on a worker thread;
+    // guard the in-memory lists so a concurrent save never enumerates a changing list.
+    private readonly object _recentSync = new();
+    private readonly object _favoritesSync = new();
     private readonly Lazy<Task> _recentLoadTask;
     private readonly Lazy<Task> _favoritesLoadTask;
     private long _recentChangeVersion;
@@ -60,46 +64,56 @@ public sealed class MediaHistoryService
     public void AddRecent(IMediaSource source, long positionMicroseconds, int limit)
     {
         var key = Normalize(source.Location);
-        Recent.RemoveAll(item => Normalize(item.Location) == key);
-        Recent.Insert(0, new RecentMediaItem(source.Kind, source.DisplayName, source.Location, DateTimeOffset.UtcNow, Math.Max(0, positionMicroseconds)));
-        var effectiveLimit = Math.Clamp(limit, 1, MaximumRecentItems);
-        if (Recent.Count > effectiveLimit) Recent.RemoveRange(effectiveLimit, Recent.Count - effectiveLimit);
+        lock (_recentSync)
+        {
+            Recent.RemoveAll(item => Normalize(item.Location) == key);
+            Recent.Insert(0, new RecentMediaItem(source.Kind, source.DisplayName, source.Location, DateTimeOffset.UtcNow, Math.Max(0, positionMicroseconds)));
+            var effectiveLimit = Math.Clamp(limit, 1, MaximumRecentItems);
+            if (Recent.Count > effectiveLimit) Recent.RemoveRange(effectiveLimit, Recent.Count - effectiveLimit);
+        }
         Interlocked.Increment(ref _recentChangeVersion);
     }
 
     public bool AddFavorite(IMediaSource source, bool isFolder = false)
     {
         var key = Normalize(source.Location);
-        if (Favorites.Any(item => Normalize(item.Location) == key)) return false;
-        var favorite = new FavoriteItem(source.Kind, source.DisplayName, source.Location, isFolder, DateTimeOffset.UtcNow);
-        var insertionIndex = isFolder ? Favorites.FindIndex(item => !item.IsFolder) : -1;
-        if (insertionIndex < 0) Favorites.Add(favorite);
-        else Favorites.Insert(insertionIndex, favorite);
+        lock (_favoritesSync)
+        {
+            if (Favorites.Any(item => Normalize(item.Location) == key)) return false;
+            var favorite = new FavoriteItem(source.Kind, source.DisplayName, source.Location, isFolder, DateTimeOffset.UtcNow);
+            var insertionIndex = isFolder ? Favorites.FindIndex(item => !item.IsFolder) : -1;
+            if (insertionIndex < 0) Favorites.Add(favorite);
+            else Favorites.Insert(insertionIndex, favorite);
+        }
         Interlocked.Increment(ref _favoritesChangeVersion);
         return true;
     }
 
     public bool RemoveFavorite(string location)
     {
-        var removed = Favorites.RemoveAll(item => Normalize(item.Location) == Normalize(location)) > 0;
+        bool removed;
+        lock (_favoritesSync) removed = Favorites.RemoveAll(item => Normalize(item.Location) == Normalize(location)) > 0;
         if (removed) Interlocked.Increment(ref _favoritesChangeVersion);
         return removed;
     }
 
     public bool ReorderFavorites(IEnumerable<string> orderedLocations)
     {
-        var favoritesByLocation = Favorites.ToDictionary(item => Normalize(item.Location));
-        var reordered = new List<FavoriteItem>(Favorites.Count);
-
-        foreach (var location in orderedLocations)
+        lock (_favoritesSync)
         {
-            if (favoritesByLocation.Remove(Normalize(location), out var favorite)) reordered.Add(favorite);
-        }
+            var favoritesByLocation = Favorites.ToDictionary(item => Normalize(item.Location));
+            var reordered = new List<FavoriteItem>(Favorites.Count);
 
-        reordered.AddRange(Favorites.Where(item => favoritesByLocation.ContainsKey(Normalize(item.Location))));
-        reordered = PutFoldersFirst(reordered);
-        if (Favorites.SequenceEqual(reordered)) return false;
-        Favorites = reordered;
+            foreach (var location in orderedLocations)
+            {
+                if (favoritesByLocation.Remove(Normalize(location), out var favorite)) reordered.Add(favorite);
+            }
+
+            reordered.AddRange(Favorites.Where(item => favoritesByLocation.ContainsKey(Normalize(item.Location))));
+            reordered = PutFoldersFirst(reordered);
+            if (Favorites.SequenceEqual(reordered)) return false;
+            Favorites = reordered;
+        }
         Interlocked.Increment(ref _favoritesChangeVersion);
         return true;
     }
@@ -113,7 +127,8 @@ public sealed class MediaHistoryService
         {
             var versionToSave = Volatile.Read(ref _recentChangeVersion);
             if (versionToSave == Volatile.Read(ref _recentSavedVersion)) return;
-            var snapshot = new RecentHistoryData(Recent.ToList());
+            RecentHistoryData snapshot;
+            lock (_recentSync) snapshot = new RecentHistoryData(Recent.ToList());
             await WriteAsync(_recentPaths, snapshot, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _recentSavedVersion, versionToSave);
         }
@@ -129,7 +144,8 @@ public sealed class MediaHistoryService
         {
             var versionToSave = Volatile.Read(ref _favoritesChangeVersion);
             if (versionToSave == Volatile.Read(ref _favoritesSavedVersion)) return;
-            var snapshot = new FavoritesData(Favorites.ToList());
+            FavoritesData snapshot;
+            lock (_favoritesSync) snapshot = new FavoritesData(Favorites.ToList());
             await WriteAsync(_favoritePaths, snapshot, cancellationToken).ConfigureAwait(false);
             Volatile.Write(ref _favoritesSavedVersion, versionToSave);
         }
@@ -144,14 +160,14 @@ public sealed class MediaHistoryService
             if (SelectLoadPath(_recentPaths) is { } recentPath)
             {
                 var data = await ReadAsync<RecentHistoryData>(recentPath).ConfigureAwait(false);
-                Recent = (data?.Recent ?? []).Take(MaximumRecentItems).ToList();
+                lock (_recentSync) Recent = (data?.Recent ?? []).Take(MaximumRecentItems).ToList();
             }
             Interlocked.Exchange(ref _recentChangeVersion, 0);
             Interlocked.Exchange(ref _recentSavedVersion, 0);
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            Recent = [];
+            lock (_recentSync) Recent = [];
         }
         finally { _recentLock.Release(); }
     }
@@ -164,14 +180,14 @@ public sealed class MediaHistoryService
             if (SelectLoadPath(_favoritePaths) is { } favoritePath)
             {
                 var data = await ReadAsync<FavoritesData>(favoritePath).ConfigureAwait(false);
-                Favorites = PutFoldersFirst(data?.Favorites ?? []);
+                lock (_favoritesSync) Favorites = PutFoldersFirst(data?.Favorites ?? []);
             }
             Interlocked.Exchange(ref _favoritesChangeVersion, 0);
             Interlocked.Exchange(ref _favoritesSavedVersion, 0);
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            Favorites = [];
+            lock (_favoritesSync) Favorites = [];
         }
         finally { _favoritesLock.Release(); }
     }

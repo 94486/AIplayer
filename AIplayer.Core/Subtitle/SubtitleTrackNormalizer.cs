@@ -67,7 +67,11 @@ public static class SubtitleTrackNormalizer
                     if (start == previous.StartMicroseconds && end > previous.EndMicroseconds)
                     {
                         // Same start but the later recognition spans more audio; keep the
-                        // longer version instead of discarding its tail.
+                        // longer version instead of discarding its tail, but don't drop a
+                        // translation that only the earlier cue had.
+                        if (string.IsNullOrWhiteSpace(cue.TranslatedText) &&
+                            !string.IsNullOrWhiteSpace(previous.TranslatedText))
+                            cue.TranslatedText = previous.TranslatedText;
                         accepted[^1] = (cue, sourceIndex);
                         removed++;
                         continue;

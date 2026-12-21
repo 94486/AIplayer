@@ -22,6 +22,7 @@ internal sealed class SubtitleOverlayController : IDisposable
     private readonly Action<string> _setStatus;
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly SemaphoreSlim _overlayWriteLock = new(1, 1);
+    private readonly object _syncGate = new();
     // Windows keeps the ASS file locked while mpv has the track loaded, so every update
     // gets a fresh file name. The engine removes the previous editor track and this
     // controller deletes the retired file once mpv releases it.
@@ -117,8 +118,13 @@ internal sealed class SubtitleOverlayController : IDisposable
         }
 
         CancelPendingSync();
-        _syncCancellation = new CancellationTokenSource();
-        _ = SyncAsync(_syncCancellation.Token, force);
+        CancellationTokenSource cancellation;
+        lock (_syncGate)
+        {
+            cancellation = new CancellationTokenSource();
+            _syncCancellation = cancellation;
+        }
+        _ = SyncAsync(cancellation, force);
     }
 
     public void EnableGeneratedOverlay()
@@ -207,15 +213,19 @@ internal sealed class SubtitleOverlayController : IDisposable
 
     public void CancelPendingSync()
     {
-        var cancellation = _syncCancellation;
-        _syncCancellation = null;
-        if (cancellation is null) return;
-        cancellation.Cancel();
-        cancellation.Dispose();
+        CancellationTokenSource? cancellation;
+        lock (_syncGate)
+        {
+            cancellation = _syncCancellation;
+            _syncCancellation = null;
+            if (cancellation is null) return;
+            cancellation.Cancel();
+        }
     }
 
-    private async Task SyncAsync(CancellationToken cancellationToken, bool force)
+    private async Task SyncAsync(CancellationTokenSource cancellation, bool force)
     {
+        var cancellationToken = cancellation.Token;
         try
         {
             await Task.Delay(150, cancellationToken);
@@ -282,6 +292,14 @@ internal sealed class SubtitleOverlayController : IDisposable
         {
             _ = AIplayer.Diagnostics.AppLog.WriteAsync("warning", "subtitle", "SUBTITLE_OVERLAY_UPDATE_ERROR", exception.Message, exception);
             _dispatcherQueue.TryEnqueue(() => _setStatus($"Subtitle overlay update failed: {exception.Message}"));
+        }
+        finally
+        {
+            lock (_syncGate)
+            {
+                if (ReferenceEquals(_syncCancellation, cancellation)) _syncCancellation = null;
+                cancellation.Dispose();
+            }
         }
     }
 
@@ -401,7 +419,8 @@ internal sealed class SubtitleOverlayController : IDisposable
         if (_disposed) return;
         _disposed = true;
         CancelPendingSync();
-        _overlayWriteLock.Dispose();
+        // A cancelled sync may still be unwinding; SemaphoreSlim without a wait handle
+        // needs no unmanaged cleanup, so leave it for GC instead of racing a Dispose.
         foreach (var path in _ownedOverlayFiles.Keys)
         {
             try { File.Delete(path); }

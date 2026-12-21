@@ -70,6 +70,66 @@ public sealed class SettingsServiceTests
     }
 
     [Fact]
+    public async Task LoadNormalizesOutOfRangeValuesAndUnknownEnums()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "settings.json");
+        Directory.CreateDirectory(root);
+        await File.WriteAllTextAsync(path, """
+            {
+              "SchemaVersion": 10,
+              "General": { "Language": 999, "Theme": 999 },
+              "Playback": { "HardwareDecoder": 999, "HdrOutput": 999, "RtxVideoSuperResolution": 999, "DefaultVolume": 999, "PlaybackRate": 0 },
+              "Subtitle": {
+                "FontSize": 0, "Outline": -5, "BottomMargin": 9999, "Encoding": " ",
+                "Segmentation": { "MinimumCueSeconds": 10, "MaximumCueSeconds": 1, "MaximumLines": 0, "TargetCharactersPerLine": 0, "SilenceSplitSeconds": 0, "MaximumCharactersPerSecond": 0 }
+              },
+              "Asr": { "Device": 999, "PlaybackCaptions": 999, "Language": " " },
+              "Capture": { "Width": 1, "Height": 99999, "FrameRate": 0, "CaptionFontSize": 1, "WindowsCaptionFontSize": 1, "CaptionMaximumLines": 99 },
+              "Llm": { "ThinkingLevel": 999, "TranslationEngine": 999, "VoxNexusAcceleration": 999 }
+            }
+            """);
+        try
+        {
+            var settings = await new SettingsService(path).LoadAsync();
+
+            Assert.Equal(AIplayer.Settings.AppLanguage.Default, settings.General.Language);
+            Assert.Equal(AIplayer.Settings.GeneralSettings.DefaultTheme, settings.General.Theme);
+            Assert.True(Enum.IsDefined(settings.Playback.HardwareDecoder));
+            Assert.True(Enum.IsDefined(settings.Playback.HdrOutput));
+            Assert.True(Enum.IsDefined(settings.Playback.RtxVideoSuperResolution));
+            Assert.Equal(130, settings.Playback.DefaultVolume);
+            Assert.Equal(0.25, settings.Playback.PlaybackRate);
+            Assert.Equal(8, settings.Subtitle.FontSize);
+            Assert.Equal(0, settings.Subtitle.Outline);
+            Assert.Equal(500, settings.Subtitle.BottomMargin);
+            Assert.Equal("utf-8", settings.Subtitle.Encoding);
+            Assert.Equal(10, settings.Subtitle.Segmentation.MinimumCueSeconds);
+            Assert.Equal(10, settings.Subtitle.Segmentation.MaximumCueSeconds);
+            Assert.Equal(1, settings.Subtitle.Segmentation.MaximumLines);
+            Assert.Equal(5, settings.Subtitle.Segmentation.TargetCharactersPerLine);
+            Assert.Equal(0.1, settings.Subtitle.Segmentation.SilenceSplitSeconds);
+            Assert.Equal(1, settings.Subtitle.Segmentation.MaximumCharactersPerSecond);
+            Assert.True(Enum.IsDefined(settings.Asr.Device));
+            Assert.True(Enum.IsDefined(settings.Asr.PlaybackCaptions));
+            Assert.Equal("auto", settings.Asr.Language);
+            Assert.Equal(160, settings.Capture.Width);
+            Assert.Equal(4320, settings.Capture.Height);
+            Assert.Equal(1, settings.Capture.FrameRate);
+            Assert.Equal(8, settings.Capture.CaptionFontSize);
+            Assert.Equal(16, settings.Capture.WindowsCaptionFontSize);
+            Assert.Equal(6, settings.Capture.CaptionMaximumLines);
+            Assert.True(Enum.IsDefined(settings.Llm.ThinkingLevel));
+            Assert.True(Enum.IsDefined(settings.Llm.TranslationEngine));
+            Assert.True(Enum.IsDefined(settings.Llm.VoxNexusAcceleration));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public async Task LoadKeepsParakeetQ4ChoiceAndVoxNexusProviderDefaults()
     {
         var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));

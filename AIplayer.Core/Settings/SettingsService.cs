@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AIplayer.Asr;
+using AIplayer.Playback;
 
 namespace AIplayer.Settings;
 
@@ -110,7 +111,7 @@ public sealed class SettingsService
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
             TryPreserveCorruptFile(path);
-            return new AppSettings();
+            return Normalize(new AppSettings());
         }
     }
 
@@ -201,8 +202,26 @@ private static AppSettings Normalize(AppSettings? settings)
         // Upgrade older schemas first; everything below only applies current-version defaults and clamping.
         SettingsMigrations.Migrate(settings, settings.SchemaVersion);
 
+        settings.Playback.Renderer = string.IsNullOrWhiteSpace(settings.Playback.Renderer) ? "gpu-next" : settings.Playback.Renderer.Trim();
+        if (!Enum.IsDefined(settings.Playback.HardwareDecoder)) settings.Playback.HardwareDecoder = HardwareDecoder.Auto;
+        if (!Enum.IsDefined(settings.Playback.HdrOutput)) settings.Playback.HdrOutput = HdrOutputMode.Auto;
+        if (!Enum.IsDefined(settings.Playback.RtxVideoSuperResolution)) settings.Playback.RtxVideoSuperResolution = RtxVideoSuperResolutionMode.Auto;
+        settings.Playback.DefaultVolume = ClampFinite(settings.Playback.DefaultVolume, 0, 130, 100);
+        settings.Playback.PlaybackRate = ClampFinite(settings.Playback.PlaybackRate, 0.25, 4, 1);
         settings.Subtitle.FontFamily = string.IsNullOrWhiteSpace(settings.Subtitle.FontFamily) ? SubtitleSettings.DefaultFontFamily : settings.Subtitle.FontFamily.Trim();
+        settings.Subtitle.FontSize = ClampFinite(settings.Subtitle.FontSize, 8, 144, 42);
+        settings.Subtitle.Outline = ClampFinite(settings.Subtitle.Outline, 0, 10, 2);
+        settings.Subtitle.BottomMargin = Math.Clamp(settings.Subtitle.BottomMargin, 0, 500);
+        settings.Subtitle.Encoding = string.IsNullOrWhiteSpace(settings.Subtitle.Encoding) ? "utf-8" : settings.Subtitle.Encoding.Trim();
         settings.Subtitle.SyncOffsetMs = Math.Clamp(settings.Subtitle.SyncOffsetMs, SubtitleSettings.MinimumSyncOffsetMs, SubtitleSettings.MaximumSyncOffsetMs);
+        settings.Subtitle.Segmentation.MinimumCueSeconds = ClampFinite(settings.Subtitle.Segmentation.MinimumCueSeconds, 0.1, 10, 1);
+        settings.Subtitle.Segmentation.MaximumCueSeconds = ClampFinite(settings.Subtitle.Segmentation.MaximumCueSeconds, 1, 20, 6);
+        if (settings.Subtitle.Segmentation.MaximumCueSeconds < settings.Subtitle.Segmentation.MinimumCueSeconds)
+            settings.Subtitle.Segmentation.MaximumCueSeconds = settings.Subtitle.Segmentation.MinimumCueSeconds;
+        settings.Subtitle.Segmentation.MaximumLines = Math.Clamp(settings.Subtitle.Segmentation.MaximumLines, 1, 5);
+        settings.Subtitle.Segmentation.TargetCharactersPerLine = Math.Clamp(settings.Subtitle.Segmentation.TargetCharactersPerLine, 5, 100);
+        settings.Subtitle.Segmentation.SilenceSplitSeconds = ClampFinite(settings.Subtitle.Segmentation.SilenceSplitSeconds, 0.1, 5, 0.6);
+        settings.Subtitle.Segmentation.MaximumCharactersPerSecond = ClampFinite(settings.Subtitle.Segmentation.MaximumCharactersPerSecond, 1, 100, 20);
         // The session ABI supports CPU, CUDA, or GPU-when-available; precision comes from GGUF.
         if (!Enum.IsDefined(settings.Asr.Device)) settings.Asr.Device = AsrDevice.Auto;
         settings.Asr.Precision = AsrPrecision.Auto;
@@ -220,9 +239,15 @@ private static AppSettings Normalize(AppSettings? settings)
             workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
         }
         settings.Asr.CrispAsrRuntimeDirectory = Path.Combine(workerDirectory, "crispasr");
-        settings.Capture.CaptionFontSize = Math.Clamp(settings.Capture.CaptionFontSize, 16, 72);
-        settings.Capture.WindowsCaptionFontSize = Math.Clamp(settings.Capture.WindowsCaptionFontSize, 16, 72);
+        if (!Enum.IsDefined(settings.Asr.PlaybackCaptions)) settings.Asr.PlaybackCaptions = PlaybackCaptionMode.Manual;
+        settings.Asr.Language = string.IsNullOrWhiteSpace(settings.Asr.Language) ? "auto" : settings.Asr.Language.Trim();
+        settings.Capture.Width = Math.Clamp(settings.Capture.Width, 160, 7680);
+        settings.Capture.Height = Math.Clamp(settings.Capture.Height, 120, 4320);
+        settings.Capture.FrameRate = Math.Clamp(settings.Capture.FrameRate, 1, 240);
+        settings.Capture.CaptionFontSize = ClampFinite(settings.Capture.CaptionFontSize, 8, 144, 32);
+        settings.Capture.WindowsCaptionFontSize = ClampFinite(settings.Capture.WindowsCaptionFontSize, 16, 72, 20);
         settings.Capture.WindowsCaptionPreviousSentenceCount = Math.Clamp(settings.Capture.WindowsCaptionPreviousSentenceCount, 1, 2);
+        settings.Capture.CaptionMaximumLines = Math.Clamp(settings.Capture.CaptionMaximumLines, 1, 6);
         settings.Capture.CaptureFolder = string.IsNullOrWhiteSpace(settings.Capture.CaptureFolder) ? null : settings.Capture.CaptureFolder.Trim();
         // Pure local build: cloud providers and Gemini Live Translate are no
         // longer selectable. Existing cloud settings migrate to VoxNexus.
@@ -247,10 +272,14 @@ private static AppSettings Normalize(AppSettings? settings)
             ? null
             : settings.Llm.VoxNexusModelPath.Trim();
         if (!Enum.IsDefined(settings.Llm.VoxNexusAcceleration)) settings.Llm.VoxNexusAcceleration = VoxNexusAcceleration.Auto;
+        if (!Enum.IsDefined(settings.Llm.ThinkingLevel)) settings.Llm.ThinkingLevel = ThinkingLevel.Default;
+        if (!Enum.IsDefined(settings.Llm.TranslationEngine)) settings.Llm.TranslationEngine = TranslationEngine.Llm;
         settings.Llm.Glossary = (settings.Llm.Glossary ?? string.Empty).Trim();
         if (string.Equals(settings.Llm.Provider, "VoxNexus", StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
             settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
+        if (!Enum.IsDefined(settings.General.Language)) settings.General.Language = AppLanguage.Default;
+        if (!Enum.IsDefined(settings.General.Theme)) settings.General.Theme = GeneralSettings.DefaultTheme;
         settings.General.UiFontFamily = string.IsNullOrWhiteSpace(settings.General.UiFontFamily)
             ? GeneralSettings.DefaultUiFontFamily
             : settings.General.UiFontFamily.Trim();
@@ -267,4 +296,7 @@ private static AppSettings Normalize(AppSettings? settings)
         settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
         return settings;
     }
+
+    private static double ClampFinite(double value, double minimum, double maximum, double fallback) =>
+        double.IsFinite(value) ? Math.Clamp(value, minimum, maximum) : fallback;
 }

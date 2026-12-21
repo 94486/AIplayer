@@ -87,6 +87,18 @@ public sealed class TranslationPipelineTests
     }
 
     [Fact]
+    public void GlossaryDoesNotProtectAsciiTermsInsideLargerWords()
+    {
+        var entries = TranslationGlossary.Parse("AI=人工智能\n模型=model");
+
+        var protection = TranslationGlossary.Protect("chair said AI 这个模型", entries);
+
+        Assert.Equal("chair said [[T0]] 这个[[T1]]", protection.Text);
+        Assert.Equal("chair said 人工智能 这个model",
+            TranslationGlossary.Restore(protection.Text, protection));
+    }
+
+    [Fact]
     public async Task VoxNexusTranslatesCompleteSentenceAndMapsBackToCueTiming()
     {
         var calls = new List<(string Text, string Target)>();

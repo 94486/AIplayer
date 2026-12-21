@@ -42,6 +42,13 @@ public sealed class OfflinePackService
     private const int CopyBufferSize = 1024 * 1024;
     private const long ProgressReportBytes = 16L * 1024 * 1024;
     private const long FreeSpaceMarginBytes = 64L * 1024 * 1024;
+    private static readonly HashSet<string> ReservedWindowsNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    };
+    private static readonly char[] InvalidFileNameCharacters = Path.GetInvalidFileNameChars();
 
     private readonly IReadOnlyDictionary<string, DependencyFile> _expected;
     private readonly IReadOnlyList<DependencyFile> _expectedWorkerFiles;
@@ -172,6 +179,7 @@ public sealed class OfflinePackService
             CheckFreeSpace(pendingBytes);
 
             var stagingRoot = Path.Combine(WorkerDirectory, ".offline-import-" + Guid.NewGuid().ToString("N"));
+            var preserveStaging = false;
             try
             {
                 Directory.CreateDirectory(stagingRoot);
@@ -191,19 +199,7 @@ public sealed class OfflinePackService
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                foreach (var item in staged)
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(item.Destination)!);
-                        File.Move(item.StagedPath, item.Destination, overwrite: true);
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                    {
-                        throw new OfflinePackException("INSTALL_FAILED",
-                            $"Could not write '{item.Destination}'. Close any running speech recognition task and retry: {exception.Message}", exception);
-                    }
-                }
+                CommitStagedFiles(staged, stagingRoot, ref preserveStaging);
 
                 progress?.Report(new OfflinePackProgress("complete", string.Empty, 1, pendingBytes, pendingBytes));
                 return new OfflinePackImportResult(info.Version, pending.Count, skippedCount, pendingBytes);
@@ -218,7 +214,7 @@ public sealed class OfflinePackService
             }
             finally
             {
-                TryDeleteDirectory(stagingRoot);
+                if (!preserveStaging) TryDeleteDirectory(stagingRoot);
             }
         }
     }
@@ -317,6 +313,11 @@ public sealed class OfflinePackService
         {
             if (segment.Length == 0 || segment is "." or "..")
                 throw new OfflinePackException("INVALID_PACK", $"Pack path '{path}' contains an unsafe segment.");
+            if (segment.EndsWith('.') || segment.EndsWith(' ') || segment.IndexOfAny(InvalidFileNameCharacters) >= 0)
+                throw new OfflinePackException("INVALID_PACK", $"Pack path '{path}' contains a segment Windows cannot store.");
+            var baseName = segment.Split('.')[0].TrimEnd(' ', '.');
+            if (ReservedWindowsNames.Contains(baseName))
+                throw new OfflinePackException("INVALID_PACK", $"Pack path '{path}' uses a reserved Windows device name.");
         }
         return normalized;
     }
@@ -375,6 +376,68 @@ public sealed class OfflinePackService
         if (!destination.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
             throw new OfflinePackException("INVALID_PACK", $"Pack path '{packPath}' escapes the asr-worker folder.");
         return destination;
+    }
+
+    private static void CommitStagedFiles(
+        IReadOnlyList<(string StagedPath, string Destination, long Bytes)> staged,
+        string stagingRoot,
+        ref bool preserveStaging)
+    {
+        var backupRoot = Path.Combine(stagingRoot, "backup");
+        var journal = new List<(string Destination, string? BackupPath)>();
+        try
+        {
+            // Catch obviously invalid destinations before touching the existing install.
+            foreach (var item in staged)
+            {
+                if (Directory.Exists(item.Destination))
+                    throw new IOException($"The destination '{item.Destination}' is a directory.");
+                Directory.CreateDirectory(Path.GetDirectoryName(item.Destination)!);
+            }
+
+            foreach (var item in staged)
+            {
+                string? backup = null;
+                if (File.Exists(item.Destination))
+                {
+                    Directory.CreateDirectory(backupRoot);
+                    backup = Path.Combine(backupRoot, $"{journal.Count:D4}.bak");
+                    File.Move(item.Destination, backup);
+                }
+                // Record the entry before the staged move: if that move fails, rollback
+                // still knows where the previous file lives.
+                journal.Add((item.Destination, backup));
+                File.Move(item.StagedPath, item.Destination, overwrite: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            var rollbackErrors = new List<string>();
+            for (var index = journal.Count - 1; index >= 0; index--)
+            {
+                var (destination, backup) = journal[index];
+                try
+                {
+                    if (File.Exists(destination)) File.Delete(destination);
+                    if (backup is not null && File.Exists(backup)) File.Move(backup, destination, overwrite: true);
+                }
+                catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
+                {
+                    rollbackErrors.Add($"{destination}: {rollbackError.Message}");
+                }
+            }
+
+            if (rollbackErrors.Count == 0)
+            {
+                throw new OfflinePackException("INSTALL_FAILED",
+                    $"Could not write the offline resource pack. Existing files were restored. Close any running speech recognition task and retry: {exception.Message}", exception);
+            }
+
+            preserveStaging = true;
+            var preservedPath = Directory.Exists(backupRoot) ? backupRoot : stagingRoot;
+            throw new OfflinePackException("INSTALL_FAILED",
+                $"Could not write the offline resource pack and rollback was incomplete. Previous files were preserved in '{preservedPath}': {exception.Message}; {string.Join("; ", rollbackErrors)}", exception);
+        }
     }
 
     private static bool ExistingFileMatches(string path, OfflinePackFile file)

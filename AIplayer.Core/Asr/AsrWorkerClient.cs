@@ -192,6 +192,30 @@ public sealed class AsrWorkerClient : IAsrEngine
             await _inferenceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
+                // Another caller may have loaded the same session (or triggered the Auto GPU
+                // fallback) while this call was waiting for the inference lock.
+                if (isAutoDevice && _gpuAutoFallback && useGpu)
+                {
+                    useGpu = false;
+                    threadCount = ThreadBudget.AsrThreads(modelKind, false, translationActive: true, translationOnGpu: ThreadBudget.CudaAvailable);
+                    key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, false, threadCount, backendName);
+                }
+                bool residentAfterWait;
+                lock (_lifecycleLock)
+                    residentAfterWait = _session != 0 && string.Equals(_sessionKey, key, StringComparison.Ordinal);
+                if (residentAfterWait)
+                {
+                    progress?.Report(new AsrEvent
+                    {
+                        Event = "progress",
+                        Stage = "loading",
+                        Progress = 1,
+                        ElapsedSeconds = (int)Math.Round(stopwatch.Elapsed.TotalSeconds),
+                        Message = $"{ModelLabel(modelKind)} session already resident."
+                    });
+                    return;
+                }
+
                 try
                 {
                     newSession = await Task.Run(() =>
@@ -518,7 +542,8 @@ public sealed class AsrWorkerClient : IAsrEngine
         _disposed = true;
         foreach (var request in _requests.Values) request.Dispose();
         _requests.Clear();
-        _inferenceLock.Dispose();
+        // A cancelled transcription may still be unwinding inside the inference lock;
+        // SemaphoreSlim has no unmanaged wait handle unless requested, so let GC own it.
         GC.SuppressFinalize(this);
     }
 

@@ -102,6 +102,10 @@ public sealed class OfflinePackServiceTests : IDisposable
     [InlineData("/asr-worker/models/model.gguf")]
     [InlineData("models/model.gguf")]
     [InlineData("asr-worker/models/../../evil.bin")]
+    [InlineData("asr-worker/models/CON.gguf")]
+    [InlineData("asr-worker/models/LPT1")]
+    [InlineData("asr-worker/models/bad?.gguf")]
+    [InlineData("asr-worker/models/trailing. ")]
     public void ReadInfoRejectsUnsafeOrForeignPaths(string badPath)
     {
         var bytes = Encoding.UTF8.GetBytes("abc");
@@ -133,6 +137,44 @@ public sealed class OfflinePackServiceTests : IDisposable
         Assert.Equal("EXTRACT_FAILED", error.Code);
         Assert.Equal(corruptedOnDisk, await File.ReadAllBytesAsync(Path.Combine(_worker, "models", "model.gguf")));
         Assert.Equal(runtime, await File.ReadAllBytesAsync(Path.Combine(_worker, "crispasr", "runtime.dll")));
+        Assert.Empty(Directory.GetDirectories(_worker, ".offline-import-*"));
+    }
+
+    [Fact]
+    public async Task ImportRollsBackAlreadyReplacedFilesWhenCommitFailsMidway()
+    {
+        var oldRuntime = Encoding.UTF8.GetBytes("runtime-old");
+        var oldModel = Encoding.UTF8.GetBytes("model-old");
+        var (oldService, oldManifest) = CreateService(
+            ("asr-worker/crispasr/runtime.dll", oldRuntime),
+            ("asr-worker/models/model.gguf", oldModel));
+        var oldPack = BuildPack("rollback-old.zip", oldManifest,
+            ("asr-worker/crispasr/runtime.dll", oldRuntime),
+            ("asr-worker/models/model.gguf", oldModel));
+        await oldService.ImportAsync(oldPack);
+
+        var newRuntime = Encoding.UTF8.GetBytes("runtime-new");
+        var newModel = Encoding.UTF8.GetBytes("model-new");
+        var (newService, newManifest) = CreateService(
+            ("asr-worker/crispasr/runtime.dll", newRuntime),
+            ("asr-worker/models/model.gguf", newModel));
+        var newPack = BuildPack("rollback-new.zip", newManifest,
+            ("asr-worker/crispasr/runtime.dll", newRuntime),
+            ("asr-worker/models/model.gguf", newModel));
+
+        var runtimePath = Path.Combine(_worker, "crispasr", "runtime.dll");
+        var modelPath = Path.Combine(_worker, "models", "model.gguf");
+        // Hold the second destination open without sharing so its swap fails after
+        // the first file has already been replaced.
+        OfflinePackException? error;
+        using (new FileStream(modelPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            error = await Assert.ThrowsAsync<OfflinePackException>(() => newService.ImportAsync(newPack));
+        }
+
+        Assert.Equal("INSTALL_FAILED", error!.Code);
+        Assert.Equal(oldRuntime, await File.ReadAllBytesAsync(runtimePath));
+        Assert.Equal(oldModel, await File.ReadAllBytesAsync(modelPath));
         Assert.Empty(Directory.GetDirectories(_worker, ".offline-import-*"));
     }
 
