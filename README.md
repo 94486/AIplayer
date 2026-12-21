@@ -115,7 +115,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 .\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.1.0
 ```
 
-解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。CI 配置位于 `.github/workflows/ci.yml`（Windows runner 上 `restore → build -warnaserror → test`）。
+解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
 测试覆盖：设置迁移与并发保存、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
 
