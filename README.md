@@ -20,7 +20,7 @@
 - **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。
 - **实时字幕与同声翻译**：Windows 实时字幕、摄像头实时字幕、播放中实时字幕；支持语音活动检测（VAD）和自适应解码节流。
 - **批量字幕 / OCR / 摘要**：批量生成并翻译字幕；VLM OCR 与字幕摘要需在设置中配置本地通用 LLM 服务（VoxNexus 为专用翻译模型，不承担这些任务）。
-- **纯本地策略**：设置页只提供本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio）；旧配置中的云端 Provider 会在加载时迁移为 VoxNexus，已移除的 Gemini Live 字段在加载时忽略、保存时丢弃。
+- **纯本地策略**：设置页和 `LlmProviderFactory` 只接受本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio），云 Provider 名称会在工厂层被直接拒绝；旧配置中的 Google / OllamaCloud / OpenCodeGo / OpenCodeZen 等云端 Provider 在加载时迁移为 VoxNexus，已移除的 Gemini Live 字段在加载时忽略、保存时丢弃。
 
 ### 硬件加速与性能
 - CrispASR 使用 Windows CUDA 运行时：`Auto` 仅在检测到 CUDA 可用时启用 GPU，打开失败时透明回退 CPU；`Cuda` 保持严格，`Cpu` 强制 CPU。
@@ -95,8 +95,8 @@ AIplayer/
 dotnet restore AIplayer.slnx
 dotnet build AIplayer.slnx -c Debug -warnaserror
 
-# 2. 运行单元测试
-dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
+# 2. 运行单元测试（优先 dotnet test，受限环境自动回退进程内 runner）
+pwsh .\scripts\test.ps1
 
 # 3. 准备运行时与模型（二选一：从已有目录拷贝，或按 dependencies.json 下载）
 .\scripts\fetch-deps.ps1 -FromDirectory D:\path\to\asr-worker-parent
@@ -117,7 +117,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
-测试覆盖：设置迁移与并发保存、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性等。
+测试覆盖：设置迁移与并发保存、纯本地 Provider Factory 边界、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性、XAML `x:Uid` 资源匹配与未引用资源键检查等。
 
 ## 字体与界面
 - 默认界面字体 `Noto Sans CJK JP`（可在设置页更换）；默认字幕字体同为 `Noto Sans CJK JP`。

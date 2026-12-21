@@ -4,7 +4,7 @@ namespace AIplayer.Llm;
 /// Maps the free-form translation and live-caption language settings to BCP-47
 /// codes used by local translation engines and language pickers.
 /// </summary>
-public static class LiveTranslateLanguages
+public static class TranslationLanguageCodes
 {
     private static readonly Dictionary<string, string> Codes = new(StringComparer.OrdinalIgnoreCase)
     {

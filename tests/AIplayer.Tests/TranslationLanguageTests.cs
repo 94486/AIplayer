@@ -8,7 +8,7 @@ public sealed class TranslationLanguageTests
     public void EveryChoiceMapsToABcp47Code()
     {
         foreach (var choice in TranslationLanguages.Choices)
-            Assert.True(LiveTranslateLanguages.TryResolve(choice.Value, out _), choice.Value);
+            Assert.True(TranslationLanguageCodes.TryResolve(choice.Value, out _), choice.Value);
     }
 
     [Theory]
@@ -27,7 +27,7 @@ public sealed class TranslationLanguageTests
     [InlineData("Tiếng Việt (Vietnamese)", "vi")]
     [InlineData("Bahasa Indonesia (Indonesian)", "id")]
     public void LocalizedLabelsResolveToBcp47(string value, string expected) =>
-        Assert.Equal(expected, LiveTranslateLanguages.Resolve(value));
+        Assert.Equal(expected, TranslationLanguageCodes.Resolve(value));
 
     [Fact]
     public void CustomTargetTextIsPreserved()

@@ -11,21 +11,16 @@
   <data name="OpenMedia.Text"><value>打开文件…</value></data>
   <data name="OpenUrl.Text"><value>打开链接…</value></data>
   <data name="RecentMedia.Text"><value>最近打开</value></data>
-  <data name="AddFavorite.Text"><value>将当前媒体加入收藏</value></data>
   <data name="LoadSubtitle.Text"><value>加载字幕…</value></data>
   <data name="SaveSubtitle.Text"><value>保存字幕</value></data>
   <data name="SaveAs.Text"><value>字幕另存为…</value></data>
   <data name="Exit.Text"><value>退出</value></data>
-  <data name="SubtitleEditor.Text"><value>字幕编辑器</value></data>
   <data name="AudioLabel.Text"><value>音频</value></data>
   <data name="SubtitlesLabel.Text"><value>字幕</value></data>
   <data name="SubtitleOptionOriginal"><value>原文</value></data>
   <data name="SubtitleOptionTranslation"><value>译文</value></data>
   <data name="SubtitleOptionBoth"><value>原文 + 译文</value></data>
-  <data name="InitialVideoStatus.Text"><value>打开本地文件或流地址</value></data>
-  <data name="ReadyStatus.Text"><value>就绪</value></data>
   <data name="CameraWindow.Title"><value>摄像头与实时字幕</value></data>
-  <data name="WebDavWindow.Title"><value>WebDAV 浏览器</value></data>
   <data name="SettingsWindow.Title"><value>偏好设置</value></data>
   <data name="CameraLabel.Text"><value>摄像头</value></data>
   <data name="MicrophoneLabel.Text"><value>麦克风</value></data>
@@ -41,8 +36,6 @@
   <data name="LlmExpander.Header"><value>离线翻译</value></data>
   <data name="SaveButton.Content"><value>保存</value></data>
   <data name="CancelButton.Content"><value>取消</value></data>
-  <data name="Favorites.Text"><value>收藏</value></data>
-  <data name="AddFavoriteFolder.Text"><value>将本地文件夹添加到收藏…</value></data>
   <data name="PlayPause.Text"><value>播放 / 暂停</value></data>
   <data name="Stop.Text"><value>停止</value></data>
   <data name="FrameStep.Text"><value>逐帧</value></data>
@@ -70,9 +63,7 @@
   <data name="RetryAi.Text"><value>重试</value></data>
   <data name="CancelAi.Text"><value>取消</value></data>
   <data name="Fullscreen.Text"><value>全屏</value></data>
-  <data name="WebDavBrowser.Text"><value>WebDAV</value></data>
   <data name="CameraCaptions.Text"><value>摄像头与实时字幕…</value></data>
-  <data name="Diagnostics.Text"><value>诊断…</value></data>
   <data name="Preferences.Text"><value>偏好设置…</value></data>
   <data name="CueStart.Header"><value>开始（微秒）</value></data>
   <data name="CueEnd.Header"><value>结束（微秒）</value></data>
@@ -85,20 +76,10 @@
   <data name="DeleteAllCuesButton.Label"><value>全部删除</value></data>
   <data name="UndoButton.Label"><value>撤销</value></data>
   <data name="RedoButton.Label"><value>重做</value></data>
-  <data name="SpeedLabel.Text"><value>速度</value></data>
-  <data name="ServersLabel.Text"><value>服务器</value></data>
   <data name="ParentButton.Label"><value>上一级</value></data>
   <data name="RefreshCommand.Label"><value>刷新</value></data>
-  <data name="FavoriteFolderCommand.Label"><value>收藏文件夹</value></data>
-  <data name="OpenCommand.Label"><value>打开</value></data>
-  <data name="AddCommand.Label"><value>添加</value></data>
-  <data name="EditCommand.Label"><value>编辑</value></data>
-  <data name="DeleteCommand.Label"><value>删除</value></data>
-  <data name="WebDavInitialStatus.Message"><value>添加或选择一个服务器。</value></data>
-  <data name="WebDavAddServerText.Text"><value>添加 WebDAV 服务器</value></data>
   <data name="WebDavServersPanelLabel.Text"><value>服务器</value></data>
   <data name="WebDavNoServersText.Text"><value>尚未添加服务器</value></data>
-  <data name="WebDavSelectServerText.Text"><value>选择要连接的服务器</value></data>
   <data name="FormatLabel.Text"><value>格式</value></data>
   <data name="CameraInitialStatus.Title"><value>就绪</value></data>
   <data name="CameraInitialStatus.Message"><value>选择摄像头和麦克风。</value></data>
@@ -161,7 +142,6 @@
   <data name="ApiKeySetting.Text"><value>API 密钥</value></data>
   <data name="ApiKeyInput.PlaceholderText" xml:space="preserve"><value>保存在 Windows 凭据管理器中</value></data>
   <data name="TranslationLanguageSetting.Text"><value>翻译目标语言</value></data>
-  <data name="CaptionFontSetting.Text"><value>字幕字体</value></data>
   <data name="CaptionSizeSetting.Text"><value>字幕大小</value></data>
   <data name="CaptionTextColorSetting.Text"><value>字幕文字颜色</value></data>
   <data name="CaptionBackgroundSetting.Text"><value>字幕背景</value></data>
@@ -173,7 +153,6 @@
   <data name="StatusPlaybackUnavailable"><value>播放不可用 —— 打开“诊断”查看安装帮助</value></data>
   <data name="OpenUrlTitle"><value>打开 URL</value></data>
   <data name="OpenButton"><value>打开</value></data>
-  <data name="BrowseButton"><value>浏览</value></data>
   <data name="InvalidUrlTitle"><value>无效 URL</value></data>
   <data name="InvalidUrlMessage"><value>请输入完整的 HTTP 或 HTTPS 媒体地址。</value></data>
   <data name="ActionOpenMedia"><value>打开其他媒体</value></data>
@@ -207,12 +186,7 @@
   <data name="DiagnosticsTitle"><value>诊断</value></data>
   <data name="CloseButton"><value>关闭</value></data>
   <data name="ReadyText"><value>就绪</value></data>
-  <data name="AutomaticSubtitlesTitle"><value>自动字幕</value></data>
   <data name="AutomaticSubtitlesOpenMedia"><value>请先打开本地文件或 HTTP/HTTPS 媒体源。</value></data>
-  <data name="AsrModelMissingTitle"><value>未找到语音识别模型</value></data>
-  <data name="AsrModelMissingMessage"><value>请在偏好设置中设置 Qwen3-ASR-1.7B 模型路径。</value></data>
-  <data name="AiBusyTitle"><value>AI 操作进行中</value></data>
-  <data name="AiBusyMessage"><value>请取消或等待当前 AI 操作完成。</value></data>
   <data name="StatusPreparingRemoteAsr"><value>正在为语音识别准备需要认证的远程媒体…</value></data>
   <data name="StatusStartingAsr"><value>正在启动语音识别进程…</value></data>
   <data name="StatusLoadingAsr"><value>正在加载 Qwen3-ASR…</value></data>
@@ -229,8 +203,6 @@
   <data name="LoadSubtitlesFirst"><value>请先加载或生成字幕。</value></data>
   <data name="LlmModelMissingTitle"><value>未配置 LLM 模型</value></data>
   <data name="LlmModelMissingMessage"><value>请在偏好设置中设置提供商和模型 ID。</value></data>
-  <data name="TargetLanguageHeader"><value>目标语言</value></data>
-  <data name="TranslateSubtitlesTitle"><value>翻译字幕</value></data>
   <data name="TranslateButton"><value>翻译</value></data>
   <data name="StatusTranslating"><value>正在翻译 {0}/{1}</value></data>
   <data name="StatusTranslated"><value>已翻译 {0} 条字幕</value></data>
@@ -245,13 +217,10 @@
   <data name="StatusAddedFavorite"><value>已加入收藏</value></data>
   <data name="StatusAddedFavoriteFolder"><value>已将文件夹加入收藏：{0}</value></data>
   <data name="RemoveFavoriteButton"><value>从收藏中移除</value></data>
-  <data name="NoFavoritesText"><value>暂无收藏</value></data>
   <data name="WebDavServerMissingTitle"><value>缺少 WebDAV 服务器</value></data>
   <data name="FavoriteServerMissingMessage"><value>此收藏使用的服务器已被删除。</value></data>
   <data name="RecentServerMissingMessage"><value>此最近项目使用的服务器已被删除。</value></data>
   <data name="FolderUnavailableTitle"><value>文件夹不可用</value></data>
-  <data name="FavoriteFolderTitle"><value>收藏文件夹</value></data>
-  <data name="FavoriteFolderEmptyMessage"><value>此文件夹中没有文件。</value></data>
   <data name="NoRecentMediaText"><value>暂无最近媒体</value></data>
   <data name="UnsavedChangesTitle"><value>字幕更改尚未保存</value></data>
   <data name="UnsavedChangesCloseMessage"><value>关闭前是否保存字幕更改？</value></data>
@@ -273,7 +242,6 @@
   <data name="StopRecordingText"><value>停止录制</value></data>
   <data name="CaptureSavedTitle"><value>截图已保存</value></data>
   <data name="CaptureSavedMessage"><value>摄像头录制已停止并完成保存。</value></data>
-  <data name="Mpeg4FileType"><value>MPEG-4 视频</value></data>
   <data name="RecordingTitle"><value>录制</value></data>
   <data name="RecordingIndicatorText"><value>REC</value></data>
   <data name="CaptureErrorTitle"><value>截图错误</value></data>
@@ -281,29 +249,19 @@
   <data name="CameraFormatErrorTitle"><value>摄像头格式错误</value></data>
   <data name="StartCaptionsText"><value>开始实时字幕</value></data>
   <data name="StopCaptionsText"><value>停止实时字幕</value></data>
-  <data name="LiveAsrModelMissingMessage"><value>开始实时字幕前，请先在偏好设置中设置 Qwen3-ASR 模型路径。</value></data>
   <data name="LiveCaptionsTitle"><value>实时字幕</value></data>
   <data name="ListeningMessage"><value>正在聆听…</value></data>
   <data name="MicrophonePermissionTitle"><value>麦克风权限被拒绝</value></data>
   <data name="MicrophonePermissionMessage"><value>请在 Windows“隐私和安全性”设置中允许访问麦克风。</value></data>
   <data name="LiveAsrErrorTitle"><value>实时语音识别错误</value></data>
-  <data name="ConnectingTitle"><value>正在连接</value></data>
-  <data name="ConnectedTitle"><value>已连接</value></data>
-  <data name="WebDavItemsCount"><value>{0} 个项目</value></data>
-  <data name="NetworkErrorTitle"><value>网络错误</value></data>
-  <data name="FavoriteSavedTitle"><value>收藏已保存</value></data>
   <data name="NameHeader"><value>名称</value></data>
   <data name="AddressHeader"><value>地址</value></data>
   <data name="PortHeader"><value>端口</value></data>
   <data name="UsernameHeader"><value>用户名</value></data>
   <data name="PasswordHeader"><value>密码</value></data>
   <data name="AddWebDavServerTitle"><value>添加 WebDAV 服务器</value></data>
-  <data name="EditWebDavServerTitle"><value>编辑 WebDAV 服务器</value></data>
-  <data name="InvalidWebDavUrlMessage"><value>请使用完整的 HTTP 或 HTTPS 地址。</value></data>
-  <data name="InvalidWebDavAddressMessage"><value>请输入有效的 HTTP/HTTPS 地址以及 1 到 65535 之间的端口。</value></data>
   <data name="WebDavCredentialMissingMessage"><value>Windows 凭据管理器中缺少 WebDAV 连接信息，请重新添加该服务器。</value></data>
   <data name="WebDavSelectServerMessage"><value>选择要连接的服务器</value></data>
-  <data name="WebDavServerAddedMessage"><value>已添加 {0}，选择它以连接。</value></data>
   <data name="WebDavConnectingMessage"><value>正在连接 {0}…</value></data>
   <data name="WebDavConnectedMessage"><value>已连接到 {0} · {1} 个项目</value></data>
   <data name="ProviderNoModelsMessage"><value>该提供商未返回任何模型。你仍可手动输入模型 ID。</value></data>
@@ -340,18 +298,13 @@
   <data name="TooltipToggleBottomPanel"><value>切换时间轴面板（{0}）</value></data>
   <data name="TooltipToggleStatusPanel"><value>切换状态栏（{0}）</value></data>
   <data name="SubtitleVisibility.Text"><value>显示字幕</value></data>
-  <data name="FavoritesTab.Header"><value>收藏</value></data>
   <data name="AddBrowserFavorite.Text"><value>加入收藏</value></data>
   <data name="AddWebDavFavorite.Text"><value>加入收藏</value></data>
-  <data name="OpenFavoriteButton.Label"><value>打开</value></data>
-  <data name="RemoveSelectedFavoritesButton.Label"><value>从收藏中移除</value></data>
   <data name="FavoritesEmptyText.Text"><value>暂无收藏</value></data>
-  <data name="AddWebDavServerMenu.Text"><value>添加 WebDAV 服务器…</value></data>
   <data name="WebDavAddServerCommand.Label"><value>添加 WebDAV 服务器</value></data>
   <data name="SettingsGeneralSection.Text"><value>常规</value></data>
   <data name="SettingsPlaybackSection.Text"><value>播放</value></data>
   <data name="SettingsSubtitleSection.Text"><value>字幕</value></data>
-  <data name="SettingsAsrSection.Text"><value>自动语音识别</value></data>
   <data name="SettingsNetworkSection.Text"><value>网络</value></data>
   <data name="SettingsCaptureSection.Text"><value>截图</value></data>
   <data name="SettingsAiSection.Text" xml:space="preserve"><value>语音识别</value></data>
@@ -474,8 +427,6 @@
   <data name="WindowsCaptionStop.Content"><value>停止字幕</value></data>
   <data name="WindowsCaptionTranslate.Content"><value>翻译</value></data>
   <data name="WindowsCaptionTranslateOn.Content"><value>翻译：开</value></data>
-  <data name="WindowsCaptionListening.Title"><value>正在聆听</value></data>
-  <data name="WindowsCaptionListening.Message"><value>正在采集系统声音，字幕将实时显示。</value></data>
   <data name="WindowsCaptionStopped.Title"><value>已停止</value></data>
   <data name="WindowsCaptionStopped.Message"><value>字幕已停止。点击“开始字幕”重新聆听。</value></data>
   <data name="WindowsCaptionErrorTitle"><value>系统字幕错误</value></data>
@@ -491,9 +442,7 @@
   <data name="AreaWindow.Content"><value>窗口</value></data>
   <data name="ScrollCaptureTooltip"><value>滚动截图</value></data>
   <data name="AreaRegion.Content"><value>区域</value></data>
-  <data name="OcrAction.Content"><value>OCR</value></data>
   <data name="OcrTooltip"><value>OCR</value></data>
-  <data name="OcrTranslateAction.Content"><value>翻译</value></data>
   <data name="OcrTranslateTooltip"><value>OCR+翻译</value></data>
   <data name="OcrVlmTooltip"><value>VLM OCR+翻译</value></data>
   <data name="StatusOcrVlmProcessing"><value>正在使用 VLM 识别并翻译图像…</value></data>
@@ -501,7 +450,6 @@
   <data name="RecordPause.Content"><value>暂停</value></data>
   <data name="RecordResume.Content"><value>继续</value></data>
   <data name="RecordStop.Content"><value>停止</value></data>
-  <data name="RegionHint.Text"><value>拖动以选择区域。按 Esc 取消。</value></data>
   <data name="WindowHint.Text"><value>点击窗口以选择。按 Esc 取消。</value></data>
   <data name="StatusSavedFormat"><value>已保存：{0}</value></data>
   <data name="StatusCaptureSavedAndCopiedFormat"><value>已保存并复制到剪贴板：{0}</value></data>
@@ -519,7 +467,6 @@
   <data name="CloseTooltip"><value>关闭</value></data>
   <data name="InvalidWebDavHttpsAddressMessage"><value>请输入有效的 HTTPS 地址以及 1 到 65535 之间的端口。可省略 https://。</value></data>
   <data name="DictationTooltip"><value>语音输入</value></data>
-  <data name="DictationTargetMissing"><value>请将光标置于其他应用中，然后再次点击麦克风。</value></data>
   <data name="DictationListening"><value>正在聆听并在光标处输入…</value></data>
   <data name="DictationReady"><value>已就绪。点击其他应用中的输入框，然后开始说话。</value></data>
   <data name="DictationStopped"><value>语音输入已停止。</value></data>
@@ -575,7 +522,6 @@ SHA-256：{3}
   <data name="VoxNexusModelSetting.Text"><value>VoxNexus 模型路径</value></data>
   <data name="VoxNexusAccelerationSetting.Text"><value>VoxNexus 硬件加速</value></data>
   <data name="SubtitleOffsetSetting.Text"><value>字幕同步偏移 (毫秒)</value></data>
-  <data name="TitleBarBadge.Text" xml:space="preserve"><value>本地 AI</value></data>
   <data name="EmptyStateTitle.Text" xml:space="preserve"><value>拖入媒体开始播放</value></data>
   <data name="EmptyStateHint.Text" xml:space="preserve"><value>也可以从菜单或侧栏打开媒体与字幕。</value></data>
   <data name="RightPanelSubtitle.Text" xml:space="preserve"><value>本地媒体与字幕</value></data>
@@ -598,9 +544,6 @@ SHA-256：{3}
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕显示偏移：{0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>正在缓冲…</value></data>
   <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>导入离线资源包…</value></data>
-  <data name="OfflinePackConfirmTitle" xml:space="preserve"><value>导入离线资源包</value></data>
-  <data name="OfflinePackConfirmMessage" xml:space="preserve"><value>离线资源包版本：{0}&#10;文件数：{1}，解压后大小：{2}&#10;安装目录：{3}&#10;&#10;已存在且校验通过的文件会跳过；全部文件校验通过后才会替换旧文件。</value></data>
-  <data name="OfflinePackConfirmPrimary" xml:space="preserve"><value>导入</value></data>
   <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>正在检查离线资源包…</value></data>
   <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>正在校验已安装文件…</value></data>
   <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>正在校验已安装文件：{0}</value></data>

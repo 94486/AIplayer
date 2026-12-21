@@ -7,8 +7,12 @@
 ### 移除
 
 - **清理 Gemini Live 云端链路**：删除 Gemini Live 客户端、字幕组装/播放控制器、`GeminiLiveSubtitleService`、`SpeechRegionTiming`、摄像头 Gemini 控制器及相关测试；移除 `LiveTranslateMode`、`LiveTranslate`、`GeminiLiveModel` 设置字段与保存/规范化逻辑；移除工作流、主窗口、字幕覆盖层、Windows 实时字幕、摄像头字幕和四语言资源中的 Gemini Live 分支与文案。本地 ASR + 本地翻译（VoxNexus / llama.cpp 等）链路保持不变，旧设置中的遗留字段加载时忽略、保存时丢弃。
+- **移除不可达云端 Provider 与死代码**：删除 `GoogleProvider`、`OllamaCloudProvider`、`OpenCodeGoProvider`、`OpenCodeZenProvider` 及其测试；`LlmProviderFactory` 只接受本地 Provider，遇到云 Provider 名称即使提供了密钥也直接拒绝，旧配置仍由 `SettingsService` 迁移到 VoxNexus。删除生产代码已无调用的 `SpeechRegionDetector` 及其测试；将 `LiveTranslateLanguages` 重命名为 `TranslationLanguageCodes`。
 
 ### 优化
+
+- **资源与本地化门禁**：新增 `LocalizationTests` 校验所有 XAML `x:Uid` 在四种语言中都有对应资源键，且每个资源键都被 XAML 或代码引用（动态拼接的 Batch 状态键走显式白名单）；清理四语言资源中 57 个孤立键（每语言保留 631 个）和 3 个无对应资源的过期 `x:Uid`。
+- **稳定测试入口**：新增 `scripts/test.ps1`，优先标准 `dotnet test`，在本机 VSTest testhost 不可用时自动回退 `tools/AIplayer.TestRunner` 进程内 runner；`-Runner inprocess` 可强制使用回退路径，`-DotnetPath` 可指定 SDK。
 
 - **在线下载与运行时完整性**：新增 `ResumableFileDownloader` 统一模型/运行时下载，校验 `Content-Range` 起点与钉定大小，增加 60 秒无数据超时，损坏续传自动删除并从零重试一次，可复用已完成但未能发布的临时文件；CrispASR / FFmpeg 压缩包先解压到暂存目录并按 `dependencies.json` 校验哈希后再发布，已有不匹配运行时会自动修复。
 - **设置、历史与批量字幕边界**：`SettingsService.SaveAsync` 写入前统一执行 `Normalize`，补齐 `SeekIntervalSeconds`、右侧栏与底部面板宽高的有限值处理；异常历史路径不再导致收藏/最近记录操作崩溃，重复收藏项重排不再抛异常；批量字幕请求翻译但未提供翻译器时在启动引擎前明确报错。
@@ -21,7 +25,7 @@
 
 ### 测试
 
-- 全量单元测试 382/382 通过（移除 Gemini Live 专项用例后重新统计）；新增下载续传、范围重试、暂存复用、运行时哈希校验、设置保存规范化、异常历史路径容错、批量翻译缺少翻译器、离线包回滚与非法路径等回归用例；设置迁移测试覆盖遗留 `LiveTranslate` / `GeminiLiveModel` 字段加载忽略且保存丢弃。
+- 全量单元测试 400/400 通过；新增下载续传、范围重试、暂存复用、运行时哈希校验、设置保存规范化、异常历史路径容错、批量翻译缺少翻译器、离线包回滚与非法路径等回归用例；设置迁移测试覆盖全部旧云端 Provider 名称及遗留 `LiveTranslate` / `GeminiLiveModel` 字段加载忽略且保存丢弃；补充不可达云端/未知 Provider 拒绝、本地 Provider 无密钥创建与 XAML/资源引用静态校验用例。
 
 ## [2.7.1] - 2026-12-21
 
@@ -186,7 +190,7 @@
 
 ### 新增
 
-- **工程基线**：Git 仓库与 `.gitattributes`；`global.json` 锁定 .NET SDK 11.0.100；`Directory.Build.props` 与 `.editorconfig`；GitHub Actions CI（`restore → build -warnaserror → test`）。
+- **工程基线**：Git 仓库与 `.gitattributes`；`global.json` 锁定 .NET SDK 11.0.100；`Directory.Build.props` 与 `.editorconfig`。
 - **依赖清单与校验**：`dependencies.json`（25 个随包文件的字节数/SHA-256 与下载地址）；`scripts/fetch-deps.ps1`、`scripts/verify-deps.ps1`；`package-portable.ps1` 校验版本与清单并生成 zip 的 `.sha256`。
 - **Core 物理拆分**：新增 `AIplayer.Core` 类库，承载 ASR/LLM/字幕/设置/网络/捕获/诊断等无 UI 逻辑；滚动截图纯算法拆为 `ScrollingCaptureStitcher`。
 - **大类拆分**：`MpvPlaybackEngine`、`MainWindow`、`AiWorkflowController`、`CaptureRecorderOverlayWindow`、`WindowsCaptionWindow`、`SettingsWindow` 按职责拆为多个 partial 文件。

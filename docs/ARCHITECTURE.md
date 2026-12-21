@@ -16,7 +16,7 @@ AIplayer.slnx
 | Core 目录 | 职责 |
 |---|---|
 | `Asr/` | ASR 模型目录/校验、`AsrWorkerClient`（模型会话缓存）、音频解码与 VAD、断句与时间戳、离线包导入、安装下载 |
-| `Llm/` | 本地 Provider（VoxNexus / OpenAI 兼容）与旧云端 Provider 兼容层、`LlmService`、完整句与上下文规划、术语表、VoxNexus worker 池 |
+| `Llm/` | 本地 Provider（VoxNexus / OpenAI 兼容的本地服务）、`LlmService`、完整句与上下文规划、术语表、VoxNexus worker 池；旧云端 Provider 名称只在设置规范化时迁移到 VoxNexus |
 | `Hardware/` | 硬件档案与 `DevicePresetService`（按显存/CPU 推荐配置，保留用户手动选择） |
 | `Subtitle/` | 字幕文档/轨道/Cue、SRT/VTT/ASS 读写、编辑命令、归一化与覆盖分析、ASS 生成 |
 | `Playback/`、`Media/`、`Network/`、`Timeline/`、`History/` | 播放状态/轨道模型、媒体元数据与远程下载、共享 HttpClient/WebDAV、时间轴与撤销栈 |
@@ -39,8 +39,8 @@ AIplayer.slnx
 dotnet build AIplayer.slnx -c Debug -warnaserror -p:NuGetAudit=false
 dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
-# 测试（CI 方式）
-dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
+# 测试（优先标准 dotnet test，VSTest 受限时自动回退进程内 runner）
+.\scripts\test.ps1
 
 # 依赖校验（完整包 / lite 包）
 .\scripts\verify-deps.ps1 -RootDirectory <目录>
@@ -53,6 +53,7 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 ```
 
 - **版本号单一来源**：`AIplayer/Package.appxmanifest` 的 `Identity.Version`，`AIplayer.csproj` 自动同步到程序集与文件版本；打包脚本拒绝与清单不一致的 `-Version`。
+- **本地测试入口**：`scripts/test.ps1` 默认 `-Runner auto`：先走标准 `dotnet test`，若本机 VSTest testhost 不可用则构建 `tools/AIplayer.TestRunner` 进程内执行 xUnit 测试；`-Runner inprocess` 可强制回退，`-DotnetPath` 可指定 SDK。脚本构建时用 `-p:NuGetAudit=false` 兼容离线环境，在线环境可去掉该参数以启用 NuGet 漏洞审计。
 - **发布顺序**：改版本号与 CHANGELOG → Debug/Release 构建与测试 → 提交 → 打包（zip 旁生成 `.sha256`）→ 打版本标签。发布包含版本提交时程序版本会附带该提交哈希。
 - 便携包构建为自包含 win-x64；`package-portable.ps1` 会移除 PDB 与未支持的界面语言 MUI 目录。`bin/`、`obj/`、`dist/` 以及运行时生成的 `settings.json`、`Logs/`、`Cache/` 不应提交。
 
@@ -113,6 +114,6 @@ dotnet test tests/AIplayer.Tests/AIplayer.Tests.csproj -c Debug
 
 ## 5. 测试与文档索引
 
-- 测试按子系统分文件于 `tests/AIplayer.Tests/`，覆盖设置迁移/回退/并发保存、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、四语言资源键一致性等。涉及 Core 行为的改动必须补测试。
+- 测试按子系统分文件于 `tests/AIplayer.Tests/`，覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。
 - `README.md`：功能、使用、源码构建与许可说明。
 - `CHANGELOG.md`：版本变更；`docs/PACKAGE_VERIFICATION.md`：当前发布包验证记录；`docs/PERFORMANCE.md`：实测性能；`docs/MODELS_AND_MEMORY.md`：模型清单与内存/显存；`THIRD_PARTY_NOTICES.md`：第三方许可与源码获取。

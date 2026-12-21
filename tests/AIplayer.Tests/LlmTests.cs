@@ -46,50 +46,6 @@ public sealed class LlmTests
     }
 
     [Fact]
-    public async Task OpenCodeZenSendsOneStableSessionHeaderAcrossRequests()
-    {
-        var sessionIds = new List<string>();
-        using var http = new HttpClient(new CaptureHandler(request =>
-        {
-            sessionIds.Add(request.Headers.GetValues("x-opencode-session").Single());
-            var content = request.RequestUri!.AbsolutePath.EndsWith("/models", StringComparison.Ordinal)
-                ? "{\"data\":[]}"
-                : "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) });
-        }));
-        using var provider = new OpenCodeZenProvider(httpClient: http);
-
-        await provider.GetModelsAsync();
-        await provider.GenerateAsync("model", "system", "user", new LlmGenerationOptions());
-
-        Assert.Equal(2, sessionIds.Count);
-        Assert.All(sessionIds, sessionId => Assert.True(Guid.TryParse(sessionId, out _)));
-        Assert.Equal(sessionIds[0], sessionIds[1]);
-    }
-
-    [Fact]
-    public async Task GoogleVisionRequestUsesInlineImageData()
-    {
-        string? body = null;
-        using var http = new HttpClient(new CaptureHandler(async request =>
-        {
-            body = await request.Content!.ReadAsStringAsync();
-            return new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"ok\"}]}}]}")
-            };
-        }));
-        using var provider = new GoogleProvider("test-key", http);
-
-        await provider.GenerateWithImageAsync(
-            "gemini-test", "system", "read image", new byte[] { 1, 2, 3 }, "image/png", new LlmGenerationOptions());
-
-        Assert.Contains("inlineData", body);
-        Assert.Contains("\"mimeType\":\"image/png\"", body);
-        Assert.Contains("\"data\":\"AQID\"", body);
-    }
-
-    [Fact]
     public async Task TranslationMapsByIdWithoutChangingTimestamps()
     {
         var first = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 2_000_000, Text = "One" };

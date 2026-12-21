@@ -12,7 +12,7 @@ public sealed record TranslationLanguageChoice(string Value, string Label)
 
 /// <summary>
 /// Translation target languages offered in Preferences. The list mirrors the
-/// languages mapped by <see cref="LiveTranslateLanguages"/> so every choice can
+/// languages mapped by <see cref="TranslationLanguageCodes"/> so every choice can
 /// be resolved to a BCP-47 code by local translation engines.
 /// </summary>
 public static class TranslationLanguages

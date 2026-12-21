@@ -172,13 +172,22 @@ public sealed class SettingsServiceTests
         }
     }
 
-    [Fact]
-    public async Task LoadMigratesLegacyCloudProviderAndDropsRemovedLiveFields()
+    [Theory]
+    [InlineData("Google")]
+    [InlineData("Gemini")]
+    [InlineData("OllamaCloud")]
+    [InlineData("Ollama Cloud")]
+    [InlineData("OpenCodeGo")]
+    [InlineData("OpenCode Go")]
+    [InlineData("OpenCodeZen")]
+    [InlineData("OpenCode Zen")]
+    public async Task LoadMigratesLegacyCloudProviderAndDropsRemovedLiveFields(string legacyProvider)
     {
         var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
         var path = Path.Combine(root, "settings.json");
         Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(path, "{\"SchemaVersion\":10,\"Llm\":{\"Provider\":\"Google\",\"Model\":\"gemini-2.5-flash\",\"LiveTranslate\":\"GeminiLiveTranslate\",\"GeminiLiveModel\":\"gemini-4-live-translate\"}}");
+        var json = "{\"SchemaVersion\":10,\"Llm\":{\"Provider\":\"" + legacyProvider + "\",\"Model\":\"legacy-cloud-model\",\"LiveTranslate\":\"GeminiLiveTranslate\",\"GeminiLiveModel\":\"gemini-4-live-translate\"}}";
+        await File.WriteAllTextAsync(path, json);
         try
         {
             var settings = await new SettingsService(path).LoadAsync();

@@ -161,11 +161,8 @@ public class OpenAiCompatibleProvider : ILlmProvider, IDisposable
     {
         var request = new HttpRequestMessage(method, new Uri(_baseUri, relativePath));
         if (!string.IsNullOrWhiteSpace(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-        ConfigureRequestHeaders(request);
         return request;
     }
-
-    protected virtual void ConfigureRequestHeaders(HttpRequestMessage request) { }
 
     protected async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -204,30 +201,6 @@ public sealed class UnslothProvider(string? apiKey = null, Uri? baseUri = null, 
             _ => throw new ArgumentOutOfRangeException(nameof(options))
         };
     }
-}
-
-public sealed class OllamaCloudProvider(string apiKey, HttpClient? httpClient = null) : OpenAiCompatibleProvider(
-    "OllamaCloud", "Ollama Cloud", new Uri("https://ollama.com/v1/"), apiKey,
-    new(true, true, true, true, true, true), httpClient);
-
-public sealed class OpenCodeZenProvider(string? apiKey = null, HttpClient? httpClient = null) : OpenAiCompatibleProvider(
-    "OpenCodeZen", "OpenCode Zen", new Uri("https://opencode.ai/zen/v1/"), apiKey,
-    new(true, true, true, true, true, true), httpClient)
-{
-    private readonly string _sessionId = Guid.NewGuid().ToString("D");
-
-    protected override void ConfigureRequestHeaders(HttpRequestMessage request) =>
-        request.Headers.TryAddWithoutValidation("x-opencode-session", _sessionId);
-}
-
-public sealed class OpenCodeGoProvider(string apiKey, HttpClient? httpClient = null) : OpenAiCompatibleProvider(
-    "OpenCodeGo", "OpenCode Go", new Uri("https://opencode.ai/zen/go/v1/"), apiKey,
-    new(true, true, true, true, true, true), httpClient)
-{
-    private readonly string _sessionId = Guid.NewGuid().ToString("D");
-
-    protected override void ConfigureRequestHeaders(HttpRequestMessage request) =>
-        request.Headers.TryAddWithoutValidation("x-opencode-session", _sessionId);
 }
 
 public sealed class OllamaProvider(string? apiKey = null, Uri? baseUri = null, HttpClient? httpClient = null) : OpenAiCompatibleProvider(

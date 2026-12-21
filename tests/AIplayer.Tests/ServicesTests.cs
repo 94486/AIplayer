@@ -228,16 +228,37 @@ public sealed class ServicesTests : IDisposable
         public bool IsLive => false;
     }
 
-    [Fact]
-    public void OpenCodeZenAllowsKeylessRequestsButOtherCloudProvidersRequireKeys()
+    [Theory]
+    [InlineData("Google")]
+    [InlineData("Gemini")]
+    [InlineData("OllamaCloud")]
+    [InlineData("Ollama Cloud")]
+    [InlineData("OpenCodeGo")]
+    [InlineData("OpenCode Go")]
+    [InlineData("OpenCodeZen")]
+    [InlineData("OpenCode Zen")]
+    [InlineData("unknown")]
+    public void LegacyCloudAndUnknownProvidersAreRejectedEvenWithExplicitKey(string provider)
     {
         var factory = new LlmProviderFactory(new MemoryCredentials());
 
-        var provider = factory.Create("OpenCodeZen");
+        var error = Assert.Throws<InvalidOperationException>(() => factory.Create(provider, explicitApiKey: "unused-key"));
+        Assert.Contains("Unsupported local LLM provider", error.Message);
+    }
 
-        Assert.Equal("OpenCodeZen", provider.Id);
-        ((IDisposable)provider).Dispose();
-        Assert.Throws<InvalidOperationException>(() => factory.Create("Google"));
+    [Theory]
+    [InlineData("Ollama", "Ollama")]
+    [InlineData("LM Studio", "LM Studio")]
+    [InlineData("llama.cpp", "llama.cpp")]
+    [InlineData("Hy-MT3", "Hy-MT3")]
+    [InlineData("Unsloth Desktop", "Unsloth Desktop")]
+    public void LocalProvidersCreateWithoutStoredCredentials(string provider, string expectedId)
+    {
+        var factory = new LlmProviderFactory(new MemoryCredentials());
+
+        using var created = factory.Create(provider) as IDisposable;
+        Assert.NotNull(created);
+        Assert.Equal(expectedId, ((ILlmProvider)created!).Id);
     }
 
     [Fact]

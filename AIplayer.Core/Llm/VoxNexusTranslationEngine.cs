@@ -119,7 +119,7 @@ public static class VoxNexusLanguages
     {
         var text = targetLanguage?.Trim();
         if (string.IsNullOrEmpty(text)) return "en";
-        if (LiveTranslateLanguages.TryResolve(text, out var code) || TryResolveVoxName(text, out code))
+        if (TranslationLanguageCodes.TryResolve(text, out var code) || TryResolveVoxName(text, out code))
             return FromShortCode(code);
         // Already a VoxNexus/HuggingFace language tag such as zh-Hans or zho_Hant.
         var direct = text.Replace('_', '-').ToLowerInvariant();
