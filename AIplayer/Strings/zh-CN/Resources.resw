@@ -87,6 +87,7 @@
   <data name="ThemeSetting.Text"><value>主题</value></data>
   <data name="UiFontSetting.Text"><value>界面字体</value></data>
   <data name="RecentItemsSetting.Text"><value>最近项目</value></data>
+    <data name="ClearRecentHistoryButton.Content"><value>清除播放记录</value></data>
   <data name="ResumeSetting.Content"><value>从上次位置继续播放</value></data>
   <data name="DefaultFolderSetting.Text"><value>默认文件夹</value></data>
   <data name="DefaultFolderBox.PlaceholderText" xml:space="preserve"><value>未设置默认文件夹 —— 启动时打开“视频”文件夹</value></data>
@@ -222,6 +223,10 @@
   <data name="RecentServerMissingMessage"><value>此最近项目使用的服务器已被删除。</value></data>
   <data name="FolderUnavailableTitle"><value>文件夹不可用</value></data>
   <data name="NoRecentMediaText"><value>暂无最近媒体</value></data>
+    <data name="ClearRecentHistoryText"><value>清除播放记录</value></data>
+    <data name="StatusRecentHistoryCleared"><value>已清除播放记录</value></data>
+    <data name="RecentHistoryClearedMessage"><value>最近打开列表和续播位置已清除。</value></data>
+    <data name="RecentHistoryClearFailedMessage"><value>清除播放记录失败：{0}</value></data>
   <data name="UnsavedChangesTitle"><value>字幕更改尚未保存</value></data>
   <data name="UnsavedChangesCloseMessage"><value>关闭前是否保存字幕更改？</value></data>
   <data name="UnsavedChangesActionMessage"><value>在{0}前是否保存字幕更改？</value></data>

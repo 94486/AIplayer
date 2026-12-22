@@ -54,6 +54,27 @@ public sealed partial class SettingsWindow
         }
     }
 
+    private async void OnClearRecentHistoryClick(object sender, RoutedEventArgs e)
+    {
+        if (_clearPlaybackHistory is null) return;
+        try
+        {
+            await _clearPlaybackHistory();
+            StatusBar.Title = L("StatusRecentHistoryCleared");
+            StatusBar.Message = L("RecentHistoryClearedMessage");
+            StatusBar.Severity = InfoBarSeverity.Success;
+            StatusBar.IsOpen = true;
+        }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("error", "history", "RECENT_HISTORY_CLEAR_ERROR", exception.Message, exception);
+            StatusBar.Title = L("ClearRecentHistoryText");
+            StatusBar.Message = F("RecentHistoryClearFailedMessage", exception.Message);
+            StatusBar.Severity = InfoBarSeverity.Error;
+            StatusBar.IsOpen = true;
+        }
+    }
+
     private async void OnSaveClick(object sender, RoutedEventArgs e)
     {
         try

@@ -2,6 +2,21 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 2.7.3（2026-12-22）
+
+- **程序包（lite）**：`dist/AIplayer-2.7.3-portable-win-x64-lite.zip`（140,150,018 字节，约 133.66 MiB）
+  - SHA-256：`b98c627c9b58807d21ac98933a1f413cfb9e432a1537ec7da7308512fd44ca7e`
+  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.3.0`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **本机便携目录（就地覆盖升级）**：`dist/AIplayer-2.7.3-portable-win-x64-lite/`
+  - 在 `2.7.2` 目录上覆盖程序文件后重命名为 `2.7.3`，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`settings.json` 中 `CrispAsrRuntimeDirectory` 已同步到新目录路径
+  - `verify-deps.ps1` 全量校验通过（26 个文件匹配 `dependencies.json`，含全部模型与运行时）
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动，无需重新下载）
+
+### 构建与自动化检查
+
+- Release `dotnet build AIplayer.slnx -warnaserror`：0 警告 / 0 错误；全量单元测试 408 / 408 通过（含清除播放记录与候选历史文件用例）。
+- 程序包 zip SHA-256 与 `.sha256` 文件核对一致；Debug 版通过 UI Automation 实测「文件 → 最近打开 → 清除播放记录」清空 `recent.json`，菜单随即显示「暂无最近媒体」且清除项禁用。
+
 ## 2.7.2（2026-12-22）
 
 - **程序包（lite）**：`dist/AIplayer-2.7.2-portable-win-x64-lite.zip`（140,140,921 字节，约 133.65 MiB）

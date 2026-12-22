@@ -15,6 +15,7 @@ internal sealed class AuxiliaryWindowController
     private readonly Action<AppSettings> _applySettings;
     private readonly Action<bool> _requestOwnerClose;
     private readonly WindowDialogService _dialogs;
+    private readonly Func<Task> _clearPlaybackHistory;
     private CameraWindow? _cameraWindow;
     private WindowsCaptionWindow? _captionWindow;
     private SettingsWindow? _settingsWindow;
@@ -27,7 +28,8 @@ internal sealed class AuxiliaryWindowController
         Func<bool> isOwnerClosing,
         Action<AppSettings> applySettings,
         Action<bool> requestOwnerClose,
-        WindowDialogService dialogs)
+        WindowDialogService dialogs,
+        Func<Task> clearPlaybackHistory)
     {
         _owner = owner;
         _ownerAppWindow = ownerAppWindow;
@@ -35,6 +37,7 @@ internal sealed class AuxiliaryWindowController
         _applySettings = applySettings;
         _requestOwnerClose = requestOwnerClose;
         _dialogs = dialogs;
+        _clearPlaybackHistory = clearPlaybackHistory;
     }
 
     public bool RestartRequested { get; private set; }
@@ -138,7 +141,7 @@ internal sealed class AuxiliaryWindowController
                 _settingsWindow.Activate();
                 return;
             }
-            _settingsWindow = new SettingsWindow(_owner);
+            _settingsWindow = new SettingsWindow(_owner, _clearPlaybackHistory);
             _settingsWindow.SettingsSaved += OnSettingsSaved;
             _settingsWindow.DllUnloadRequested += OnDllUnloadRequested;
             _settingsWindow.RestartRequested += OnRestartRequested;

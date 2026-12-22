@@ -17,6 +17,7 @@ internal sealed class MediaHistoryController
     private readonly MediaHistoryHost _host;
     private readonly MediaHistoryService _history = MediaHistoryService.CreateDefault();
     private readonly ObservableCollection<FavoriteListEntry> _favoriteEntries = [];
+    private string? _suppressedCurrentLocation;
 
     public MediaHistoryController(
         ListView favoriteList,
@@ -63,7 +64,26 @@ internal sealed class MediaHistoryController
         RememberCurrentPosition();
     }
 
-    public void MediaOpened(IMediaSource source) => _ = SaveHistoryAfterOpenAsync(source);
+    public void MediaOpened(IMediaSource source)
+    {
+        _suppressedCurrentLocation = null;
+        _ = SaveHistoryAfterOpenAsync(source);
+    }
+
+    public async Task ClearRecentAsync()
+    {
+        _suppressedCurrentLocation = _host.GetCurrentMediaSource()?.Location;
+        try
+        {
+            await _history.ClearRecentAsync();
+            RebuildRecentMenu();
+        }
+        catch
+        {
+            RebuildRecentMenu();
+            throw;
+        }
+    }
 
     public async Task AddFavoriteAsync(IMediaSource source, bool isFolder)
     {
@@ -108,6 +128,7 @@ internal sealed class MediaHistoryController
         try
         {
             await _history.LoadRecentAsync();
+            if (IsSuppressedLocation(source.Location)) return;
             _history.AddRecent(source, 0, _host.GetSettings().General.RecentMediaCount);
             await _history.SaveRecentAsync();
             RebuildRecentMenu();
@@ -121,8 +142,13 @@ internal sealed class MediaHistoryController
     private void RememberCurrentPosition()
     {
         if (_host.GetCurrentMediaSource() is not { } source) return;
+        if (IsSuppressedLocation(source.Location)) return;
         _history.AddRecent(source, _host.GetPlaybackPositionMicroseconds(), _host.GetSettings().General.RecentMediaCount);
     }
+
+    private bool IsSuppressedLocation(string location) =>
+        _suppressedCurrentLocation is { } suppressed &&
+        string.Equals(location, suppressed, StringComparison.OrdinalIgnoreCase);
 
     private void RebuildRecentMenu()
     {
@@ -133,8 +159,28 @@ internal sealed class MediaHistoryController
             item.Click += async (_, _) => await _host.OpenRecentAsync(recent);
             _recentMenu.Items.Add(item);
         }
-        if (_recentMenu.Items.Count == 0)
+        var hasRecent = _history.Recent.Count > 0;
+        if (!hasRecent)
             _recentMenu.Items.Add(new MenuFlyoutItem { Text = L("NoRecentMediaText"), IsEnabled = false });
+        else
+            _recentMenu.Items.Add(new MenuFlyoutSeparator());
+        var clearItem = new MenuFlyoutItem { Text = L("ClearRecentHistoryText"), IsEnabled = hasRecent };
+        clearItem.Click += OnClearRecentClick;
+        _recentMenu.Items.Add(clearItem);
+    }
+
+    private async void OnClearRecentClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ClearRecentAsync();
+            _host.SetStatus(L("StatusRecentHistoryCleared"));
+        }
+        catch (Exception exception)
+        {
+            _host.SetStatus(F("RecentHistoryClearFailedMessage", exception.Message));
+            await _host.LogHistoryErrorAsync(exception);
+        }
     }
 
     private static string L(string key) => LocalizationService.Get(key);

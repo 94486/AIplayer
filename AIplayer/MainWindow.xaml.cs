@@ -226,7 +226,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             () => _closeInProgress || _allowClose,
             ApplySettings,
             _ => Close(),
-            _dialogs);
+            _dialogs,
+            () => _mediaNavigation.ClearRecentAsync());
         if (_appWindow is not null)
         {
             var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");

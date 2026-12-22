@@ -31,6 +31,7 @@ public sealed partial class SettingsWindow : Window
     private readonly SettingsService _service = SettingsService.CreateDefault();
     private readonly WindowsCredentialService _credentials = new();
     private readonly WindowsFileAssociationService _fileAssociations = new();
+    private readonly Func<Task>? _clearPlaybackHistory;
     private AppSettings _settings = new();
     private HardwareProfile _hardware = HardwareProfile.CpuOnly;
     private AppWindow? _appWindow;
@@ -70,8 +71,9 @@ public sealed partial class SettingsWindow : Window
     public event EventHandler? DllUnloadRequested;
     public event EventHandler? RestartRequested;
 
-    public SettingsWindow(Window owner)
+    public SettingsWindow(Window owner, Func<Task>? clearPlaybackHistory = null)
     {
+        _clearPlaybackHistory = clearPlaybackHistory;
         InitializeComponent();
         AddEscapeShortcut();
         StabilizeSettingsControlHeights(Root);

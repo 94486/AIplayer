@@ -120,6 +120,56 @@ public sealed class ServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task ClearRecentAsyncRemovesItemsAndResumePositions()
+    {
+        var recentPath = Path.Combine(_folder, "recent-clear.json");
+        var favoritesPath = Path.Combine(_folder, "favorites-clear.json");
+        var history = new MediaHistoryService(recentPath, favoritesPath);
+        await history.LoadRecentAsync();
+        history.AddRecent(new HttpMediaSource(new Uri("https://example.test/clear-a.mp4")), 4200000, 20);
+        history.AddRecent(new HttpMediaSource(new Uri("https://example.test/clear-b.mp4")), 1200000, 20);
+        await history.SaveRecentAsync();
+
+        await history.ClearRecentAsync();
+
+        Assert.Empty(history.Recent);
+        Assert.DoesNotContain("clear-a.mp4", await File.ReadAllTextAsync(recentPath));
+        var loaded = new MediaHistoryService(recentPath, favoritesPath);
+        await loaded.LoadRecentAsync();
+        Assert.Empty(loaded.Recent);
+    }
+
+    [Fact]
+    public async Task ClearRecentAsyncClearsAllCandidateHistoryFiles()
+    {
+        var primaryRecent = Path.Combine(_folder, "primary", "recent.json");
+        var fallbackRecent = Path.Combine(_folder, "fallback", "recent.json");
+        var favorites = Path.Combine(_folder, "favorites-clear-all.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(primaryRecent)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(fallbackRecent)!);
+        var primary = new MediaHistoryService([primaryRecent], [favorites]);
+        await primary.LoadRecentAsync();
+        primary.AddRecent(new HttpMediaSource(new Uri("https://example.test/primary.mp4")), 10, 20);
+        await primary.SaveRecentAsync();
+        var fallback = new MediaHistoryService([fallbackRecent], [favorites]);
+        await fallback.LoadRecentAsync();
+        fallback.AddRecent(new HttpMediaSource(new Uri("https://example.test/stale.mp4")), 20, 20);
+        await fallback.SaveRecentAsync();
+
+        var history = new MediaHistoryService([primaryRecent, fallbackRecent], [favorites]);
+        await history.LoadRecentAsync();
+        Assert.Single(history.Recent);
+        await history.ClearRecentAsync();
+
+        Assert.Empty(history.Recent);
+        Assert.DoesNotContain("primary.mp4", await File.ReadAllTextAsync(primaryRecent));
+        Assert.DoesNotContain("stale.mp4", await File.ReadAllTextAsync(fallbackRecent));
+        var reloaded = new MediaHistoryService([primaryRecent, fallbackRecent], [favorites]);
+        await reloaded.LoadRecentAsync();
+        Assert.Empty(reloaded.Recent);
+    }
+
+    [Fact]
     public async Task HistoryFallsBackWhenPortableDirectoryIsNotWritable()
     {
         var blocker = Path.Combine(_folder, "not-a-directory");

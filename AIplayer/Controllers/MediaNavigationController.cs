@@ -106,6 +106,7 @@ internal sealed class MediaNavigationController : IDisposable
 
     public Task InitializeBrowserAsync() => _view.MediaBrowser.InitializeAsync();
     public Task LoadRecentAsync() => _history.LoadRecentAsync();
+    public Task ClearRecentAsync() => _history.ClearRecentAsync();
 
     public async Task LoadFavoritesAsync()
     {

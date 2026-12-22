@@ -119,6 +119,36 @@ public sealed class MediaHistoryService
         return true;
     }
 
+    public async Task ClearRecentAsync(CancellationToken cancellationToken = default)
+    {
+        await LoadRecentAsync(cancellationToken).ConfigureAwait(false);
+        await _recentLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            lock (_recentSync) Recent = [];
+            Interlocked.Increment(ref _recentChangeVersion);
+            var clearedVersion = Volatile.Read(ref _recentChangeVersion);
+            var empty = new RecentHistoryData([]);
+            Exception? failure = null;
+            foreach (var path in _recentPaths)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    await WriteAsync([path], empty, cancellationToken).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+                {
+                    failure ??= exception;
+                }
+            }
+            if (failure is not null) throw failure;
+            Volatile.Write(ref _recentSavedVersion, clearedVersion);
+        }
+        finally { _recentLock.Release(); }
+    }
+
     public async Task SaveRecentAsync(CancellationToken cancellationToken = default)
     {
         await LoadRecentAsync(cancellationToken).ConfigureAwait(false);
