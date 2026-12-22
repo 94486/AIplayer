@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>文件</value></data>
@@ -694,6 +694,9 @@ SHA-256：{3}
   <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>已导出到：{0}</value></data>
   <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>无法打开日志目录</value></data>
   <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>无法打开日志目录，请检查文件夹是否存在或是否有访问权限。</value></data>
+  <data name="DiagnosticsLoadErrorMessage" xml:space="preserve"><value>无法读取运行状态，请稍后重试。</value></data>
+  <data name="DiagnosticsTelemetryToggle.Content" xml:space="preserve"><value>记录性能历史</value></data>
+  <data name="DiagnosticsTelemetryDescription.Text" xml:space="preserve"><value>只记录模型、后端、RTF 与内存采样，不包含媒体名称或路径。关闭后不再写入新记录，已有日志保留。</value></data>
   <data name="AiRuntimeWorking" xml:space="preserve"><value>运行中</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>已就绪</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>空闲</value></data>

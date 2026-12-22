@@ -150,6 +150,49 @@ public sealed class RuntimeGovernanceTests
     }
 
     [Fact]
+    public void Schema16DefaultsPerformanceHistoryOnAndKeepsExplicitChoice()
+    {
+        var legacy = new AppSettings { SchemaVersion = 15 };
+        legacy.Diagnostics.RecordPerformanceHistory = false;
+        SettingsMigrations.Migrate(legacy, legacy.SchemaVersion);
+        Assert.True(AppSettings.CurrentSchemaVersion >= 16);
+        Assert.True(legacy.Diagnostics.RecordPerformanceHistory);
+
+        var current = new AppSettings();
+        current.Diagnostics.RecordPerformanceHistory = false;
+        SettingsMigrations.Migrate(current, AppSettings.CurrentSchemaVersion);
+        Assert.False(current.Diagnostics.RecordPerformanceHistory);
+    }
+
+    [Fact]
+    public async Task PerformanceTelemetryDisabledDoesNotWriteLog()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayerTests", Guid.NewGuid().ToString("N"));
+        var logDirectory = Path.Combine(root, "logs");
+        var previousEnabled = PerformanceTelemetry.Enabled;
+        try
+        {
+            PerformanceTelemetry.Enabled = false;
+            PerformanceTelemetry.ResetSamplingForTests();
+            PerformanceTelemetry.SetDirectoryForTests(logDirectory);
+            PerformanceTelemetry.RecordAsrSample(1200, 6000);
+            PerformanceTelemetry.RecordTranslationSample(500, 300);
+            PerformanceTelemetry.RecordSession(new PerformanceEvent { SessionId = "disabled", Kind = "subtitle_pipeline" });
+            var summary = await PerformanceTelemetry.GetSummaryAsync();
+            Assert.Equal(0, summary.SessionCount);
+            Assert.Equal(0, summary.AsrSampleCount);
+            Assert.False(File.Exists(summary.LogPath));
+        }
+        finally
+        {
+            PerformanceTelemetry.Enabled = previousEnabled;
+            PerformanceTelemetry.ResetSamplingForTests();
+            try { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+            catch (IOException) { }
+        }
+    }
+
+    [Fact]
     public void UserErrorsMapToLocalizedKeysWithoutLeakingRawCodes()
     {
         Assert.Equal("ErrorAsrModelMissing", UserErrorFormatter.AsrStatusKey(new AsrWorkerException("MODEL_NOT_FOUND", "raw path")));

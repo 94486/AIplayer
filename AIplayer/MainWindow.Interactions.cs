@@ -696,15 +696,15 @@ public sealed partial class MainWindow
 
         var configuredAsr = AsrModels.Get(_settings.Asr.Model).ShortLabel;
         var asrModel = string.IsNullOrWhiteSpace(snapshot.AsrModel) ? configuredAsr : snapshot.AsrModel!;
-        var asrBackend = snapshot.AsrBackend ?? "-";
         var translationProvider = snapshot.TranslationProvider ?? _settings.Llm.Provider;
-        var translationBackend = snapshot.TranslationBackend ?? "-";
-        var parts = new List<string>(5)
-        {
-            $"{asrModel} {asrBackend}",
-            $"{L("AiRuntimeAlignerShort")} {(snapshot.AlignerOnGpu is null ? "-" : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU")}",
-            $"{translationProvider} {translationBackend}"
-        };
+        var asrLabel = string.IsNullOrWhiteSpace(snapshot.AsrBackend) ? asrModel : $"{asrModel} {snapshot.AsrBackend}";
+        var alignerLabel = snapshot.AlignerOnGpu is null
+            ? $"{L("AiRuntimeAlignerShort")} {L("AiRuntimeNotLoaded")}"
+            : $"{L("AiRuntimeAlignerShort")} {(snapshot.AlignerOnGpu == true ? "CUDA" : "CPU")}";
+        var translationLabel = string.IsNullOrWhiteSpace(snapshot.TranslationBackend)
+            ? translationProvider
+            : $"{translationProvider} {snapshot.TranslationBackend}";
+        var parts = new List<string>(5) { asrLabel, alignerLabel, translationLabel };
         var (asrMs, mtMs) = InferenceMetrics.Snapshot();
         if (InferenceMetrics.AsrRtf > 0)
             parts.Add("RTF " + InferenceMetrics.AsrRtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
@@ -719,9 +719,9 @@ public sealed partial class MainWindow
         var fallback = string.IsNullOrWhiteSpace(snapshot.FallbackReason) ? L("DiagnosticsNone") : snapshot.FallbackReason!;
         var tooltip = string.Join(Environment.NewLine,
             $"{L("AiRuntimeTooltipTitle")}: {state}",
-            F("DiagnosticsAsrFormat", snapshot.AsrModel ?? L("AiRuntimeNotLoaded"), asrBackend),
+            F("DiagnosticsAsrFormat", snapshot.AsrModel ?? L("AiRuntimeNotLoaded"), snapshot.AsrBackend ?? L("AiRuntimeNotLoaded")),
             F("DiagnosticsAlignerFormat", snapshot.AlignerOnGpu is null ? L("AiRuntimeNotLoaded") : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU"),
-            F("DiagnosticsTranslationFormat", snapshot.TranslationProvider ?? L("AiRuntimeNotLoaded"), translationBackend, snapshot.ActiveTranslationWorkers),
+            F("DiagnosticsTranslationFormat", snapshot.TranslationProvider ?? L("AiRuntimeNotLoaded"), snapshot.TranslationBackend ?? L("AiRuntimeNotLoaded"), snapshot.ActiveTranslationWorkers),
             gpu,
             F("DiagnosticsMemoryFormat", snapshot.WorkingSetMegabytes, snapshot.PrivateMemoryMegabytes),
             F("DiagnosticsFallbackFormat", fallback),

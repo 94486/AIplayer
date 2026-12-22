@@ -118,7 +118,7 @@ public sealed partial class SettingsWindow
     {
         try
         {
-            var snapshot = RuntimeResourceStatus.Snapshot(refreshGpu: true);
+            var snapshot = await Task.Run(() => RuntimeResourceStatus.Snapshot(refreshGpu: true));
             var gpuText = snapshot.Gpu is { } gpu
                 ? F("DiagnosticsGpuFormat", gpu.TotalMegabytes, gpu.UsedMegabytes, gpu.FreeMegabytes)
                 : L("DiagnosticsNoGpu");
@@ -162,8 +162,9 @@ public sealed partial class SettingsWindow
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "diagnostics", "DIAGNOSTICS_LOAD_ERROR", exception.Message, exception);
             DiagnosticsInfoBar.Title = L("DiagnosticsLoadErrorTitle");
-            DiagnosticsInfoBar.Message = exception.Message;
+            DiagnosticsInfoBar.Message = L("DiagnosticsLoadErrorMessage");
             DiagnosticsInfoBar.Severity = InfoBarSeverity.Error;
             DiagnosticsInfoBar.IsOpen = true;
         }
@@ -186,8 +187,9 @@ public sealed partial class SettingsWindow
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "diagnostics", "DIAGNOSTICS_EXPORT_ERROR", exception.Message, exception);
             DiagnosticsInfoBar.Title = L("DiagnosticsExportFailedTitle");
-            DiagnosticsInfoBar.Message = exception.Message;
+            DiagnosticsInfoBar.Message = L("DiagnosticsExportFailedMessage");
             DiagnosticsInfoBar.Severity = InfoBarSeverity.Error;
             DiagnosticsInfoBar.IsOpen = true;
         }
@@ -204,8 +206,9 @@ public sealed partial class SettingsWindow
         }
         catch (Exception exception)
         {
+            _ = AppLog.WriteAsync("error", "diagnostics", "DIAGNOSTICS_OPEN_LOGS_ERROR", exception.Message, exception);
             DiagnosticsInfoBar.Title = L("DiagnosticsOpenLogsFailedTitle");
-            DiagnosticsInfoBar.Message = exception.Message;
+            DiagnosticsInfoBar.Message = L("DiagnosticsOpenLogsFailedMessage");
             DiagnosticsInfoBar.Severity = InfoBarSeverity.Error;
             DiagnosticsInfoBar.IsOpen = true;
         }

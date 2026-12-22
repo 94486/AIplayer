@@ -36,7 +36,8 @@ public sealed class AppSettings
     // Schema 13 adds the compact player layout. Schema 14 records the workspace mode
     // (player vs. subtitle editing) so the two layouts switch and persist as one unit.
     // Schema 15 records the forced-aligner device (Auto follows the ASR device).
-    public const int CurrentSchemaVersion = 15;
+    // Schema 16 adds the diagnostics performance-history toggle (default on).
+    public const int CurrentSchemaVersion = 16;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -46,7 +47,14 @@ public sealed class AppSettings
     public LlmSettings Llm { get; set; } = new();
     public DevicePresetSettings DevicePreset { get; set; } = new();
     public GeneralSettings General { get; set; } = new();
+    public DiagnosticsSettings Diagnostics { get; set; } = new();
     public WindowLayoutSettings Window { get; set; } = new();
+}
+
+public sealed class DiagnosticsSettings
+{
+    // Writes only model/device/RTF/memory samples, never media names or paths.
+    public bool RecordPerformanceHistory { get; set; } = true;
 }
 
 public sealed class PlaybackSettings

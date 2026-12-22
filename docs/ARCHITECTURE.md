@@ -104,10 +104,10 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
 ### 设置、日志与运行数据
 
-- `AppSettings.CurrentSchemaVersion = 15`（15 新增 `Asr.AlignerDevice`）。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取，读取与保存前都会执行，避免异常值写入磁盘。
+- `AppSettings.CurrentSchemaVersion = 16`（15 新增 `Asr.AlignerDevice`，16 新增 `Diagnostics.RecordPerformanceHistory`）。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取，读取与保存前都会执行，避免异常值写入磁盘。
 - 数据目录优先级：程序目录 `settings.json` / `Logs\` / `Cache\`；不可写时回退 `%LOCALAPPDATA%\AIplayer\`。不要随意申请文件夹权限或强制写 AppData。自动化测试可用 `AIPLAYER_SETTINGS_PATH`、`AIPLAYER_LOG_DIR` 覆盖设置与日志位置，避免触碰真实数据。
-- 设置页分「常用 / 高级 / 诊断」三层：常用层只显示日常项（隐藏 `Tag="Advanced"` 的卡片、Expander 与术语表）；高级层展开全部可调项；诊断层提供运行状态、性能汇总、最近会话、刷新/导出日志与打开日志目录。
-- 性能数据由 `PerformanceTelemetry` 异步写入 `Logs/performance.jsonl`（5 MiB 轮转至 `performance.previous.jsonl`，可在设置中关闭），事件类型为 `asr_sample` / `translation_sample` / `session`；写入失败只记日志，不影响播放。`RuntimeResourceStatus` 保存当前 ASR/对齐器/翻译后端、显存预算、降级原因与最近采样，供统一状态条和诊断页读取。
+- 设置页分「常用 / 高级 / 诊断」三层：常用层只显示日常项（隐藏 `Tag="Advanced"` 的卡片、Expander 与术语表）；高级层展开全部可调项；诊断层提供运行状态、性能汇总、最近会话、性能记录开关、刷新/导出日志与打开日志目录。打开设置窗口时硬件与 RTX 能力探测在后台线程执行，诊断刷新也在后台查询 GPU。
+- 性能数据由 `PerformanceTelemetry` 异步写入 `Logs/performance.jsonl`（5 MiB 轮转至 `performance.previous.jsonl`），事件类型为 `asr_sample` / `translation_sample` / `session`；写入经后台队列串行落盘，读取/汇总/导出前先冲刷队列，写入失败不影响播放。设置「诊断」层的「记录性能历史」对应 `Diagnostics.RecordPerformanceHistory`，启动与保存时同步到 `PerformanceTelemetry.Enabled`；关闭后不再写入新记录，已有日志保留。`RuntimeResourceStatus` 保存当前 ASR/对齐器/翻译后端、显存预算、降级原因与最近采样，供统一状态条和诊断页读取。
 - AI 工作流、摄像头/Windows 实时字幕与批量字幕的错误统一经资源键与 `UserErrorFormatter` 映射为本地化提示，不把 `exception.Message` / `LLM_ERROR` 等开发字符串直接展示给用户。
 - `AppLog` 写结构化 JSONL；空 `catch` 必须用 `AppLog.Swallow(exception)` 留痕。UI 异常 60 秒内前 3 次记录并恢复，超限记录致命日志交还系统。
 - `ChildProcessJob` 将所有外部进程（ffmpeg、VoxNexus、诊断工具）绑定到 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Job，应用退出/崩溃不遗留子进程。`SharedHttpClient` 提供进程级连接池与 DNS 刷新；需要自定义代理/证书时用独立 handler。
@@ -124,6 +124,6 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
 ## 5. 测试与文档索引
 
-- 测试按子系统分文件于 `tests/AIplayer.Tests/`（当前 420 项），覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、VRAM 预算与 ASR/对齐器降级、对齐器设备迁移、性能遥测与导出、错误文案映射、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。界面交互与设置分层改动另跑 `scripts/ui-smoke.ps1`。
+- 测试按子系统分文件于 `tests/AIplayer.Tests/`（当前 422 项），覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、VRAM 预算与 ASR/对齐器降级、对齐器设备迁移、性能遥测与导出、错误文案映射、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。界面交互与设置分层改动另跑 `scripts/ui-smoke.ps1`。
 - `README.md`：功能、使用、源码构建与许可说明。
 - `CHANGELOG.md`：版本变更；`docs/PACKAGE_VERIFICATION.md`：当前发布包验证记录；`docs/PERFORMANCE.md`：实测性能；`docs/MODELS_AND_MEMORY.md`：模型清单与内存/显存；`THIRD_PARTY_NOTICES.md`：第三方许可与源码获取。

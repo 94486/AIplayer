@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>ファイル</value></data><data name="PlaybackMenu.Title"><value>再生</value></data><data name="SubtitleMenu.Title"><value>字幕</value></data><data name="TranscriptMenu.Title"><value>文字起こし</value></data><data name="ViewMenu.Title"><value>表示</value></data><data name="ToolsMenu.Title"><value>ツール</value></data><data name="SettingsMenu.Title"><value>設定</value></data>
@@ -417,6 +417,9 @@ SHA-256: {3}
   <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>エクスポート先：{0}</value></data>
   <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>ログ フォルダーを開けません</value></data>
   <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>ログ フォルダーを開けません。存在とアクセス権を確認してください。</value></data>
+  <data name="DiagnosticsLoadErrorMessage" xml:space="preserve"><value>実行状態を読み取れませんでした。しばらくしてから再試行してください。</value></data>
+  <data name="DiagnosticsTelemetryToggle.Content" xml:space="preserve"><value>パフォーマンス履歴を記録</value></data>
+  <data name="DiagnosticsTelemetryDescription.Text" xml:space="preserve"><value>モデル、バックエンド、RTF、メモリのサンプルのみを保存し、メディア名やパスは含めません。オフにすると新しい記録は書き込まれず、既存のログは保持されます。</value></data>
   <data name="AiRuntimeWorking" xml:space="preserve"><value>実行中</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>準備完了</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>待機中</value></data>

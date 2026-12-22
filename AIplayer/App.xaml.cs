@@ -84,6 +84,7 @@ namespace AIplayer
             // and keeps hardware probing completely out of the window-creation critical path.
             StartupProfiler.Mark("settings-load-start");
             _startupSettings = _settingsService.Load();
+            PerformanceTelemetry.Enabled = _startupSettings.Diagnostics.RecordPerformanceHistory;
             StartupProfiler.Mark("settings-load-end");
             var startupTheme = _startupSettings.General.Theme;
             StartupProfiler.Mark("app-xaml-start");

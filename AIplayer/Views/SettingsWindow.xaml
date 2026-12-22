@@ -455,6 +455,8 @@
                             <StackPanel Spacing="12">
                                 <TextBlock x:Uid="SettingsDiagnosticsTitle" Text="Runtime and diagnostics" Style="{StaticResource SettingsCardTitleStyle}" />
                                 <TextBlock x:Uid="SettingsDiagnosticsDescription" Text="Shows the backend that is actually active, memory use and recent performance sessions." Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <CheckBox x:Uid="DiagnosticsTelemetryToggle" x:Name="TelemetryCheck" Content="Record performance history" AutomationProperties.AutomationId="DiagnosticsTelemetryCheck" />
+                                <TextBlock x:Uid="DiagnosticsTelemetryDescription" Text="Stores only model, backend, RTF and memory samples, never media names or paths." TextWrapping="Wrap" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,0,0,4" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="DiagnosticsRefreshButton" x:Name="DiagnosticsRefreshButton" Content="Refresh" Click="OnDiagnosticsRefreshClick" AutomationProperties.AutomationId="DiagnosticsRefreshButton" CornerRadius="8" />
                                     <Button x:Uid="DiagnosticsExportButton" x:Name="DiagnosticsExportButton" Content="Export logs" Click="OnDiagnosticsExportClick" AutomationProperties.AutomationId="DiagnosticsExportButton" CornerRadius="8" />

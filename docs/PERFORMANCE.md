@@ -1,7 +1,7 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
 测试日期：2026-12-17（模型与翻译基准），2026-12-22 更新运行时资源治理与性能遥测说明
-适用版本：AIplayer 2.8.0 / 离线资源包 v1.1.0
+适用版本：AIplayer 3.0.0 / 离线资源包 v1.1.0
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
 系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
 
@@ -183,7 +183,7 @@ build-win-cpu\bin\voxnexus-mt-cli.exe -m VoxNexus-MT-0.6B-Q4_0.gguf --list-langu
 
 ## 7. 运行时性能遥测（2.8.0）
 
-播放/转写期间的运行数据会异步追加到 `Logs/performance.jsonl`，不记录媒体名或路径；单文件超过 5 MiB 轮转到 `performance.previous.jsonl`，设置页「诊断」层可查看汇总、最近会话与导出诊断包（`performance.jsonl` + `app.jsonl`）。
+播放/转写期间的运行数据会异步追加到 `Logs/performance.jsonl`（后台串行写盘，不阻塞推理/UI 线程），不记录媒体名或路径；单文件超过 5 MiB 轮转到 `performance.previous.jsonl`，设置页「诊断」层可查看汇总、最近会话、导出诊断包（`performance.jsonl` + `app.jsonl`），或通过「记录性能历史」开关停止写入（已有日志保留）。
 
 - `asr_sample`：转写耗时、RTF、音频时长、工作集内存（同类采样限频，避免刷盘）。
 - `translation_sample`：翻译耗时、字符/秒、工作集内存。

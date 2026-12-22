@@ -23,6 +23,7 @@ public static class SettingsMigrations
         new(13, MigrateToVersion13CompactPlayerLayout),
         new(14, MigrateToVersion14WorkspaceMode),
         new(15, MigrateToVersion15AlignerDevice),
+        new(16, MigrateToVersion16PerformanceHistory),
     ];
 
     /// <summary>
@@ -129,5 +130,12 @@ public static class SettingsMigrations
     {
         settings.Asr ??= new AsrSettings();
         settings.Asr.AlignerDevice = AsrAlignerDevice.Auto;
+    }
+
+    // Schema 16: performance history recording becomes an explicit user-visible toggle.
+    private static void MigrateToVersion16PerformanceHistory(AppSettings settings)
+    {
+        settings.Diagnostics ??= new DiagnosticsSettings();
+        settings.Diagnostics.RecordPerformanceHistory = true;
     }
 }

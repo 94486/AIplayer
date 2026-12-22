@@ -204,6 +204,7 @@ public sealed class SettingsService
         settings.Llm.CachedModels ??= [];
         settings.General ??= new GeneralSettings();
         settings.General.Shortcuts ??= [];
+        settings.Diagnostics ??= new DiagnosticsSettings();
         settings.Window ??= new WindowLayoutSettings();
 
         // Upgrade older schemas first; everything below only applies current-version defaults and clamping.

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>File</value></data><data name="PlaybackMenu.Title"><value>Playback</value></data><data name="SubtitleMenu.Title"><value>Subtitle</value></data><data name="TranscriptMenu.Title"><value>Transcript</value></data><data name="ViewMenu.Title"><value>View</value></data><data name="ToolsMenu.Title"><value>Tools</value></data><data name="SettingsMenu.Title"><value>Settings</value></data>
@@ -417,6 +417,9 @@ Trust this certificate and connect?</value></data>
   <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>Exported to: {0}</value></data>
   <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>Unable to open log folder</value></data>
   <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>The log folder could not be opened. Check that it exists and is accessible.</value></data>
+  <data name="DiagnosticsLoadErrorMessage" xml:space="preserve"><value>Could not read runtime status. Try again shortly.</value></data>
+  <data name="DiagnosticsTelemetryToggle.Content" xml:space="preserve"><value>Record performance history</value></data>
+  <data name="DiagnosticsTelemetryDescription.Text" xml:space="preserve"><value>Stores only model, backend, RTF and memory samples, never media names or paths. Turning this off stops new entries; existing logs stay.</value></data>
   <data name="AiRuntimeWorking" xml:space="preserve"><value>Running</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>Ready</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>Idle</value></data>

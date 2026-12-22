@@ -172,6 +172,7 @@ try {
 
     Invoke-Element -Element $diagnosticsButton -Label 'SettingsDiagnosticsButton'
     $refreshButton = Wait-ById -Root $settingsWindow -Id 'DiagnosticsRefreshButton'
+    $telemetryCheck = Wait-ById -Root $settingsWindow -Id 'DiagnosticsTelemetryCheck'
     $runtimeDiagnostics = Wait-ById -Root $settingsWindow -Id 'DiagnosticsRuntimeText'
     Invoke-Element -Element $refreshButton -Label 'DiagnosticsRefreshButton'
     Start-Sleep -Milliseconds 900
@@ -179,7 +180,7 @@ try {
     $summaryText = (Get-ElementText (Find-ById -Root $settingsWindow -Id 'DiagnosticsPerformanceSummaryText')).Trim()
     if ([string]::IsNullOrWhiteSpace($diagnosticText)) { throw '诊断页刷新后运行状态为空。' }
     if ([string]::IsNullOrWhiteSpace($summaryText)) { throw '诊断页未显示性能汇总。' }
-    $steps.Add('诊断页可刷新运行状态与性能汇总')
+    $steps.Add('诊断页可刷新运行状态、性能汇总并包含性能记录开关')
 
     Invoke-Element -Element $advancedButton -Label 'SettingsAdvancedButton'
     Start-Sleep -Milliseconds 300

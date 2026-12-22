@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -54,6 +55,8 @@ public static class PerformanceTelemetry
 {
     private const long MaximumBytes = 5 * 1024 * 1024;
     private static readonly object Gate = new();
+    private static readonly ConcurrentQueue<PerformanceEvent> Pending = new();
+    private static int _writerScheduled;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -109,6 +112,7 @@ public static class PerformanceTelemetry
     {
         return Task.Run<IReadOnlyList<PerformanceEvent>>(() =>
         {
+            FlushPending();
             lock (Gate)
             {
                 if (!File.Exists(LogPath)) return [];
@@ -141,6 +145,7 @@ public static class PerformanceTelemetry
     {
         return Task.Run(() =>
         {
+            FlushPending();
             lock (Gate)
             {
                 var sessions = 0;
@@ -190,6 +195,7 @@ public static class PerformanceTelemetry
                 var stamp = DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
                 var target = Path.Combine(destinationDirectory, $"AIplayer-diagnostics-{stamp}");
                 Directory.CreateDirectory(target);
+                FlushPending();
                 lock (Gate)
                 {
                     if (File.Exists(LogPath)) File.Copy(LogPath, Path.Combine(target, "performance.jsonl"), true);
@@ -235,18 +241,43 @@ public static class PerformanceTelemetry
 
     private static void Append(PerformanceEvent entry)
     {
-        lock (Gate)
+        Pending.Enqueue(entry);
+        if (Interlocked.Exchange(ref _writerScheduled, 1) == 0)
+            _ = Task.Run(FlushPending);
+    }
+
+    // File I/O stays off the inference/UI thread; readers call FlushPending first so
+    // diagnostics and tests observe every queued event deterministically.
+    private static void FlushPending()
+    {
+        while (true)
         {
             try
             {
-                var directory = Path.GetDirectoryName(LogPath);
-                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-                if (File.Exists(LogPath) && new FileInfo(LogPath).Length >= MaximumBytes)
-                    File.Move(LogPath, Path.Combine(Path.GetDirectoryName(LogPath)!, "performance.previous.jsonl"), true);
-                File.AppendAllText(LogPath, JsonSerializer.Serialize(entry, JsonOptions) + Environment.NewLine);
+                lock (Gate)
+                {
+                    while (Pending.TryDequeue(out var entry)) WriteEntry(entry);
+                }
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+
+            Interlocked.Exchange(ref _writerScheduled, 0);
+            if (Pending.IsEmpty) return;
+            if (Interlocked.CompareExchange(ref _writerScheduled, 1, 0) != 0) return;
         }
+    }
+
+    private static void WriteEntry(PerformanceEvent entry)
+    {
+        try
+        {
+            var directory = Path.GetDirectoryName(LogPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            if (File.Exists(LogPath) && new FileInfo(LogPath).Length >= MaximumBytes)
+                File.Move(LogPath, Path.Combine(Path.GetDirectoryName(LogPath)!, "performance.previous.jsonl"), true);
+            File.AppendAllText(LogPath, JsonSerializer.Serialize(entry, JsonOptions) + Environment.NewLine);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
     }
 
     internal static void SetDirectoryForTests(string? directory) => _directoryOverride = directory;

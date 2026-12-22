@@ -28,7 +28,7 @@
 - `ThreadBudget` 统一协调 ASR 与翻译线程，为 mpv 解码/渲染和 UI 保留 CPU 余量。
 - `InferenceMetrics` 以 EWMA 统计 ASR 延迟、RTF（实时因子）、翻译字符/秒，并驱动自适应实时解码间隔（600 ms / 1.2 s 起步，上限 3 s）。
 - `RuntimeResourceGovernor` 在模型加载前按可用显存做预算：显存紧张时先把对齐器降到 CPU，仍不足再把 ASR 降到 CPU；对齐器默认跟随 ASR，也可在设置页单独指定 Auto / CPU / CUDA，切换模型或关闭会话时释放缓存。播放器底部的 AI 状态条实时显示当前 ASR / 对齐器 / 翻译后端、RTF 与 cps，点击可打开语音识别设置。
-- 性能遥测异步写入 `Logs/performance.jsonl`（按 5 MiB 轮转，可在设置「诊断」层查看摘要与导出，或在设置中关闭）；模型与设备不变时可直接对照历史 RTF/延迟。
+- 性能遥测异步写入 `Logs/performance.jsonl`（后台队列落盘，按 5 MiB 轮转，可在设置「诊断」层查看摘要、开关记录或导出）；模型与设备不变时可直接对照历史 RTF/延迟。
 - 实测数据（RTF、显存/内存占用、推荐配置）见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)；当前模型清单、量化格式、文件大小与分场景内存/显存估算见 [`docs/MODELS_AND_MEMORY.md`](docs/MODELS_AND_MEMORY.md)；本次绿色包的完整验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
 | 本机示例（i7-14650HX + Tesla T10 16 GB） | 结果 |

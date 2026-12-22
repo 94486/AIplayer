@@ -278,8 +278,9 @@ public sealed partial class SettingsWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        var hardwareTask = Task.Run(HardwareCapabilityService.Detect);
+        var rtxTask = Task.Run(() => new GraphicsCapabilityService().DetectRtxVideoSuperResolution());
         _settings = await _service.LoadAsync();
-        _hardware = HardwareCapabilityService.Detect();
         ApplyTheme(_settings.General.Theme);
         LanguageCombo.SelectedItem = Languages.FirstOrDefault(option => option.Value == _settings.General.Language); ThemeCombo.SelectedItem = _settings.General.Theme; UiFontButton.Content = _settings.General.UiFontFamily; RecentCountBox.Value = _settings.General.RecentMediaCount; ResumeCheck.IsChecked = _settings.General.ResumePlayback; DefaultFolderBox.Text = _settings.General.DefaultFolder ?? string.Empty;
         HardwareCombo.SelectedItem = _settings.Playback.HardwareDecoder; HdrOutputCombo.SelectedItem = _settings.Playback.HdrOutput; RtxCombo.SelectedItem = _settings.Playback.RtxVideoSuperResolution; VolumeBox.Value = _settings.Playback.DefaultVolume; SeekBox.Value = _settings.Playback.SeekIntervalSeconds; ToolbarIconSizeCombo.SelectedIndex = _settings.Playback.UseLargeToolbarIcons ? 1 : 0;
@@ -289,9 +290,10 @@ public sealed partial class SettingsWindow : Window
         NetworkTimeoutBox.Value = _settings.Network.TimeoutSeconds; ProxyBox.Text = _settings.Network.Proxy ?? string.Empty; CaptureFolderBox.Text = _settings.Capture.CaptureFolder ?? string.Empty; CameraIdBox.Text = _settings.Capture.CameraDeviceId ?? string.Empty; MicrophoneIdBox.Text = _settings.Capture.MicrophoneDeviceId ?? string.Empty; CaptureWidthBox.Value = _settings.Capture.Width; CaptureHeightBox.Value = _settings.Capture.Height; CaptureFpsBox.Value = _settings.Capture.FrameRate; SetColorPicker(CaptionTextColorPicker, CaptionTextColorPreview, CaptionTextColorValue, _settings.Capture.CaptionTextColor, Color.FromArgb(255, 255, 255, 255)); SetColorPicker(CaptionBackgroundPicker, CaptionBackgroundPreview, CaptionBackgroundValue, _settings.Capture.CaptionBackgroundColor, Color.FromArgb(160, 0, 0, 0)); CaptionSizeBox.Value = _settings.Capture.CaptionFontSize; CaptionPositionCombo.SelectedItem = _settings.Capture.CaptionPosition; CaptionLinesBox.Value = _settings.Capture.CaptionMaximumLines;
         ProviderCombo.SelectedItem = _settings.Llm.Provider.Equals("Unsloth", StringComparison.OrdinalIgnoreCase) ? "Unsloth Desktop" : _settings.Llm.Provider; ModelBox.Text = _settings.Llm.Model ?? string.Empty; ThinkingCombo.SelectedItem = _settings.Llm.ThinkingLevel; var translationLanguage = TranslationLanguages.Find(_settings.Llm.TranslationLanguage); TranslationLanguageCombo.SelectedItem = translationLanguage; TranslationLanguageCombo.Text = translationLanguage?.Label ?? _settings.Llm.TranslationLanguage; BaseUrlBox.Text = _settings.Llm.BaseUrl ?? string.Empty; VoxNexusRuntimeBox.Text = _settings.Llm.VoxNexusRuntimeDirectory ?? string.Empty; VoxNexusModelBox.Text = _settings.Llm.VoxNexusModelPath ?? string.Empty; VoxNexusAccelerationCombo.SelectedItem = _settings.Llm.VoxNexusAcceleration; TranslationEngineCombo.SelectedIndex = _settings.Llm.TranslationEngine == TranslationEngine.TranslationModel ? 1 : 0; GlossaryBox.Text = _settings.Llm.Glossary ?? string.Empty;
         UpdateLlmProviderVisibility();
+        _hardware = await hardwareTask;
         UpdateHardwarePresetDisplay();
         UpdateAsrAccelerationSummary();
-        var rtx = new GraphicsCapabilityService().DetectRtxVideoSuperResolution();
+        var rtx = await rtxTask;
         RtxStatusText.Text = rtx.Status;
         if (!rtx.IsSupported) { RtxCombo.SelectedItem = RtxVideoSuperResolutionMode.Off; RtxCombo.IsEnabled = false; }
         var isPackaged = _fileAssociations.IsPackaged;
@@ -310,6 +312,7 @@ public sealed partial class SettingsWindow : Window
                 : L("FileAssociationsNotRegisteredStatus");
         InitializeSettingsLayers();
         ApplyInitialSettingsNavigation();
+        TelemetryCheck.IsChecked = _settings.Diagnostics.RecordPerformanceHistory;
     }
 
     private async void OnFontFlyoutOpening(object sender, object e)
