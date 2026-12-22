@@ -173,6 +173,64 @@ public sealed class SubtitleTests
     }
 
     [Fact]
+    public void EditingSourceTextInvalidatesOldTranslationAndUndoRestoresIt()
+    {
+        var document = new SubtitleDocument();
+        var track = document.EnsureTrack();
+        var cue = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 2_000_000, Text = "Original", TranslatedText = "旧译文" };
+        track.Cues.Add(cue);
+        var history = new SubtitleCommandHistory();
+
+        history.Execute(new EditSubtitleTextCommand(document, cue, "Corrected"));
+
+        Assert.Equal("Corrected", cue.Text);
+        Assert.Null(cue.TranslatedText);
+        Assert.True(cue.NeedsTranslation);
+        Assert.True(cue.CanRetranslate);
+        Assert.False(cue.HasDistinctTranslation);
+
+        history.Execute(new SetSubtitleTranslationCommand(document, cue, "新译文"));
+        Assert.Equal("新译文", cue.TranslatedText);
+        Assert.False(cue.NeedsTranslation);
+        Assert.False(cue.CanRetranslate);
+
+        history.Undo();
+        Assert.Equal("Corrected", cue.Text);
+        Assert.Null(cue.TranslatedText);
+        Assert.True(cue.CanRetranslate);
+        history.Undo();
+        Assert.Equal("Original", cue.Text);
+        Assert.Equal("旧译文", cue.TranslatedText);
+        Assert.False(cue.NeedsTranslation);
+        Assert.False(cue.CanRetranslate);
+        Assert.False(cue.WasSourceEdited);
+
+        history.Redo();
+        Assert.Equal("Corrected", cue.Text);
+        Assert.Null(cue.TranslatedText);
+        Assert.True(cue.CanRetranslate);
+        history.Redo();
+        Assert.Equal("新译文", cue.TranslatedText);
+        Assert.False(cue.CanRetranslate);
+    }
+
+    [Fact]
+    public void NoOpSourceEditKeepsExistingTranslation()
+    {
+        var document = new SubtitleDocument();
+        var track = document.EnsureTrack();
+        var cue = new SubtitleCue { Text = "Original", TranslatedText = "旧译文" };
+        track.Cues.Add(cue);
+
+        new EditSubtitleTextCommand(document, cue, "Original").Execute();
+
+        Assert.Equal("旧译文", cue.TranslatedText);
+        Assert.False(cue.NeedsTranslation);
+        Assert.False(cue.WasSourceEdited);
+        Assert.False(cue.CanRetranslate);
+    }
+
+    [Fact]
     public void SubtitleWritersPersistTheSelectedTranslationDisplayMode()
     {
         var track = new SubtitleTrack { Format = "srt" };

@@ -640,4 +640,6 @@ SHA-256：{3}
   <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>支持 30 种语言与 22 种中文方言，强制对齐提供词级时间戳。</value></data>
   <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>轻量多语 Qwen3-ASR，适合 8 GB 显卡与 CPU 回退，同样使用 Qwen3 强制对齐器。</value></data>
   <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>支持 25 种欧洲语言，自动识别语言并自带词级时间戳，无需对齐器。</value></data>
+  <data name="RetranslateCueButton.Content"><value>重新翻译</value></data>
+  <data name="StatusAiBusy"><value>另一个 AI 任务正在运行，请稍候或先取消。</value></data>
 </root>

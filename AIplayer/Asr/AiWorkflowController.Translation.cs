@@ -75,12 +75,13 @@ internal sealed partial class AiWorkflowController
                 pending.RemoveRange(0, batch.Length);
                 firstPendingAt = pending.Count > 0 ? DateTimeOffset.UtcNow : null;
                 var cuesById = batch.ToDictionary(cue => cue.Id);
+                var sourceSnapshots = batch.ToDictionary(cue => cue.Id, cue => cue.Text);
                 var translatedBeforeBatch = translatedCount;
                 SetTranslationProgressStatus(translatedCount, Math.Max(translatedCount + batch.Length, track.Cues.Count));
                 var translated = await service.TranslateAsync(batch, _host.Settings.Llm.TranslationLanguage,
                     batchCompleted: (result, token) => ApplyTranslationBatchAsync(targetDocument,
                         new TranslationBatch(result.Items, translatedBeforeBatch + result.Completed,
-                            Math.Max(translatedBeforeBatch + result.Completed, track.Cues.Count)), cuesById, token),
+                            Math.Max(translatedBeforeBatch + result.Completed, track.Cues.Count)), cuesById, token, sourceSnapshots),
                     batchSize: batchSize, contextCues: track.Cues.ToArray(), cancellationToken: cancellationToken);
                 translatedCount += translated.Count;
                 await AppLog.WriteAsync("info", "translation", "TRANSLATION_BATCH_COMPLETED",
@@ -130,9 +131,10 @@ internal sealed partial class AiWorkflowController
         var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine,
             TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
         var cuesById = cues.ToDictionary(cue => cue.Id);
+        var sourceSnapshots = cues.ToDictionary(cue => cue.Id, cue => cue.Text);
         var translated = await service.TranslateAsync(cues, _host.Settings.Llm.TranslationLanguage,
             batchCompleted: (batch, token) => ApplyTranslationBatchAsync(targetDocument,
-                new TranslationBatch(batch.Items, translatedBefore + batch.Completed, track.Cues.Count), cuesById, token),
+                new TranslationBatch(batch.Items, translatedBefore + batch.Completed, track.Cues.Count), cuesById, token, sourceSnapshots),
             contextCues: track.Cues.ToArray(),
             cancellationToken: cancellationToken);
         if (!ReferenceEquals(_host.Document, targetDocument)) return false;
@@ -156,7 +158,8 @@ internal sealed partial class AiWorkflowController
     }
 
     private Task ApplyTranslationBatchAsync(SubtitleDocument targetDocument, TranslationBatch batch,
-        IReadOnlyDictionary<Guid, SubtitleCue> cuesById, CancellationToken cancellationToken)
+        IReadOnlyDictionary<Guid, SubtitleCue> cuesById, CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, string>? sourceSnapshots = null, Action<int>? onApplied = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!ReferenceEquals(_host.Document, targetDocument)) return Task.CompletedTask;
@@ -177,14 +180,108 @@ internal sealed partial class AiWorkflowController
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!ReferenceEquals(_host.Document, targetDocument)) return;
-            var commands = batch.Items.Where(item => cuesById.ContainsKey(item.Key))
-                .Select(item => (IUndoableSubtitleCommand)new SetSubtitleTranslationCommand(
-                    targetDocument, cuesById[item.Key], item.Value)).ToArray();
-            if (commands.Length > 0)
+            var activeTrack = targetDocument.ActiveTrack;
+            var commands = new List<IUndoableSubtitleCommand>();
+            foreach (var item in batch.Items)
+            {
+                if (!cuesById.TryGetValue(item.Key, out var cue) ||
+                    activeTrack is null || !activeTrack.Cues.Contains(cue)) continue;
+                // A manual source edit invalidates the old translation and may happen
+                // while the request is in flight; never write a translation for text
+                // that is no longer current.
+                if (sourceSnapshots is not null &&
+                    (!sourceSnapshots.TryGetValue(item.Key, out var source) ||
+                     !string.Equals(cue.Text, source, StringComparison.Ordinal))) continue;
+                commands.Add(new SetSubtitleTranslationCommand(targetDocument, cue, item.Value));
+            }
+            if (commands.Count > 0)
+            {
                 _host.ExecuteSubtitleCommand(new CompositeSubtitleCommand("Translate subtitle batch", commands));
+                onApplied?.Invoke(commands.Count);
+            }
             _host.ScheduleSubtitleOverlaySync();
             _host.ScheduleGeneratedSubtitleUiRefresh();
             SetTranslationProgressStatus(batch.Completed, batch.Total);
+        }
+    }
+
+    public async Task RetranslateCuesAsync(IReadOnlyCollection<SubtitleCue> cues)
+    {
+        if (_operationCancellation is not null || IsSeekRestartPending)
+        {
+            _host.SetStatus(L("StatusAiBusy"));
+            return;
+        }
+        await RunRetranslationWithTrackingAsync(cues);
+    }
+
+    private async Task RunRetranslationWithTrackingAsync(IReadOnlyCollection<SubtitleCue> cues)
+    {
+        SetRetryableOperation(null);
+        var operation = RetranslateCuesCoreAsync(cues);
+        _retranslationTask = operation;
+        try { await operation; }
+        finally { if (ReferenceEquals(_retranslationTask, operation)) _retranslationTask = null; }
+    }
+
+    private async Task RetranslateCuesCoreAsync(IReadOnlyCollection<SubtitleCue> requestedCues)
+    {
+        var targetDocument = _host.Document;
+        var track = targetDocument.ActiveTrack;
+        if (track is null || requestedCues.Count == 0) return;
+        var targets = requestedCues
+            .Where(track.Cues.Contains)
+            .Distinct()
+            .Where(cue => !string.IsNullOrWhiteSpace(cue.Text))
+            .OrderBy(cue => cue.StartMicroseconds)
+            .ThenBy(cue => cue.EndMicroseconds)
+            .ToArray();
+        if (targets.Length == 0) return;
+        if (string.IsNullOrWhiteSpace(_host.Settings.Llm.Model))
+        {
+            _host.SetStatus(L("LlmModelMissingMessage"));
+            return;
+        }
+
+        var cueIds = targets.Select(cue => cue.Id).ToArray();
+        _activeRetranslationIds = cueIds;
+        using var cancellation = new CancellationTokenSource();
+        _operationCancellation = cancellation;
+        RefreshOperationMenus();
+        var token = cancellation.Token;
+        var cuesById = targets.ToDictionary(cue => cue.Id);
+        var sourceSnapshots = targets.ToDictionary(cue => cue.Id, cue => cue.Text);
+        var appliedCount = 0;
+        SetTranslationProgressStatus(0, targets.Length);
+        try
+        {
+            var provider = CreateLlmProvider();
+            using var disposable = provider as IDisposable;
+            var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel,
+                _host.Settings.Llm.TranslationEngine, TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
+            await service.TranslateAsync(targets, _host.Settings.Llm.TranslationLanguage,
+                batchCompleted: (batch, batchToken) => ApplyTranslationBatchAsync(targetDocument, batch, cuesById, batchToken,
+                    sourceSnapshots, count => appliedCount += count),
+                contextCues: track.Cues.ToArray(),
+                cancellationToken: token);
+            if (!ReferenceEquals(_host.Document, targetDocument)) return;
+            _host.ScheduleSubtitleOverlaySync(force: true);
+            _host.ScheduleGeneratedSubtitleUiRefresh();
+            _host.SetStatus(WithInferenceSummary(F("StatusTranslated", appliedCount)));
+            await AppLog.WriteAsync("info", "translation", "RETRANSLATION_COMPLETED",
+                $"Retranslated {appliedCount}/{targets.Length} manually edited cues.");
+        }
+        catch (OperationCanceledException) { _host.SetStatus(L("StatusTranslationCancelled")); }
+        catch (Exception exception)
+        {
+            _host.SetStatus($"AI_ERROR: {exception.Message}");
+            await AppLog.WriteAsync("error", "translation", "RETRANSLATION_ERROR", exception.Message, exception);
+        }
+        finally
+        {
+            if (ReferenceEquals(_operationCancellation, cancellation)) _operationCancellation = null;
+            _activeRetranslationIds = null;
+            RefreshOperationMenus();
         }
     }
 

@@ -85,7 +85,7 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - 开关：`Asr.GenerateSubtitles` / `Llm.TranslateSubtitles`（默认关闭）；`PlaybackCaptionMode.Manual` 由用户点「生成字幕」，`Auto` 在首次进入播放时自动启动一次。进入播放后还有 600 ms 延迟，避免与首帧/解码争抢。
 - 识别：`AiWorkflowController.GenerateSubtitlesAsync` 从起点（或 seek 位置）调用 `AsrWorkerClient.TranscribeFileAsync`；解码/分块/VAD 产出 segment 后立即加入活动字幕轨并刷新 UI/OSD，同时写入翻译队列。`AsrWorkerClient` 按模型/设备/线程数缓存原生会话，seek、重试、补齐不会重复加载模型。
 - 进度与完整性：`SubtitleCoverageMap` 在 `[Start, End)` 半开区间记录已转写范围；已有 cue 也计入覆盖。seek 时取消旧管线、350 ms 防抖后从新位置续跑；到文件结尾后若仍有缺口，自动以 `FFmpeg -ss/-t` 有界解码补齐最早缺口。每次生成/补齐结束与导出前执行 `SubtitleTrackNormalizer`（排序、去重、裁剪重叠）。
-- 翻译：`TranslateGeneratedCuesRealtimeAsync` 与识别并行，最多攒 10 条或等 750 ms，并向前延伸到句末（最多 12 条）再提交；`LlmService` 再经 `SubtitleTranslationUnitPlanner` 合并完整句、携带最多 2 句上下文，`TranslationGlossary` 用 `[[T0]]` 占位保护术语，译文按批次写回 cue。VoxNexus worker 按语言对复用，空闲 12 分钟回收。
+- 翻译：`TranslateGeneratedCuesRealtimeAsync` 与识别并行，最多攒 10 条或等 750 ms，并向前延伸到句末（最多 12 条）再提交；`LlmService` 再经 `SubtitleTranslationUnitPlanner` 合并完整句、携带最多 2 句上下文，`TranslationGlossary` 用 `[[T0]]` 占位保护术语，译文按批次写回 cue。VoxNexus worker 按语言对复用，空闲 12 分钟回收。手动编辑原文会由 `EditSubtitleTextCommand` 清除旧译文并标记可重译，卡片按钮调用 `AiWorkflowController.RetranslateCuesAsync` 仅重译目标字幕；所有翻译批次写回前都校验原文快照与轨道归属，避免在途结果覆盖新编辑或已删除字幕。独立翻译开关会补齐轨道内全部缺失译文，不受当前播放位置限制；取消重译后可重试原目标字幕。
 - 模型选择：ASR 支持 Qwen3-ASR 1.7B、Qwen3-ASR 0.6B（需要 Q8_0 对齐器）、Parakeet TDT 0.6B v3；翻译默认 VoxNexus，可接 Hy-MT3 / llama.cpp 等本地 OpenAI 兼容服务。预设档位与显存预算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)；推荐模型缺失时回退到已安装的可用模型。
 
 ### 离线资源包与依赖完整性

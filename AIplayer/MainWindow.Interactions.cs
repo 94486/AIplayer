@@ -214,6 +214,10 @@ public sealed partial class MainWindow
     private void OnRedoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Redo();
     private void OnCueTextGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextGotFocus(sender);
     private void OnCueTextLostFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextLostFocus(sender);
+    private void OnRetranslateCueClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: SubtitleCue cue }) _ = _aiWorkflow.RetranslateCuesAsync(new[] { cue });
+    }
 
     private void OnCueTimeGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTimeGotFocus(sender);
 

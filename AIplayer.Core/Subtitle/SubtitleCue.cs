@@ -21,6 +21,7 @@ public sealed class SubtitleCue : INotifyPropertyChanged
     private string? _style;
     private string? _speaker;
     private double? _confidence;
+    private bool _wasSourceEdited;
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public long StartMicroseconds { get => _startMicroseconds; set => SetTime(ref _startMicroseconds, value); }
@@ -35,6 +36,8 @@ public sealed class SubtitleCue : INotifyPropertyChanged
             _text = normalized;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasDistinctTranslation));
+            OnPropertyChanged(nameof(NeedsTranslation));
+            OnPropertyChanged(nameof(CanRetranslate));
         }
     }
 
@@ -48,11 +51,26 @@ public sealed class SubtitleCue : INotifyPropertyChanged
             _translatedText = normalized;
             OnPropertyChanged();
             OnPropertyChanged(nameof(HasDistinctTranslation));
+            OnPropertyChanged(nameof(NeedsTranslation));
+            OnPropertyChanged(nameof(CanRetranslate));
         }
     }
 
     public bool HasDistinctTranslation => !string.IsNullOrWhiteSpace(TranslatedText) &&
         !string.Equals(Text, TranslatedText, StringComparison.Ordinal);
+    public bool NeedsTranslation => !string.IsNullOrWhiteSpace(Text) && string.IsNullOrWhiteSpace(TranslatedText);
+    public bool WasSourceEdited
+    {
+        get => _wasSourceEdited;
+        set
+        {
+            if (_wasSourceEdited == value) return;
+            _wasSourceEdited = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanRetranslate));
+        }
+    }
+    public bool CanRetranslate => WasSourceEdited && NeedsTranslation;
     public string? Style { get => _style; set => Set(ref _style, value); }
     public string? Speaker { get => _speaker; set => Set(ref _speaker, value); }
     public double? Confidence { get => _confidence; set => Set(ref _confidence, value); }
@@ -81,7 +99,8 @@ public sealed class SubtitleCue : INotifyPropertyChanged
         Style = Style,
         Speaker = Speaker,
         Confidence = Confidence,
-        Source = Source
+        Source = Source,
+        WasSourceEdited = WasSourceEdited
     };
 
     public void Validate()

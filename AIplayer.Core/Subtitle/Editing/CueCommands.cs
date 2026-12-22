@@ -5,9 +5,24 @@ namespace AIplayer.Subtitle.Editing;
 public sealed class EditSubtitleTextCommand(SubtitleDocument document, SubtitleCue cue, string newText) : IUndoableSubtitleCommand
 {
     private readonly string _oldText = cue.Text;
+    private readonly string? _oldTranslation = cue.TranslatedText;
+    private readonly bool _oldWasSourceEdited = cue.WasSourceEdited;
     public string Description => "Edit subtitle text";
-    public void Execute() { cue.Text = newText; document.MarkDirty(); }
-    public void Undo() { cue.Text = _oldText; document.MarkDirty(); }
+    public void Execute()
+    {
+        if (string.Equals(cue.Text, newText, StringComparison.Ordinal)) return;
+        cue.WasSourceEdited = true;
+        if (!string.IsNullOrWhiteSpace(cue.TranslatedText)) cue.TranslatedText = null;
+        cue.Text = newText;
+        document.MarkDirty();
+    }
+    public void Undo()
+    {
+        cue.Text = _oldText;
+        cue.TranslatedText = _oldTranslation;
+        cue.WasSourceEdited = _oldWasSourceEdited;
+        document.MarkDirty();
+    }
 }
 
 public sealed class SetSubtitleTranslationCommand(SubtitleDocument document, SubtitleCue cue, string newTranslation) : IUndoableSubtitleCommand

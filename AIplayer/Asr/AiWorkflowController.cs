@@ -67,6 +67,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     private CancellationTokenSource? _seekRestartCancellation;
     private Task? _pipelineTask;
     private Task? _summaryTask;
+    private Task? _retranslationTask;
+    private IReadOnlyList<Guid>? _activeRetranslationIds;
     private SummaryKind _activeSummaryKind = SummaryKind.Short;
     private AiRetryRequest? _retryableOperation;
     private bool _translationCompleted;
@@ -182,7 +184,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         CancelPendingSeekRestart();
         _autoFillCancelledByUser = true;
         _autoFillScheduled = false;
-        var operations = new[] { _pipelineTask, _summaryTask };
+        var operations = new[] { _pipelineTask, _summaryTask, _retranslationTask };
         _operationCancellation?.Cancel();
         foreach (var operation in operations)
         {
@@ -229,8 +231,10 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     {
         CancelPendingSeekRestart();
         if (_operationCancellation is null) return;
-        var kind = _summaryTask is { IsCompleted: false } ? AiRetryOperationKind.Summary : AiRetryOperationKind.SubtitlePipeline;
-        SetRetryableOperation(new AiRetryRequest(kind, _activeSummaryKind, _host.Document, _playback.CurrentSource));
+        var kind = _summaryTask is { IsCompleted: false } ? AiRetryOperationKind.Summary
+            : _activeRetranslationIds is not null ? AiRetryOperationKind.Retranslation
+            : AiRetryOperationKind.SubtitlePipeline;
+        SetRetryableOperation(new AiRetryRequest(kind, _activeSummaryKind, _host.Document, _playback.CurrentSource, _activeRetranslationIds));
         _operationCancellation.Cancel();
     }
 
@@ -253,6 +257,13 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 var track = _host.Document.ActiveTrack;
                 if (track is null || track.Cues.Count == 0 || string.IsNullOrWhiteSpace(_host.Settings.Llm.Model)) return;
                 await RunSummaryWithTrackingAsync(track, retry.SummaryKind);
+                return;
+            }
+            if (retry.Kind == AiRetryOperationKind.Retranslation)
+            {
+                var requestedIds = retry.CueIds ?? [];
+                var cues = _host.Document.ActiveTrack?.Cues.Where(cue => requestedIds.Contains(cue.Id)).ToArray() ?? [];
+                if (cues.Length > 0) await RunRetranslationWithTrackingAsync(cues);
                 return;
             }
             if (GenerateEnabled || TranslateEnabled) StartPipeline(continueExistingResults: true);
@@ -397,7 +408,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             {
                 translating = true;
                 _translationCompleted = await TranslateSubtitlesAsync(
-                    startMicroseconds, token, includeAllMissing: preserveExisting && !continueExistingResults);
+                    startMicroseconds, token, includeAllMissing: !generate || preserveExisting && !continueExistingResults);
             }
             pipelineSucceeded = true;
         }

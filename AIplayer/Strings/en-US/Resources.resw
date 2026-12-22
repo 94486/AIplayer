@@ -368,4 +368,6 @@ Trust this certificate and connect?</value></data>
   <data name="SubtitleEditModeTooltip" xml:space="preserve"><value>Subtitle editing: show the subtitle list and timeline</value></data>
   <data name="PlayerModeMenu.Text" xml:space="preserve"><value>Player mode</value></data>
   <data name="SubtitleEditModeMenu.Text" xml:space="preserve"><value>Subtitle editing</value></data>
+  <data name="RetranslateCueButton.Content"><value>Retranslate</value></data>
+  <data name="StatusAiBusy"><value>Another AI task is running. Wait or cancel it first.</value></data>
 </root>

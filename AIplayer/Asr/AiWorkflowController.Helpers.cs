@@ -270,6 +270,6 @@ internal sealed partial class AiWorkflowController
         VoxNexusEngineCache.ShutdownAll();
     }
 
-    private enum AiRetryOperationKind { SubtitlePipeline, Summary }
-    private sealed record AiRetryRequest(AiRetryOperationKind Kind, SummaryKind SummaryKind, SubtitleDocument Document, string? Source);
+    private enum AiRetryOperationKind { SubtitlePipeline, Summary, Retranslation }
+    private sealed record AiRetryRequest(AiRetryOperationKind Kind, SummaryKind SummaryKind, SubtitleDocument Document, string? Source, IReadOnlyList<Guid>? CueIds = null);
 }

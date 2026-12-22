@@ -368,4 +368,6 @@ SHA-256: {3}
   <data name="SubtitleEditModeTooltip" xml:space="preserve"><value>字幕編集モード：字幕リストとタイムラインを表示します</value></data>
   <data name="PlayerModeMenu.Text" xml:space="preserve"><value>プレーヤーモード</value></data>
   <data name="SubtitleEditModeMenu.Text" xml:space="preserve"><value>字幕編集</value></data>
+  <data name="RetranslateCueButton.Content"><value>再翻訳</value></data>
+  <data name="StatusAiBusy"><value>別の AI タスクが実行中です。完了を待つか、先にキャンセルしてください。</value></data>
 </root>

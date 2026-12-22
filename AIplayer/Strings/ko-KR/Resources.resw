@@ -368,4 +368,6 @@ SHA-256: {3}
   <data name="SubtitleEditModeTooltip" xml:space="preserve"><value>자막 편집 모드: 자막 목록과 타임라인을 표시합니다</value></data>
   <data name="PlayerModeMenu.Text" xml:space="preserve"><value>플레이어 모드</value></data>
   <data name="SubtitleEditModeMenu.Text" xml:space="preserve"><value>자막 편집</value></data>
+  <data name="RetranslateCueButton.Content"><value>다시 번역</value></data>
+  <data name="StatusAiBusy"><value>다른 AI 작업이 실행 중입니다. 기다리거나 먼저 취소하세요.</value></data>
 </root>
