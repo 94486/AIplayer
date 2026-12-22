@@ -2,6 +2,21 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 2.7.2（2026-12-22）
+
+- **程序包（lite）**：`dist/AIplayer-2.7.2-portable-win-x64-lite.zip`（140,140,921 字节，约 133.65 MiB）
+  - SHA-256：`bf56cc6cdf9fb53d1fe2755511a575ed07684f2b6f6da9be88c908f5dde9dbd1`
+  - 打包后 `AIplayer.exe` `ProductVersion = 2.7.2.0`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **本机便携目录（就地覆盖升级）**：`dist/AIplayer-2.7.2-portable-win-x64-lite/`
+  - 先在原 `2.7.1` 目录上覆盖程序文件，再重命名为 `2.7.2`，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`settings.json` 中 `CrispAsrRuntimeDirectory` 已同步到新目录路径
+  - `verify-deps.ps1` 全量校验通过（26 个文件匹配 `dependencies.json`，含全部模型与运行时）
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动，无需重新下载）
+
+### 构建与自动化检查
+
+- Release `dotnet build AIplayer.slnx -warnaserror`：0 警告 / 0 错误；全量单元测试 406 / 406 通过。
+- 程序包 zip SHA-256 与 `.sha256` 文件核对一致；便携目录中保留的 `asr-worker` 文件数与字节数覆盖前后一致。
+
 ## 2.7.1（2026-12-21）
 
 - **标签**：`v2.7.1`

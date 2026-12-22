@@ -1,7 +1,7 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
 测试日期：2026-12-17（模型与翻译基准），2026-12-21 更新设备预设与 GPU 后端探测说明
-适用版本：AIplayer 2.7.1 / 离线资源包 v1.1.0
+适用版本：AIplayer 2.7.2 / 离线资源包 v1.1.0
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
 系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
 
