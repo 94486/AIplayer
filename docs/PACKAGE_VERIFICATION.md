@@ -2,6 +2,23 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.0.0（2026-12-22，定版）
+
+- **程序包（lite）**：`dist/AIplayer-3.0.0-portable-win-x64-lite.zip`（140,236,996 字节，约 133.74 MiB）
+  - SHA-256：`d64e2ba9444c192362408121cdd5e4bcfa29fe25f6f57c4849b402a6f6ae7cb8`
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.0.0.0+6061b613`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **本机便携目录（就地覆盖升级）**：`dist/AIplayer-3.0.0-portable-win-x64-lite/`
+  - 在 `2.8.0` 目录上覆盖程序文件后重命名为 `3.0.0`，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`settings.json` 中 `CrispAsrRuntimeDirectory` 已同步到新目录路径
+  - `verify-deps.ps1` 全量校验通过（26 个文件匹配 `dependencies.json`，含全部模型与运行时）
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动，无需重新下载）
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 422 / 422 通过（新增 schema 16 迁移与关闭性能记录不写日志用例）。
+- `scripts/ui-smoke.ps1` 输出 `UI_SMOKE=PASS`：覆盖统一 AI 状态条（空闲文案无占位连字符）、设置窗口语音页对齐器下拉、诊断页刷新/导出与性能记录开关、常用/高级/诊断分层、识别/翻译开关切换及主程序正常退出。
+- 程序包 zip SHA-256 与 `.sha256` 文件核对一致；包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`；便携目录升级后 `asr-worker` 文件数与字节数覆盖前后一致。
+- 使用临时设置/日志目录对 `AIplayer-3.0.0-portable-win-x64-lite/AIplayer.exe` 复跑 UI 冒烟通过。
+
 ## 2.8.0（2026-12-22）
 
 - **程序包（lite）**：`dist/AIplayer-2.8.0-portable-win-x64-lite.zip`（140,230,166 字节，约 133.73 MiB）
