@@ -8,7 +8,7 @@
   <data name="CameraLabel.Text"><value>カメラ</value></data><data name="MicrophoneLabel.Text"><value>マイク</value></data><data name="RefreshButton.Content"><value>更新</value></data><data name="StartPreview.Content"><value>プレビュー開始</value></data><data name="StartRecording.Content"><value>録画開始</value></data><data name="StartCaptions.Content"><value>リアルタイム字幕開始</value></data>
   <data name="PreferencesTitle.Text"><value>環境設定</value></data><data name="GeneralExpander.Header"><value>一般</value></data><data name="PlaybackExpander.Header"><value>再生</value></data><data name="SubtitleExpander.Header"><value>字幕</value></data><data name="AsrExpander.Header"><value>自動音声認識</value></data><data name="LlmExpander.Header"><value>オフライン翻訳</value></data><data name="SaveButton.Content"><value>保存</value></data><data name="CancelButton.Content"><value>キャンセル</value></data>
   <data name="PlayPause.Text"><value>再生 / 一時停止</value></data><data name="Stop.Text"><value>停止</value></data><data name="FrameStep.Text"><value>コマ送り</value></data><data name="SetAPoint.Text"><value>A点を設定</value></data><data name="SetBPoint.Text"><value>B点を設定</value></data><data name="ClearAb.Text"><value>リピートを解除</value></data>
-  <data name="AddCue.Text"><value>字幕を追加</value></data><data name="SplitCue.Text"><value>分割</value></data><data name="MergeCue.Text"><value>次の字幕と結合</value></data><data name="DeleteCue.Text"><value>削除</value></data><data name="DuplicateCue.Text"><value>コピーを作成</value></data><data name="ShiftCue.Text"><value>時間を移動…</value></data><data name="AdjustSubtitleSync.Text"><value>字幕オフセット…</value></data><data name="PreviousSubtitle.Text"><value>前へ</value></data><data name="NextSubtitle.Text"><value>次へ</value></data><data name="SelectAll.Text"><value>すべて選択</value></data><data name="Copy.Text"><value>コピー</value></data><data name="Paste.Text"><value>貼り付け</value></data><data name="Undo.Text"><value>元に戻す</value></data><data name="Redo.Text"><value>やり直す</value></data>
+  <data name="AddCue.Text"><value>字幕を追加</value></data><data name="SplitCue.Text"><value>分割</value></data><data name="MergeCue.Text"><value>結合</value></data><data name="DeleteCue.Text"><value>削除</value></data><data name="DuplicateCue.Text"><value>コピーを作成</value></data><data name="ShiftCue.Text"><value>時間を移動…</value></data><data name="AdjustSubtitleSync.Text"><value>字幕オフセット…</value></data><data name="PreviousSubtitle.Text"><value>前へ</value></data><data name="NextSubtitle.Text"><value>次へ</value></data><data name="SelectAll.Text"><value>すべて選択</value></data><data name="Copy.Text"><value>コピー</value></data><data name="Paste.Text"><value>貼り付け</value></data><data name="Undo.Text"><value>元に戻す</value></data><data name="Redo.Text"><value>やり直す</value></data>
   <data name="GenerateSubtitles.Text"><value>字幕を生成</value></data><data name="Translate.Text"><value>字幕を翻訳</value></data><data name="Summarize.Text"><value>要約…</value></data><data name="RetryAi.Text"><value>再試行</value></data><data name="CancelAi.Text"><value>キャンセル</value></data><data name="Fullscreen.Text"><value>全画面</value></data><data name="CameraCaptions.Text"><value>カメラとリアルタイム字幕…</value></data><data name="Preferences.Text"><value>環境設定…</value></data>
   <data name="CueStart.Header"><value>開始 (µs)</value></data><data name="CueEnd.Header"><value>終了 (µs)</value></data><data name="CueDuration.Header"><value>長さ (µs)</value></data><data name="LoadSubtitleButton.Label"><value>字幕を読み込む</value></data><data name="SaveSubtitleButton.Label"><value>字幕を保存</value></data><data name="AddCueButton.Label"><value>追加</value></data><data name="SplitCueButton.Label"><value>分割</value></data><data name="DeleteCueButton.Label"><value>削除</value></data><data name="DeleteAllCuesButton.Label"><value>すべて削除</value></data><data name="UndoButton.Label"><value>元に戻す</value></data><data name="RedoButton.Label"><value>やり直す</value></data>
 <data name="ParentButton.Label"><value>上へ</value></data><data name="RefreshCommand.Label"><value>更新</value></data><data name="WebDavServersPanelLabel.Text"><value>サーバー</value></data><data name="WebDavNoServersText.Text"><value>追加済みサーバーはありません</value></data>
@@ -370,4 +370,18 @@ SHA-256: {3}
   <data name="SubtitleEditModeMenu.Text" xml:space="preserve"><value>字幕編集</value></data>
   <data name="RetranslateCueButton.Content"><value>再翻訳</value></data>
   <data name="StatusAiBusy"><value>別の AI タスクが実行中です。完了を待つか、先にキャンセルしてください。</value></data>
+  <data name="MergeCueButton.Label"><value>結合</value></data>
+  <data name="AiRecognizeLabel.Text"><value>認識</value></data>
+  <data name="AiTranslateLabel.Text"><value>翻訳</value></data>
+  <data name="AiFeatureOff"><value>オフ</value></data>
+  <data name="AiFeatureOn"><value>オン</value></data>
+  <data name="AiFeatureRecognitionRunning"><value>認識中</value></data>
+  <data name="AiFeatureTranslationRunning"><value>翻訳中</value></data>
+  <data name="TooltipAiFeatureToggle"><value>{0}字幕：{1}（クリックで切り替え）</value></data>
+  <data name="StatusSelectCueToSplit"><value>先に分割する字幕を選択してください</value></data>
+  <data name="StatusSelectCuesToMerge"><value>先に結合する字幕を選択してください</value></data>
+  <data name="StatusNoNextCueToMerge"><value>結合できる次の字幕がありません</value></data>
+  <data name="StatusSelectConsecutiveCues"><value>連続する字幕を選択して結合してください</value></data>
+  <data name="StatusSubtitleSplit"><value>2つの字幕に分割しました</value></data>
+  <data name="StatusSubtitlesMerged"><value>選択した字幕を結合しました</value></data>
 </root>

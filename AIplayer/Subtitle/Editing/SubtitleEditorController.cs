@@ -23,6 +23,7 @@ internal sealed class SubtitleEditorController
     private readonly Func<long> _playbackPositionMicroseconds;
     private readonly Action<TimeSpan> _seek;
     private readonly Action _contentChanged;
+    private readonly Action<IReadOnlyList<SubtitleCue>, bool> _sourceEdited;
     private readonly Action<string> _setStatus;
     private readonly Func<string, string> _localize;
     private readonly Func<string, object, string, Task<ContentDialogResult>> _showDialog;
@@ -46,6 +47,7 @@ internal sealed class SubtitleEditorController
         Func<long> playbackPositionMicroseconds,
         Action<TimeSpan> seek,
         Action contentChanged,
+        Action<IReadOnlyList<SubtitleCue>, bool> sourceEdited,
         Action<string> setStatus,
         Func<string, string> localize,
         Func<string, object, string, Task<ContentDialogResult>> showDialog,
@@ -57,6 +59,7 @@ internal sealed class SubtitleEditorController
         _playbackPositionMicroseconds = playbackPositionMicroseconds;
         _seek = seek;
         _contentChanged = contentChanged;
+        _sourceEdited = sourceEdited;
         _setStatus = setStatus;
         _localize = localize;
         _showDialog = showDialog;
@@ -127,24 +130,79 @@ internal sealed class SubtitleEditorController
     {
         var document = _document();
         var track = document.ActiveTrack;
-        if (track is null || _subtitleList.SelectedItem is not SubtitleCue cue) return;
+        if (track is null || _subtitleList.SelectedItem is not SubtitleCue cue)
+        {
+            _setStatus(_localize("StatusSelectCueToSplit"));
+            return;
+        }
+        var index = track.Cues.IndexOf(cue);
+        if (index < 0) return;
         var playhead = _playbackPositionMicroseconds();
         var split = playhead > cue.StartMicroseconds && playhead < cue.EndMicroseconds
             ? playhead
             : cue.StartMicroseconds + cue.DurationMicroseconds / 2;
+        if (split <= cue.StartMicroseconds || split >= cue.EndMicroseconds)
+        {
+            _setStatus(_localize("StatusSelectCueToSplit"));
+            return;
+        }
+        var hadTranslation = !string.IsNullOrWhiteSpace(cue.TranslatedText);
         _history.Execute(new SplitSubtitleCommand(document, track.Cues, cue, split));
+        _subtitleList.SelectedItems.Clear();
+        _subtitleList.SelectedItem = cue;
         NotifyContentChanged();
+        _setStatus(_localize("StatusSubtitleSplit"));
+        var second = index + 1 < track.Cues.Count ? track.Cues[index + 1] : null;
+        _sourceEdited(second is null ? new[] { cue } : new[] { cue, second }, hadTranslation);
     }
 
-    public void MergeSelectedCueWithNext()
+    public void MergeSelectedCues()
     {
         var document = _document();
         var track = document.ActiveTrack;
-        if (track is null || _subtitleList.SelectedItem is not SubtitleCue first) return;
-        var index = track.Cues.IndexOf(first);
-        if (index < 0 || index + 1 >= track.Cues.Count) return;
-        _history.Execute(new MergeSubtitleCommand(document, track.Cues, first, track.Cues[index + 1]));
+        if (track is null)
+        {
+            _setStatus(_localize("StatusSelectCuesToMerge"));
+            return;
+        }
+        var selected = _subtitleList.SelectedItems.Cast<SubtitleCue>().Distinct().ToArray();
+        if (selected.Length == 0 && _subtitleList.SelectedItem is SubtitleCue current) selected = [current];
+        var indices = selected.Select(track.Cues.IndexOf).Where(index => index >= 0).Distinct().OrderBy(index => index).ToArray();
+        if (indices.Length == 0)
+        {
+            _setStatus(_localize("StatusSelectCuesToMerge"));
+            return;
+        }
+
+        SubtitleCue[] cues;
+        if (indices.Length == 1)
+        {
+            var index = indices[0];
+            if (index + 1 >= track.Cues.Count)
+            {
+                _setStatus(_localize("StatusNoNextCueToMerge"));
+                return;
+            }
+            cues = [track.Cues[index], track.Cues[index + 1]];
+        }
+        else
+        {
+            for (var i = 1; i < indices.Length; i++)
+            {
+                if (indices[i] == indices[i - 1] + 1) continue;
+                _setStatus(_localize("StatusSelectConsecutiveCues"));
+                return;
+            }
+            cues = indices.Select(index => track.Cues[index]).ToArray();
+        }
+
+        var hadTranslation = cues.Any(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        _history.Execute(new MergeSubtitleCommand(document, track.Cues, cues));
+        _subtitleList.SelectedItems.Clear();
+        _subtitleList.SelectedItem = cues[0];
         NotifyContentChanged();
+        _setStatus(_localize("StatusSubtitlesMerged"));
+        _sourceEdited(new[] { cues[0] }, hadTranslation);
     }
 
     public void Undo()
@@ -171,9 +229,11 @@ internal sealed class SubtitleEditorController
         if (sender is not TextBox { DataContext: SubtitleCue cue } box ||
             !_textBeforeEdit.Remove(cue.Id, out var before) || before == box.Text) return;
         var after = box.Text;
+        var hadTranslation = !string.IsNullOrWhiteSpace(cue.TranslatedText);
         cue.Text = before;
         _history.Execute(new EditSubtitleTextCommand(_document(), cue, after));
         NotifyContentChanged();
+        _sourceEdited(new[] { cue }, hadTranslation);
     }
 
     public void CueTimeGotFocus(object sender)

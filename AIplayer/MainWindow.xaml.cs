@@ -107,6 +107,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             () => CurrentPlaybackPositionMicroseconds,
             position => SeekAndRestartAi(position, () => _playback.Seek(position, true)),
             () => ScheduleSubtitleOverlaySync(),
+            (cues, hadTranslation) => QueueAutoRetranslation(cues, hadTranslation),
             message => StatusText.Text = message,
             L,
             async (title, content, primaryText) => await ShowDialogAsync(CreateDialog(title, content, primaryText)),
@@ -202,7 +203,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         {
             if (_initialized && section == RightPanelSection.Favorites) _ = _mediaNavigation.LoadFavoritesAsync();
         };
-        GenerateSubtitlesMenuItem.IsChecked = _settings.Asr.GenerateSubtitles; GenerateSubtitlesMenuItem.IsEnabled = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Manual;
+        GenerateSubtitlesMenuItem.IsChecked = _settings.Asr.GenerateSubtitles;
         TranslateMenuItem.IsChecked = _settings.Llm.TranslateSubtitles;
         _aiWorkflow.UpdateModes(GenerateSubtitlesMenuItem.IsChecked, TranslateMenuItem.IsChecked);
         _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_windowHandle));
@@ -636,6 +637,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         RetryAiMenuItem.IsEnabled = !running;
         CancelAiMenuItem.IsEnabled = running;
     }
+    void IAiWorkflowHost.SetAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning) =>
+        SyncAiFeatureState(generateEnabled, translateEnabled, generationRunning, translationRunning);
     Task<ContentDialogResult> IAiWorkflowHost.ShowDialogAsync(string title, object content, string primaryText) =>
         ShowDialogAsync(CreateDialog(title, content, primaryText));
     Task<ContentDialogResult> IAiWorkflowHost.ShowDialogAsync(ContentDialog dialog)

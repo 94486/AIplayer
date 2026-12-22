@@ -71,6 +71,7 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - `WorkspaceMode`：`Player`（默认）/ `SubtitleEdit`，保存在 `WindowLayout.WorkspaceMode`，schema 14 迁移按旧配置右侧栏/时间线可见性推断。
 - 右上分段按钮、视图菜单项与设置窗口共享同一状态；切换立即保存并同步勾选/提示。`SettingsWindow` 保存前会从磁盘合并最新 `Window` 布局，避免覆盖主窗口刚写入的模式。
 - 打开面板统一走 `ShowPanelForWorkspace(section)`：播放模式只切页签、不弹出面板；字幕编辑模式才显示右侧栏/时间线。加载 sidecar 字幕、命令行打开媒体、WebDAV 下载都走这条路径。
+- 识别 / 翻译开关由 `AiWorkflowController` 持有单一状态并通过 `IAiWorkflowHost.SetAiFeatureState` 同时刷新「转写」菜单勾选、播放条状态开关与运行态；菜单点击与开关点击都回到 `RequestSubtitleGeneration` / `RequestTranslation`，设置窗口保存后以运行时状态为准，避免覆盖。
 - `NativeVideoHost` 初始隐藏，打开非本地音频媒体才显示；`AudioPresentationController.Reset()` 会重新隐藏，保证空闲 XAML 空状态和拖放可用。
 
 ### 字幕渲染与 ASS 覆盖层
@@ -85,7 +86,8 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - 开关：`Asr.GenerateSubtitles` / `Llm.TranslateSubtitles`（默认关闭）；`PlaybackCaptionMode.Manual` 由用户点「生成字幕」，`Auto` 在首次进入播放时自动启动一次。进入播放后还有 600 ms 延迟，避免与首帧/解码争抢。
 - 识别：`AiWorkflowController.GenerateSubtitlesAsync` 从起点（或 seek 位置）调用 `AsrWorkerClient.TranscribeFileAsync`；解码/分块/VAD 产出 segment 后立即加入活动字幕轨并刷新 UI/OSD，同时写入翻译队列。`AsrWorkerClient` 按模型/设备/线程数缓存原生会话，seek、重试、补齐不会重复加载模型。
 - 进度与完整性：`SubtitleCoverageMap` 在 `[Start, End)` 半开区间记录已转写范围；已有 cue 也计入覆盖。seek 时取消旧管线、350 ms 防抖后从新位置续跑；到文件结尾后若仍有缺口，自动以 `FFmpeg -ss/-t` 有界解码补齐最早缺口。每次生成/补齐结束与导出前执行 `SubtitleTrackNormalizer`（排序、去重、裁剪重叠）。
-- 翻译：`TranslateGeneratedCuesRealtimeAsync` 与识别并行，最多攒 10 条或等 750 ms，并向前延伸到句末（最多 12 条）再提交；`LlmService` 再经 `SubtitleTranslationUnitPlanner` 合并完整句、携带最多 2 句上下文，`TranslationGlossary` 用 `[[T0]]` 占位保护术语，译文按批次写回 cue。VoxNexus worker 按语言对复用，空闲 12 分钟回收。手动编辑原文会由 `EditSubtitleTextCommand` 清除旧译文并标记可重译，卡片按钮调用 `AiWorkflowController.RetranslateCuesAsync` 仅重译目标字幕；所有翻译批次写回前都校验原文快照与轨道归属，避免在途结果覆盖新编辑或已删除字幕。独立翻译开关会补齐轨道内全部缺失译文，不受当前播放位置限制；取消重译后可重试原目标字幕。
+- 翻译：`TranslateGeneratedCuesRealtimeAsync` 与识别并行，最多攒 10 条或等 750 ms，并向前延伸到句末（最多 12 条）再提交；`LlmService` 再经 `SubtitleTranslationUnitPlanner` 合并完整句、携带最多 2 句上下文，`TranslationGlossary` 用 `[[T0]]` 占位保护术语，译文按批次写回 cue。VoxNexus worker 按语言对复用，空闲 12 分钟回收。手动编辑原文会由 `EditSubtitleTextCommand` 清除旧译文并标记可重译；字幕失焦提交后，若翻译开关开启或原译文曾存在，`RequestAutoRetranslation` 自动排队重译，其他 AI 任务占用时按字幕 ID 去重，当前操作结束后在 `RefreshOperationMenus` 中续跑。卡片按钮调用 `RetranslateCuesAsync` 作为失败 / 关闭翻译时的后备；所有翻译批次写回前都校验原文快照与轨道归属，避免在途结果覆盖新编辑或已删除字幕。独立翻译开关会补齐轨道内全部缺失译文，不受当前播放位置限制；取消重译后可重试原目标字幕。
+- 断句编辑：`SplitSubtitleCommand` 与 `MergeSubtitleCommand` 在 Core 中清除受影响字幕的旧译文并标记 `WasSourceEdited`，撤销快照恢复原文、译文、时间与原编辑标记。`SubtitleTextEditing.FindSplitIndex` 按切分时间比例在句末 / 换行、子句标点、空白中找最近边界（无边界时按字符比例并避开代理对）；`SubtitleTextEditing.Join` 对 CJK / 假名与标点不插空格，对英文 / 韩文等空格语言补空格。`SubtitleEditorController.MergeSelectedCues` 只接受单条（自动合并下一条）或连续多选，结果同样交给自动重译队列。
 - 模型选择：ASR 支持 Qwen3-ASR 1.7B、Qwen3-ASR 0.6B（需要 Q8_0 对齐器）、Parakeet TDT 0.6B v3；翻译默认 VoxNexus，可接 Hy-MT3 / llama.cpp 等本地 OpenAI 兼容服务。预设档位与显存预算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)；推荐模型缺失时回退到已安装的可用模型。
 
 ### 离线资源包与依赖完整性

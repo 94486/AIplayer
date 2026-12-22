@@ -183,8 +183,16 @@ internal sealed partial class AiWorkflowController
         _retryableOperation = retry;
     }
 
-    private void RefreshOperationMenus() =>
-        _host.SetAiOperationRunning(_operationCancellation is not null || IsSeekRestartPending);
+    private void PublishFeatureState() =>
+        _host.SetAiFeatureState(GenerateEnabled, TranslateEnabled, _generationRunning, _translationRunning);
+
+    private void RefreshOperationMenus()
+    {
+        var running = _operationCancellation is not null || IsSeekRestartPending;
+        _host.SetAiOperationRunning(running);
+        PublishFeatureState();
+        if (!running) FlushPendingRetranslations();
+    }
 
     private bool IsRetryStillValid(AiRetryRequest retry) =>
         ReferenceEquals(_host.Document, retry.Document) &&

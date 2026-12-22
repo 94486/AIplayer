@@ -117,6 +117,10 @@ public sealed class SplitSubtitleCommand : IUndoableSubtitleCommand
     private readonly ObservableCollection<SubtitleCue> _cues;
     private readonly SubtitleCue _original;
     private readonly long _splitAt;
+    private readonly string _oldText;
+    private readonly string? _oldTranslation;
+    private readonly long _oldEnd;
+    private readonly bool _oldWasSourceEdited;
     private readonly string _firstText;
     private readonly string _secondText;
     private SubtitleCue? _second;
@@ -128,7 +132,13 @@ public sealed class SplitSubtitleCommand : IUndoableSubtitleCommand
         _cues = cues;
         _original = original;
         _splitAt = splitAt;
-        var index = Math.Clamp(textIndex ?? FindSplit(original.Text), 0, original.Text.Length);
+        _oldText = original.Text;
+        _oldTranslation = original.TranslatedText;
+        _oldEnd = original.EndMicroseconds;
+        _oldWasSourceEdited = original.WasSourceEdited;
+        var index = Math.Clamp(
+            textIndex ?? SubtitleTextEditing.FindSplitIndex(original.Text, original.StartMicroseconds, original.EndMicroseconds, splitAt),
+            0, original.Text.Length);
         _firstText = original.Text[..index].TrimEnd();
         _secondText = original.Text[index..].TrimStart();
     }
@@ -136,29 +146,36 @@ public sealed class SplitSubtitleCommand : IUndoableSubtitleCommand
     public string Description => "Split subtitle";
     public void Execute()
     {
-        _second ??= new SubtitleCue { StartMicroseconds = _splitAt, EndMicroseconds = _original.EndMicroseconds, Text = _secondText, Style = _original.Style, Speaker = _original.Speaker, Confidence = _original.Confidence, Source = _original.Source };
+        _second ??= new SubtitleCue
+        {
+            Style = _original.Style,
+            Speaker = _original.Speaker,
+            Confidence = _original.Confidence,
+            Source = _original.Source
+        };
+        _second.StartMicroseconds = _splitAt;
+        _second.EndMicroseconds = _oldEnd;
+        _second.Text = _secondText;
+        _second.TranslatedText = null;
+        _second.WasSourceEdited = true;
         _original.EndMicroseconds = _splitAt;
         _original.Text = _firstText;
+        _original.WasSourceEdited = true;
+        if (!string.IsNullOrWhiteSpace(_original.TranslatedText)) _original.TranslatedText = null;
         _cues.Insert(_cues.IndexOf(_original) + 1, _second);
         _document.MarkDirty();
     }
+
     public void Undo()
     {
         if (_second is null) return;
-        _cues.Remove(_second);
-        _original.EndMicroseconds = _second.EndMicroseconds;
-        _original.Text = string.IsNullOrEmpty(_firstText) ? _secondText : string.IsNullOrEmpty(_secondText) ? _firstText : $"{_firstText} {_secondText}";
+        var index = _cues.IndexOf(_second);
+        if (index >= 0) _cues.RemoveAt(index);
+        _original.EndMicroseconds = _oldEnd;
+        _original.Text = _oldText;
+        _original.TranslatedText = _oldTranslation;
+        _original.WasSourceEdited = _oldWasSourceEdited;
         _document.MarkDirty();
-    }
-    private static int FindSplit(string text)
-    {
-        var center = text.Length / 2;
-        for (var distance = 0; distance < center; distance++)
-        {
-            if (center + distance < text.Length && char.IsWhiteSpace(text[center + distance])) return center + distance;
-            if (center - distance >= 0 && char.IsWhiteSpace(text[center - distance])) return center - distance;
-        }
-        return center;
     }
 }
 
@@ -167,35 +184,62 @@ public sealed class MergeSubtitleCommand : IUndoableSubtitleCommand
     private readonly SubtitleDocument _document;
     private readonly ObservableCollection<SubtitleCue> _cues;
     private readonly SubtitleCue _first;
-    private readonly SubtitleCue _second;
+    private readonly SubtitleCue[] _others;
     private readonly string _oldText;
+    private readonly string? _oldTranslation;
     private readonly long _oldEnd;
-    private int _secondIndex;
+    private readonly bool _oldWasSourceEdited;
+    private (int Index, SubtitleCue Cue)[] _removed = [];
 
     public MergeSubtitleCommand(SubtitleDocument document, ObservableCollection<SubtitleCue> cues, SubtitleCue first, SubtitleCue second)
+        : this(document, cues, [first, second])
     {
+    }
+
+    public MergeSubtitleCommand(SubtitleDocument document, ObservableCollection<SubtitleCue> cues, IReadOnlyList<SubtitleCue> orderedCues)
+    {
+        if (orderedCues.Count < 2) throw new ArgumentException("At least two subtitles are required to merge.", nameof(orderedCues));
         _document = document;
         _cues = cues;
-        _first = first;
-        _second = second;
-        _oldText = first.Text;
-        _oldEnd = first.EndMicroseconds;
+        _first = orderedCues[0];
+        _others = orderedCues.Skip(1).ToArray();
+        _oldText = _first.Text;
+        _oldTranslation = _first.TranslatedText;
+        _oldEnd = _first.EndMicroseconds;
+        _oldWasSourceEdited = _first.WasSourceEdited;
     }
+
     public string Description => "Merge subtitles";
     public void Execute()
     {
-        _secondIndex = _cues.IndexOf(_second);
-        if (_secondIndex < 0) throw new InvalidOperationException("Subtitle to merge is not in the track.");
-        _first.EndMicroseconds = Math.Max(_first.EndMicroseconds, _second.EndMicroseconds);
-        _first.Text = string.IsNullOrWhiteSpace(_first.Text) ? _second.Text : $"{_first.Text.TrimEnd()} {_second.Text.TrimStart()}";
-        _cues.Remove(_second);
+        _removed = _others
+            .Select(cue => (Index: _cues.IndexOf(cue), Cue: cue))
+            .OrderBy(item => item.Index)
+            .ToArray();
+        if (_cues.IndexOf(_first) < 0 || _removed.Any(item => item.Index < 0))
+            throw new InvalidOperationException("Subtitle to merge is not in the track.");
+        var mergedText = _first.Text;
+        var mergedEnd = _first.EndMicroseconds;
+        foreach (var cue in _others)
+        {
+            mergedText = SubtitleTextEditing.Join(mergedText, cue.Text);
+            mergedEnd = Math.Max(mergedEnd, cue.EndMicroseconds);
+        }
+        _first.EndMicroseconds = Math.Max(_first.StartMicroseconds + 1, mergedEnd);
+        _first.Text = mergedText;
+        _first.WasSourceEdited = true;
+        if (!string.IsNullOrWhiteSpace(_first.TranslatedText)) _first.TranslatedText = null;
+        foreach (var item in _removed.Reverse()) _cues.RemoveAt(item.Index);
         _document.MarkDirty();
     }
+
     public void Undo()
     {
         _first.Text = _oldText;
+        _first.TranslatedText = _oldTranslation;
         _first.EndMicroseconds = _oldEnd;
-        _cues.Insert(Math.Min(_secondIndex, _cues.Count), _second);
+        _first.WasSourceEdited = _oldWasSourceEdited;
+        foreach (var item in _removed) _cues.Insert(Math.Min(item.Index, _cues.Count), item.Cue);
         _document.MarkDirty();
     }
 }

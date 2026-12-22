@@ -208,7 +208,7 @@ public sealed partial class MainWindow
         => _subtitleEditor.SplitSelectedCue();
 
     private void OnMergeCueClick(object sender, RoutedEventArgs e)
-        => _subtitleEditor.MergeSelectedCueWithNext();
+        => _subtitleEditor.MergeSelectedCues();
 
     private void OnUndoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Undo();
     private void OnRedoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Redo();
@@ -275,7 +275,6 @@ public sealed partial class MainWindow
 
     private void HandlePlaybackStateChanged(PlaybackState state)
     {
-        GenerateSubtitlesMenuItem.IsEnabled = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Manual;
         // Reopening the same file must be able to start auto captions again.
         if (_playback.CurrentSource is null) _autoCaptionSource = null;
         if (state == PlaybackState.Playing)
@@ -292,10 +291,7 @@ public sealed partial class MainWindow
                 try
                 {
                     if (!_settings.Asr.GenerateSubtitles)
-                    {
-                        GenerateSubtitlesMenuItem.IsChecked = true;
                         _aiWorkflow.RequestSubtitleGeneration(true);
-                    }
                 }
                 catch (Exception exception)
                 {
@@ -433,6 +429,42 @@ public sealed partial class MainWindow
     private void OnGenerateSubtitleClick(object sender, RoutedEventArgs e)
         => _aiWorkflow.RequestSubtitleGeneration(GenerateSubtitlesMenuItem.IsChecked);
 
+    private void OnGenerateStatusToggleClick(object sender, RoutedEventArgs e)
+        => _aiWorkflow.RequestSubtitleGeneration(GenerateStatusToggle.IsChecked == true);
+
+    private void OnTranslateStatusToggleClick(object sender, RoutedEventArgs e)
+        => _aiWorkflow.RequestTranslation(TranslateStatusToggle.IsChecked == true);
+
+    private void QueueAutoRetranslation(IReadOnlyList<SubtitleCue> cues, bool hadTranslation)
+    {
+        if (_aiWorkflow is null) return;
+        if (_aiWorkflow.TranslateEnabled || hadTranslation) _aiWorkflow.RequestAutoRetranslation(cues);
+    }
+
+    private void SyncAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning)
+    {
+        if (GenerateSubtitlesMenuItem.IsChecked != generateEnabled) GenerateSubtitlesMenuItem.IsChecked = generateEnabled;
+        if (TranslateMenuItem.IsChecked != translateEnabled) TranslateMenuItem.IsChecked = translateEnabled;
+        if (GenerateStatusToggle.IsChecked != generateEnabled) GenerateStatusToggle.IsChecked = generateEnabled;
+        if (TranslateStatusToggle.IsChecked != translateEnabled) TranslateStatusToggle.IsChecked = translateEnabled;
+        UpdateAiFeatureToggle(GenerateStatusToggle, GenerateStatusDot, GenerateStatusStateText,
+            L("AiRecognizeLabel.Text"), generateEnabled, generationRunning, "AiFeatureRecognitionRunning");
+        UpdateAiFeatureToggle(TranslateStatusToggle, TranslateStatusDot, TranslateStatusStateText,
+            L("AiTranslateLabel.Text"), translateEnabled, translationRunning, "AiFeatureTranslationRunning");
+    }
+
+    private static void UpdateAiFeatureToggle(ToggleButton toggle, Microsoft.UI.Xaml.Shapes.Ellipse dot, TextBlock stateText,
+        string label, bool enabled, bool running, string runningKey)
+    {
+        var state = running ? L(runningKey) : L(enabled ? "AiFeatureOn" : "AiFeatureOff");
+        stateText.Text = state;
+        dot.Opacity = running ? 1 : enabled ? 0.85 : 0.3;
+        stateText.Opacity = running ? 1 : 0.72;
+        var tooltip = string.Format(System.Globalization.CultureInfo.CurrentCulture, L("TooltipAiFeatureToggle"), label, state);
+        ToolTipService.SetToolTip(toggle, tooltip);
+        AutomationProperties.SetName(toggle, tooltip);
+    }
+
     private void StartCheckedAiPipeline(long? requestedStartMicroseconds = null, bool waitForMediaReady = false, bool continueExistingResults = false)
         => _aiWorkflow.StartPipeline(requestedStartMicroseconds, waitForMediaReady, continueExistingResults);
 
@@ -467,6 +499,10 @@ public sealed partial class MainWindow
     private void ApplySettings(AppSettings settings)
     {
         _settings = settings;
+        // The settings dialog is not modal for runtime AI controls; keep the live
+        // recognition/translation switches authoritative across a Preferences save.
+        _settings.Asr.GenerateSubtitles = _aiWorkflow.GenerateEnabled;
+        _settings.Llm.TranslateSubtitles = _aiWorkflow.TranslateEnabled;
         AsrRuntimePaths.SetWorkerDirectory(settings.Asr.WorkerDirectory);
         _mediaNavigation.ApplySettings();
         LocalizationService.Apply(settings.General.Language);
@@ -478,6 +514,7 @@ public sealed partial class MainWindow
         _shortcuts.RefreshHints();
         UpdateWorkspaceModeUi();
         RefreshWorkspaceModeTooltips();
+        _aiWorkflow.RefreshFeatureState();
         if (!_playback.IsAvailable) return;
         TryPlayback(() =>
         {

@@ -45,7 +45,7 @@
   <data name="AbRepeatMenu.Text"><value>A-B 循环</value></data>
   <data name="AddCue.Text"><value>添加字幕</value></data>
   <data name="SplitCue.Text"><value>拆分</value></data>
-  <data name="MergeCue.Text"><value>合并下一条</value></data>
+  <data name="MergeCue.Text"><value>合并</value></data>
   <data name="DeleteCue.Text"><value>删除</value></data>
   <data name="DuplicateCue.Text"><value>创建副本</value></data>
   <data name="ShiftCue.Text"><value>平移…</value></data>
@@ -642,4 +642,18 @@ SHA-256：{3}
   <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>支持 25 种欧洲语言，自动识别语言并自带词级时间戳，无需对齐器。</value></data>
   <data name="RetranslateCueButton.Content"><value>重新翻译</value></data>
   <data name="StatusAiBusy"><value>另一个 AI 任务正在运行，请稍候或先取消。</value></data>
+  <data name="MergeCueButton.Label"><value>合并</value></data>
+  <data name="AiRecognizeLabel.Text"><value>识别</value></data>
+  <data name="AiTranslateLabel.Text"><value>翻译</value></data>
+  <data name="AiFeatureOff"><value>关</value></data>
+  <data name="AiFeatureOn"><value>开</value></data>
+  <data name="AiFeatureRecognitionRunning"><value>识别中</value></data>
+  <data name="AiFeatureTranslationRunning"><value>翻译中</value></data>
+  <data name="TooltipAiFeatureToggle"><value>{0}字幕：{1}（点击切换）</value></data>
+  <data name="StatusSelectCueToSplit"><value>请先选择要拆分的字幕</value></data>
+  <data name="StatusSelectCuesToMerge"><value>请先选择要合并的字幕</value></data>
+  <data name="StatusNoNextCueToMerge"><value>没有可合并的下一条字幕</value></data>
+  <data name="StatusSelectConsecutiveCues"><value>请选择连续的字幕进行合并</value></data>
+  <data name="StatusSubtitleSplit"><value>已拆分为两条字幕</value></data>
+  <data name="StatusSubtitlesMerged"><value>已合并所选字幕</value></data>
 </root>

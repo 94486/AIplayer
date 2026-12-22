@@ -133,6 +133,117 @@ public sealed class SubtitleTests
     }
 
     [Fact]
+    public void SplitChoosesBoundaryFromTimeIncludesTranslationsInvalidationAndUndoRestoresOriginal()
+    {
+        var document = new SubtitleDocument();
+        var track = document.EnsureTrack();
+        var cue = new SubtitleCue
+        {
+            StartMicroseconds = 0,
+            EndMicroseconds = 4_000_000,
+            Text = "Hello brave new world",
+            TranslatedText = "旧译文"
+        };
+        track.Cues.Add(cue);
+        var history = new SubtitleCommandHistory();
+
+        history.Execute(new SplitSubtitleCommand(document, track.Cues, cue, 2_000_000));
+
+        Assert.Equal(2, track.Cues.Count);
+        Assert.Equal("Hello brave", cue.Text);
+        Assert.Equal("new world", track.Cues[1].Text);
+        Assert.Equal(2_000_000, cue.EndMicroseconds);
+        Assert.Equal((2_000_000L, 4_000_000L), (track.Cues[1].StartMicroseconds, track.Cues[1].EndMicroseconds));
+        Assert.Null(cue.TranslatedText);
+        Assert.Null(track.Cues[1].TranslatedText);
+        Assert.True(cue.WasSourceEdited);
+        Assert.True(cue.CanRetranslate);
+        Assert.True(track.Cues[1].WasSourceEdited);
+        Assert.True(track.Cues[1].CanRetranslate);
+
+        history.Undo();
+        Assert.Single(track.Cues);
+        Assert.Equal("Hello brave new world", cue.Text);
+        Assert.Equal("旧译文", cue.TranslatedText);
+        Assert.Equal(4_000_000, cue.EndMicroseconds);
+        Assert.False(cue.WasSourceEdited);
+        Assert.False(cue.CanRetranslate);
+
+        history.Redo();
+        Assert.Equal(2, track.Cues.Count);
+        Assert.Equal("new world", track.Cues[1].Text);
+        Assert.Null(cue.TranslatedText);
+    }
+
+    [Fact]
+    public void SplitFindsChineseClauseBoundaryAndFallsBackToProportionalCharacter()
+    {
+        var document = new SubtitleDocument();
+        var track = document.EnsureTrack();
+        var punctuated = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 2_000_000, Text = "你好，世界" };
+        track.Cues.Add(punctuated);
+        new SplitSubtitleCommand(document, track.Cues, punctuated, 1_000_000).Execute();
+        Assert.Equal("你好，", track.Cues[0].Text);
+        Assert.Equal("世界", track.Cues[1].Text);
+
+        var plainDocument = new SubtitleDocument();
+        var plainTrack = plainDocument.EnsureTrack();
+        var plain = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 2_000_000, Text = "你好世界" };
+        plainTrack.Cues.Add(plain);
+        new SplitSubtitleCommand(plainDocument, plainTrack.Cues, plain, 1_000_000).Execute();
+        Assert.Equal("你好", plainTrack.Cues[0].Text);
+        Assert.Equal("世界", plainTrack.Cues[1].Text);
+    }
+
+    [Fact]
+    public void MergeMultipleCuesJoinsTextClearsTranslationAndUndoRestoresAll()
+    {
+        var document = new SubtitleDocument();
+        var track = document.EnsureTrack();
+        var first = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 1_000_000, Text = "Hello", TranslatedText = "你好" };
+        var second = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 2_000_000, Text = "brave", TranslatedText = "勇敢" };
+        var third = new SubtitleCue { StartMicroseconds = 2_000_000, EndMicroseconds = 3_000_000, Text = "world", TranslatedText = "世界" };
+        track.Cues.Add(first);
+        track.Cues.Add(second);
+        track.Cues.Add(third);
+        var history = new SubtitleCommandHistory();
+
+        history.Execute(new MergeSubtitleCommand(document, track.Cues, [first, second, third]));
+
+        Assert.Single(track.Cues);
+        Assert.Same(first, track.Cues[0]);
+        Assert.Equal("Hello brave world", first.Text);
+        Assert.Equal(3_000_000, first.EndMicroseconds);
+        Assert.Null(first.TranslatedText);
+        Assert.True(first.WasSourceEdited);
+        Assert.True(first.CanRetranslate);
+
+        history.Undo();
+        Assert.Equal(3, track.Cues.Count);
+        Assert.Equal(["Hello", "brave", "world"], track.Cues.Select(cue => cue.Text));
+        Assert.Equal(["你好", "勇敢", "世界"], track.Cues.Select(cue => cue.TranslatedText));
+        Assert.False(first.WasSourceEdited);
+        Assert.Equal(1_000_000, first.EndMicroseconds);
+
+        history.Redo();
+        Assert.Single(track.Cues);
+        Assert.Equal("Hello brave world", first.Text);
+        Assert.Null(first.TranslatedText);
+    }
+
+    [Fact]
+    public void TextJoinUsesLanguageAndPunctuationAwareSpacing()
+    {
+        Assert.Equal("Hello world", SubtitleTextEditing.Join("Hello", "world"));
+        Assert.Equal("Hello. World", SubtitleTextEditing.Join("Hello.", "World"));
+        Assert.Equal("Hello, world", SubtitleTextEditing.Join("Hello,", "world"));
+        Assert.Equal("你好世界", SubtitleTextEditing.Join("你好", "世界"));
+        Assert.Equal("你好，世界", SubtitleTextEditing.Join("你好，", "世界"));
+        Assert.Equal("안녕하세요 반갑습니다", SubtitleTextEditing.Join("안녕하세요", "반갑습니다"));
+        Assert.Equal("existing", SubtitleTextEditing.Join("  ", " existing "));
+    }
+
+    [Fact]
     public void BatchShiftMovesAllCuesAndUndoRestoresTheirOriginalTimes()
     {
         var document = new SubtitleDocument();

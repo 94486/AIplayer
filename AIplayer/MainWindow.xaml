@@ -50,6 +50,18 @@
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
+            <Style x:Key="PlaybackFeatureToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Padding" Value="9,0" />
+                <Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
             <Style x:Key="PanelToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
                 <Setter Property="Width" Value="28" />
                 <Setter Property="MinWidth" Value="28" />
@@ -214,7 +226,7 @@
                         <ToggleMenuFlyoutItem x:Uid="SubtitleVisibility" x:Name="SubtitleVisibilityMenuItem" Text="Show subtitles" IsChecked="True" Click="OnToggleSubtitleVisibilityClick" />
                         <MenuFlyoutSeparator />
                         <MenuFlyoutItem x:Uid="AddCue" Text="Add subtitle" Click="OnAddCueClick" /><MenuFlyoutItem x:Uid="SplitCue" Text="Split" Click="OnSplitCueClick" />
-                        <MenuFlyoutItem x:Uid="MergeCue" Text="Merge next" Click="OnMergeCueClick" /><MenuFlyoutItem x:Uid="DeleteCue" x:Name="DeleteCueMenuItem" Text="Delete" Click="OnDeleteCueClick" />
+                        <MenuFlyoutItem x:Uid="MergeCue" Text="Merge" Click="OnMergeCueClick" /><MenuFlyoutItem x:Uid="DeleteCue" x:Name="DeleteCueMenuItem" Text="Delete" Click="OnDeleteCueClick" />
                         <MenuFlyoutItem x:Uid="DuplicateCue" Text="Create copy" Click="OnDuplicateCueClick" /><MenuFlyoutItem x:Uid="ShiftCue" Text="Shift…" Click="OnShiftCueClick" /><MenuFlyoutItem x:Uid="AdjustSubtitleSync" Text="Subtitle offset…" Click="OnAdjustSubtitleSyncClick" />
                         <MenuFlyoutItem x:Uid="PreviousSubtitle" x:Name="PreviousSubtitleMenuItem" Text="Previous" Click="OnPreviousSubtitleClick" /><MenuFlyoutItem x:Uid="NextSubtitle" x:Name="NextSubtitleMenuItem" Text="Next" Click="OnNextSubtitleClick" />
                         <MenuFlyoutItem x:Uid="SelectAll" Text="Select all" Click="OnSelectAllCuesClick" /><MenuFlyoutItem x:Uid="Copy" Text="Copy" Click="OnCopyCuesClick" /><MenuFlyoutItem x:Uid="Paste" Text="Paste" Click="OnPasteCuesClick" />
@@ -470,6 +482,7 @@
                                         <AppBarSeparator />
                                         <AppBarButton x:Uid="AddCueButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Add" Label="Add" Click="OnAddCueClick" />
                                         <AppBarButton x:Uid="SplitCueButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Cut" Label="Split" Click="OnSplitCueClick" />
+                                        <AppBarButton x:Uid="MergeCueButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Shuffle" Label="Merge" Click="OnMergeCueClick" />
                                         <AppBarButton x:Uid="DeleteCueButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Delete" Label="Delete" Click="OnDeleteCueClick" />
                                         <AppBarButton x:Uid="DeleteAllCuesButton" Style="{StaticResource RightPanelAppBarButtonStyle}" ToolTipService.ToolTip="{Binding Label, RelativeSource={RelativeSource Self}}" Icon="Clear" Label="Delete all" Click="OnDeleteAllCuesClick" />
                                         <AppBarSeparator />
@@ -606,6 +619,56 @@
                     <Button x:Name="SeekForwardButton" Grid.Column="5" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSeekForwardClick" ToolTipService.ToolTip="Seek forward"><Image x:Name="SeekForwardIcon" Width="17" Height="17"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/seek-forward.svg" /></Image.Source></Image></Button>
                     <Button x:Name="NextButton" Grid.Column="6" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnNextMediaClick" ToolTipService.ToolTip="Next media (Ctrl+F)"><Image x:Name="NextIcon" Width="16" Height="16"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/next.svg" /></Image.Source></Image></Button>
                     <Button x:Name="ScreenshotButton" Grid.Column="7" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnSaveScreenshotClick" ToolTipService.ToolTip="Save current frame"><FontIcon x:Name="ScreenshotButtonIcon" Glyph="&#xE722;" FontSize="16" /></Button>
+                    <StackPanel Grid.Column="8" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4" Margin="10,0,4,0">
+                        <StackPanel.Resources>
+                            <ResourceDictionary>
+                                <ResourceDictionary.ThemeDictionaries>
+                                    <ResourceDictionary x:Key="Light">
+                                        <SolidColorBrush x:Key="ToggleButtonBackground" Color="#0A0B1226" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#180B1226" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#260B1226" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#165B5BF0" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#265B5BF0" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#365B5BF0" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="Transparent" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="Default">
+                                        <SolidColorBrush x:Key="ToggleButtonBackground" Color="#12FFFFFF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#18FFFFFF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#2AFFFFFF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2B7C86FF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#387C86FF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#487C86FF" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="Transparent" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="Transparent" />
+                                    </ResourceDictionary>
+                                </ResourceDictionary.ThemeDictionaries>
+                            </ResourceDictionary>
+                        </StackPanel.Resources>
+                        <ToggleButton x:Name="GenerateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnGenerateStatusToggleClick">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Ellipse x:Name="GenerateStatusDot" Width="6" Height="6" Fill="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" Opacity="0.3" />
+                                <TextBlock x:Uid="AiRecognizeLabel" Text="Recognize" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="GenerateStatusStateText" Text="Off" Opacity="0.72" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="TranslateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnTranslateStatusToggleClick">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <Ellipse x:Name="TranslateStatusDot" Width="6" Height="6" Fill="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" Opacity="0.3" />
+                                <TextBlock x:Uid="AiTranslateLabel" Text="Translate" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TranslateStatusStateText" Text="Off" Opacity="0.72" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
                     <StackPanel Grid.Column="9" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
                         <Button x:Name="MuteButton" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnMuteClick"><Image x:Name="MuteIcon" Width="17" Height="17"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/volume.svg" /></Image.Source></Image></Button>
                     </StackPanel>

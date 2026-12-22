@@ -205,6 +205,32 @@ internal sealed partial class AiWorkflowController
         }
     }
 
+    public void RequestAutoRetranslation(IReadOnlyCollection<SubtitleCue> cues)
+    {
+        var added = false;
+        foreach (var cue in cues)
+        {
+            if (cue.CanRetranslate) added |= _pendingRetranslationIds.Add(cue.Id);
+        }
+        if (added) FlushPendingRetranslations();
+    }
+
+    private void FlushPendingRetranslations()
+    {
+        if (_pendingRetranslationIds.Count == 0 || _operationCancellation is not null || IsSeekRestartPending) return;
+        var track = _host.Document.ActiveTrack;
+        var queued = _pendingRetranslationIds.ToArray();
+        _pendingRetranslationIds.Clear();
+        if (track is null) return;
+        var cues = new List<SubtitleCue>(queued.Length);
+        foreach (var id in queued)
+        {
+            var cue = track.Cues.FirstOrDefault(item => item.Id == id);
+            if (cue is { CanRetranslate: true }) cues.Add(cue);
+        }
+        if (cues.Count > 0) _ = RunRetranslationWithTrackingAsync(cues);
+    }
+
     public async Task RetranslateCuesAsync(IReadOnlyCollection<SubtitleCue> cues)
     {
         if (_operationCancellation is not null || IsSeekRestartPending)
@@ -221,7 +247,11 @@ internal sealed partial class AiWorkflowController
         var operation = RetranslateCuesCoreAsync(cues);
         _retranslationTask = operation;
         try { await operation; }
-        finally { if (ReferenceEquals(_retranslationTask, operation)) _retranslationTask = null; }
+        finally
+        {
+            if (ReferenceEquals(_retranslationTask, operation)) _retranslationTask = null;
+            if (_operationCancellation is null && !IsSeekRestartPending && GenerateEnabled) ScheduleAutoFillIfNeeded();
+        }
     }
 
     private async Task RetranslateCuesCoreAsync(IReadOnlyCollection<SubtitleCue> requestedCues)
@@ -247,6 +277,7 @@ internal sealed partial class AiWorkflowController
         _activeRetranslationIds = cueIds;
         using var cancellation = new CancellationTokenSource();
         _operationCancellation = cancellation;
+        _translationRunning = true;
         RefreshOperationMenus();
         var token = cancellation.Token;
         var cuesById = targets.ToDictionary(cue => cue.Id);
@@ -281,6 +312,7 @@ internal sealed partial class AiWorkflowController
         {
             if (ReferenceEquals(_operationCancellation, cancellation)) _operationCancellation = null;
             _activeRetranslationIds = null;
+            _translationRunning = false;
             RefreshOperationMenus();
         }
     }

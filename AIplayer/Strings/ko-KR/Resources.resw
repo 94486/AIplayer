@@ -8,7 +8,7 @@
   <data name="CameraLabel.Text"><value>카메라</value></data><data name="MicrophoneLabel.Text"><value>마이크</value></data><data name="RefreshButton.Content"><value>새로 고침</value></data><data name="StartPreview.Content"><value>미리보기 시작</value></data><data name="StartRecording.Content"><value>녹화 시작</value></data><data name="StartCaptions.Content"><value>실시간 자막 시작</value></data>
   <data name="PreferencesTitle.Text"><value>환경 설정</value></data><data name="GeneralExpander.Header"><value>일반</value></data><data name="PlaybackExpander.Header"><value>재생</value></data><data name="SubtitleExpander.Header"><value>자막</value></data><data name="AsrExpander.Header"><value>자동 음성 인식</value></data><data name="LlmExpander.Header"><value>오프라인 번역</value></data><data name="SaveButton.Content"><value>저장</value></data><data name="CancelButton.Content"><value>취소</value></data>
   <data name="PlayPause.Text"><value>재생 / 일시 정지</value></data><data name="Stop.Text"><value>정지</value></data><data name="FrameStep.Text"><value>한 프레임 이동</value></data><data name="SetAPoint.Text"><value>A 지점 설정</value></data><data name="SetBPoint.Text"><value>B 지점 설정</value></data><data name="ClearAb.Text"><value>반복 해제</value></data>
-  <data name="AddCue.Text"><value>자막 추가</value></data><data name="SplitCue.Text"><value>분할</value></data><data name="MergeCue.Text"><value>다음 자막과 병합</value></data><data name="DeleteCue.Text"><value>삭제</value></data><data name="DuplicateCue.Text"><value>복사본 만들기</value></data><data name="ShiftCue.Text"><value>시간 이동…</value></data><data name="AdjustSubtitleSync.Text"><value>자막 오프셋…</value></data><data name="PreviousSubtitle.Text"><value>이전</value></data><data name="NextSubtitle.Text"><value>다음</value></data><data name="SelectAll.Text"><value>모두 선택</value></data><data name="Copy.Text"><value>복사</value></data><data name="Paste.Text"><value>붙여넣기</value></data><data name="Undo.Text"><value>실행 취소</value></data><data name="Redo.Text"><value>다시 실행</value></data>
+  <data name="AddCue.Text"><value>자막 추가</value></data><data name="SplitCue.Text"><value>분할</value></data><data name="MergeCue.Text"><value>병합</value></data><data name="DeleteCue.Text"><value>삭제</value></data><data name="DuplicateCue.Text"><value>복사본 만들기</value></data><data name="ShiftCue.Text"><value>시간 이동…</value></data><data name="AdjustSubtitleSync.Text"><value>자막 오프셋…</value></data><data name="PreviousSubtitle.Text"><value>이전</value></data><data name="NextSubtitle.Text"><value>다음</value></data><data name="SelectAll.Text"><value>모두 선택</value></data><data name="Copy.Text"><value>복사</value></data><data name="Paste.Text"><value>붙여넣기</value></data><data name="Undo.Text"><value>실행 취소</value></data><data name="Redo.Text"><value>다시 실행</value></data>
   <data name="GenerateSubtitles.Text"><value>자막 생성</value></data><data name="Translate.Text"><value>자막 번역</value></data><data name="Summarize.Text"><value>요약…</value></data><data name="RetryAi.Text"><value>다시 시도</value></data><data name="CancelAi.Text"><value>취소</value></data><data name="Fullscreen.Text"><value>전체 화면</value></data><data name="CameraCaptions.Text"><value>카메라 및 실시간 자막…</value></data><data name="Preferences.Text"><value>환경 설정…</value></data>
   <data name="CueStart.Header"><value>시작 (µs)</value></data><data name="CueEnd.Header"><value>끝 (µs)</value></data><data name="CueDuration.Header"><value>길이 (µs)</value></data><data name="LoadSubtitleButton.Label"><value>자막 불러오기</value></data><data name="SaveSubtitleButton.Label"><value>자막 저장</value></data><data name="AddCueButton.Label"><value>추가</value></data><data name="SplitCueButton.Label"><value>분할</value></data><data name="DeleteCueButton.Label"><value>삭제</value></data><data name="DeleteAllCuesButton.Label"><value>모두 삭제</value></data><data name="UndoButton.Label"><value>실행 취소</value></data><data name="RedoButton.Label"><value>다시 실행</value></data>
 <data name="ParentButton.Label"><value>상위</value></data><data name="RefreshCommand.Label"><value>새로 고침</value></data><data name="WebDavServersPanelLabel.Text"><value>서버</value></data><data name="WebDavNoServersText.Text"><value>추가된 서버가 없습니다</value></data>
@@ -370,4 +370,18 @@ SHA-256: {3}
   <data name="SubtitleEditModeMenu.Text" xml:space="preserve"><value>자막 편집</value></data>
   <data name="RetranslateCueButton.Content"><value>다시 번역</value></data>
   <data name="StatusAiBusy"><value>다른 AI 작업이 실행 중입니다. 기다리거나 먼저 취소하세요.</value></data>
+  <data name="MergeCueButton.Label"><value>병합</value></data>
+  <data name="AiRecognizeLabel.Text"><value>인식</value></data>
+  <data name="AiTranslateLabel.Text"><value>번역</value></data>
+  <data name="AiFeatureOff"><value>꺼짐</value></data>
+  <data name="AiFeatureOn"><value>켜짐</value></data>
+  <data name="AiFeatureRecognitionRunning"><value>인식 중</value></data>
+  <data name="AiFeatureTranslationRunning"><value>번역 중</value></data>
+  <data name="TooltipAiFeatureToggle"><value>{0} 자막: {1} (클릭하여 전환)</value></data>
+  <data name="StatusSelectCueToSplit"><value>먼저 분할할 자막을 선택하세요</value></data>
+  <data name="StatusSelectCuesToMerge"><value>먼저 병합할 자막을 선택하세요</value></data>
+  <data name="StatusNoNextCueToMerge"><value>병합할 다음 자막이 없습니다</value></data>
+  <data name="StatusSelectConsecutiveCues"><value>연속된 자막을 선택하여 병합하세요</value></data>
+  <data name="StatusSubtitleSplit"><value>두 개의 자막으로 분할했습니다</value></data>
+  <data name="StatusSubtitlesMerged"><value>선택한 자막을 병합했습니다</value></data>
 </root>

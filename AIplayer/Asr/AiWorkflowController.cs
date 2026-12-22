@@ -44,6 +44,7 @@ internal interface IAiWorkflowHost
     void SetStatus(string message);
     void SetCompleteSubtitleExportState(bool ready);
     void SetAiOperationRunning(bool running);
+    void SetAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning);
     Task<ContentDialogResult> ShowDialogAsync(string title, object content, string primaryText);
     Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog);
     Task ShowMessageAsync(string title, string message);
@@ -76,6 +77,9 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     private bool _autoFillCancelledByUser;
     private long? _lastAutoFillStartMicroseconds;
     private bool _completeSubtitleReady;
+    private bool _generationRunning;
+    private bool _translationRunning;
+    private readonly HashSet<Guid> _pendingRetranslationIds = [];
 
     public AiWorkflowController(IAiWorkflowHost host, MpvPlaybackEngine playback, bool generateEnabled, bool translateEnabled)
     {
@@ -114,10 +118,14 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         TranslateEnabled = translateEnabled;
         if (!generateEnabled) _autoFillScheduled = false;
         RefreshCompletionState();
+        PublishFeatureState();
     }
+
+    public void RefreshFeatureState() => PublishFeatureState();
 
     public void OnDocumentChanged()
     {
+        _pendingRetranslationIds.Clear();
         _subtitleCoverage.Clear();
         _translationCompleted = false;
         _lastAutoFillStartMicroseconds = null;
@@ -128,6 +136,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
 
     public void ResetForMedia()
     {
+        _pendingRetranslationIds.Clear();
         _subtitleCoverage.Clear();
         _translationCompleted = false;
         _autoFillScheduled = false;
@@ -143,6 +152,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     {
         GenerateEnabled = enabled;
         _host.Settings.Asr.GenerateSubtitles = enabled;
+        PublishFeatureState();
         if (!enabled)
         {
             _autoFillScheduled = false;
@@ -158,6 +168,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     {
         TranslateEnabled = enabled;
         _host.Settings.Llm.TranslateSubtitles = enabled;
+        PublishFeatureState();
         if (!enabled || _host.Document.HasCompletedFileSubtitles) return;
         _host.SetSubtitleDisplayMode(SubtitleDisplayMode.Translation, refreshOverlay: false);
         _translationCompleted = false;
@@ -182,6 +193,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     public async Task CancelAsync()
     {
         CancelPendingSeekRestart();
+        _pendingRetranslationIds.Clear();
         _autoFillCancelledByUser = true;
         _autoFillScheduled = false;
         var operations = new[] { _pipelineTask, _summaryTask, _retranslationTask };
@@ -230,6 +242,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     public void CancelWithRetry()
     {
         CancelPendingSeekRestart();
+        _pendingRetranslationIds.Clear();
         if (_operationCancellation is null) return;
         var kind = _summaryTask is { IsCompleted: false } ? AiRetryOperationKind.Summary
             : _activeRetranslationIds is not null ? AiRetryOperationKind.Retranslation
@@ -374,6 +387,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             FormattableString.Invariant($"start={startMicroseconds}us end={(endMicroseconds.HasValue ? endMicroseconds.Value.ToString() + "us" : "EOF")} generate={generate} translate={translate} preserve={continueExistingResults || requestedStartMicroseconds.HasValue && !waitForMediaReady}"));
 
         _operationCancellation = new CancellationTokenSource();
+        _generationRunning = generate;
+        _translationRunning = translate;
         RefreshOperationMenus();
         var combineProgress = generate && translate;
         if (combineProgress) _combinedProgress.Begin();
@@ -403,10 +418,15 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                     source = temporaryInput;
                 }
                 _translationCompleted = await GenerateSubtitlesAsync(source, startMicroseconds, token, preserveExisting, endMicroseconds);
+                _generationRunning = false;
+                _translationRunning = false;
+                RefreshOperationMenus();
             }
             if (TranslateEnabled && !_translationCompleted)
             {
                 translating = true;
+                _translationRunning = true;
+                RefreshOperationMenus();
                 _translationCompleted = await TranslateSubtitlesAsync(
                     startMicroseconds, token, includeAllMissing: !generate || preserveExisting && !continueExistingResults);
             }
@@ -432,6 +452,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 try { File.Delete(temporaryInput); }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
             if (combineProgress) _combinedProgress.End();
+            _generationRunning = false;
+            _translationRunning = false;
             _operationCancellation?.Dispose();
             _operationCancellation = null;
             RefreshOperationMenus();
