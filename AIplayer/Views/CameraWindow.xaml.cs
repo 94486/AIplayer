@@ -267,7 +267,7 @@ public sealed partial class CameraWindow : Window
             SetStatus(L("LiveCaptionsTitle"), L("ListeningMessage"), InfoBarSeverity.Success);
         }
         catch (UnauthorizedAccessException) { CaptionButton.IsEnabled = true; SetStatus(L("MicrophonePermissionTitle"), L("MicrophonePermissionMessage"), InfoBarSeverity.Error); }
-        catch (Exception exception) { CaptionButton.IsEnabled = true; SetStatus(L("LiveAsrErrorTitle"), exception.Message, InfoBarSeverity.Error); }
+        catch (Exception exception) { CaptionButton.IsEnabled = true; SetStatus(L("LiveAsrErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error); }
     }
 
     private void UpdateAsrModelProgress(AsrEvent update)
@@ -330,7 +330,7 @@ public sealed partial class CameraWindow : Window
             : fallback;
     }
 
-    private void OnLiveFailed(object? sender, Exception exception) => DispatcherQueue.TryEnqueue(() => SetStatus(L("LiveAsrErrorTitle"), exception.Message, InfoBarSeverity.Error));
+    private void OnLiveFailed(object? sender, Exception exception) => DispatcherQueue.TryEnqueue(() => SetStatus(L("LiveAsrErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error));
     private void OnRecordingTimerTick(DispatcherQueueTimer sender, object args)
     {
         var elapsed = GetRecordingElapsed();

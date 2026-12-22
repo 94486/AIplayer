@@ -37,7 +37,7 @@ public sealed partial class WindowsCaptionWindow
             catch (Exception exception)
             {
                 TranslateButton.IsChecked = false;
-                SetStatus(L("WindowsCaptionErrorTitle"), exception.Message, InfoBarSeverity.Error);
+                SetStatus(L("WindowsCaptionErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error);
                 return;
             }
             _translating = true;
@@ -175,7 +175,7 @@ public sealed partial class WindowsCaptionWindow
         catch (Exception exception)
         {
             await AppLog.WriteAsync("error", "captions", "CAPTION_TRANSLATION_ERROR", exception.Message, exception);
-            DispatcherQueue.TryEnqueue(() => SetStatus(L("WindowsCaptionErrorTitle"), exception.Message, InfoBarSeverity.Error));
+            DispatcherQueue.TryEnqueue(() => SetStatus(L("WindowsCaptionErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error));
             return string.Empty;
         }
     }

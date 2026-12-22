@@ -23,8 +23,13 @@ public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translat
             throw new InvalidOperationException("Batch subtitle translation was requested without a translator.");
         progress?.Report(new(null, BatchSubtitleStage.Loading));
         await engine.StartAsync(AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory), cancellationToken).ConfigureAwait(false);
-        await engine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
-            settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (engine is AsrWorkerClient runtimeClient)
+            await runtimeClient.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
+                settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), settings.Asr.AlignerDevice,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
+        else
+            await engine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
+                settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
         var segmentation = settings.Subtitle.Segmentation;
         var options = new AsrSegmentationOptions(segmentation.MinimumCueSeconds, segmentation.MaximumCueSeconds,
             segmentation.MaximumLines, segmentation.TargetCharactersPerLine, segmentation.SilenceSplitSeconds,
@@ -90,7 +95,7 @@ public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translat
             }
             catch (Exception exception)
             {
-                progress?.Report(new(path, BatchSubtitleStage.Failed, OriginalPath: originalPath, TranslationPath: translationPath, Error: exception.Message));
+                progress?.Report(new(path, BatchSubtitleStage.Failed, OriginalPath: originalPath, TranslationPath: translationPath, Error: UserErrorFormatter.MessageKey(exception)));
             }
         }
     }

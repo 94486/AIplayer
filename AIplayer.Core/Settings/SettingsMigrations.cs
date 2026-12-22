@@ -22,6 +22,7 @@ public static class SettingsMigrations
         new(12, MigrateToVersion12DevicePreset),
         new(13, MigrateToVersion13CompactPlayerLayout),
         new(14, MigrateToVersion14WorkspaceMode),
+        new(15, MigrateToVersion15AlignerDevice),
     ];
 
     /// <summary>
@@ -120,5 +121,13 @@ public static class SettingsMigrations
         settings.Window.WorkspaceMode = settings.Window.IsRightPanelVisible || settings.Window.IsBottomPanelVisible
             ? WorkspaceMode.SubtitleEdit
             : WorkspaceMode.Player;
+    }
+
+    // Schema 15: the forced aligner device is explicit. Auto follows the effective ASR
+    // device (previously the aligner always preferred CUDA whenever a driver existed).
+    private static void MigrateToVersion15AlignerDevice(AppSettings settings)
+    {
+        settings.Asr ??= new AsrSettings();
+        settings.Asr.AlignerDevice = AsrAlignerDevice.Auto;
     }
 }

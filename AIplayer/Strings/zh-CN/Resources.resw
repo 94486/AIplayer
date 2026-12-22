@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>文件</value></data>
@@ -661,4 +661,58 @@ SHA-256：{3}
   <data name="StatusSelectConsecutiveCues"><value>请选择连续的字幕进行合并</value></data>
   <data name="StatusSubtitleSplit"><value>已拆分为两条字幕</value></data>
   <data name="StatusSubtitlesMerged"><value>已合并所选字幕</value></data>
+  <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>常用</value></data>
+  <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>高级</value></data>
+  <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>诊断</value></data>
+  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>对齐器设备</value></data>
+  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>跟随识别设备</value></data>
+  <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>运行状态与诊断</value></data>
+  <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>展示实际生效的后端、内存占用和最近性能记录。</value></data>
+  <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>刷新</value></data>
+  <data name="DiagnosticsExportButton.Content" xml:space="preserve"><value>导出日志</value></data>
+  <data name="DiagnosticsOpenLogsButton.Content" xml:space="preserve"><value>打开日志目录</value></data>
+  <data name="SettingsDiagnosticsRecentTitle.Text" xml:space="preserve"><value>最近性能记录</value></data>
+  <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU 显存：{0} MiB（已用 {1} MiB，空闲 {2} MiB）</value></data>
+  <data name="DiagnosticsNoGpu" xml:space="preserve"><value>未检测到 NVIDIA GPU 显存信息</value></data>
+  <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>语音识别：{0}（{1}）</value></data>
+  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>对齐器：{0}</value></data>
+  <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>翻译：{0}（{1}，{2} 个线程）</value></data>
+  <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>进程内存：工作集 {0} MiB，专用 {1} MiB</value></data>
+  <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>回退原因：{0}</value></data>
+  <data name="DiagnosticsNone" xml:space="preserve"><value>无</value></data>
+  <data name="DiagnosticsSummaryFormat" xml:space="preserve"><value>会话 {0} · ASR 样本 {1} · 翻译样本 {2} · 平均 RTF {3} · 平均翻译 {4} 字符/秒 · 最近工作集 {5} MiB · 最近显存 {6} MiB · 最后记录 {7}</value></data>
+  <data name="DiagnosticsLogPathFormat" xml:space="preserve"><value>性能日志：{0}</value></data>
+  <data name="DiagnosticsRecentEmpty" xml:space="preserve"><value>尚无性能记录；完成一次识别或翻译后会显示在这里。</value></data>
+  <data name="DiagnosticsRecentLineFormat" xml:space="preserve"><value>{0} · {1} · {2} · {3} / {4} / {5} · RTF {6} · {7}</value></data>
+  <data name="DiagnosticsSuccess" xml:space="preserve"><value>成功</value></data>
+  <data name="DiagnosticsCancelled" xml:space="preserve"><value>已取消</value></data>
+  <data name="DiagnosticsFailed" xml:space="preserve"><value>失败</value></data>
+  <data name="DiagnosticsLoadErrorTitle" xml:space="preserve"><value>无法读取运行状态</value></data>
+  <data name="DiagnosticsExportFailedTitle" xml:space="preserve"><value>导出失败</value></data>
+  <data name="DiagnosticsExportSuccessTitle" xml:space="preserve"><value>已导出</value></data>
+  <data name="DiagnosticsExportFailedMessage" xml:space="preserve"><value>无法写入所选目录，请检查文件夹权限后重试。</value></data>
+  <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>已导出到：{0}</value></data>
+  <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>无法打开日志目录</value></data>
+  <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>无法打开日志目录，请检查文件夹是否存在或是否有访问权限。</value></data>
+  <data name="AiRuntimeWorking" xml:space="preserve"><value>运行中</value></data>
+  <data name="AiRuntimeReady" xml:space="preserve"><value>已就绪</value></data>
+  <data name="AiRuntimeIdle" xml:space="preserve"><value>空闲</value></data>
+  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>对齐器</value></data>
+  <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>未加载</value></data>
+  <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI 运行状态</value></data>
+  <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU 显存：{0} MiB（已用 {1}，空闲 {2}）</value></data>
+  <data name="AiRuntimeTooltipClick" xml:space="preserve"><value>点击打开语音与翻译设置</value></data>
+  <data name="SummaryKindShort" xml:space="preserve"><value>简短摘要</value></data>
+  <data name="SummaryKindDetailed" xml:space="preserve"><value>详细摘要</value></data>
+  <data name="AiErrorTitle" xml:space="preserve"><value>AI 操作失败</value></data>
+  <data name="ErrorAsrModelMissing" xml:space="preserve"><value>未找到语音识别模型，请在设置中导入离线资源包或检查模型路径。</value></data>
+  <data name="ErrorAsrModelFormat" xml:space="preserve"><value>语音识别模型文件格式不受支持或已损坏，请重新导入离线资源包。</value></data>
+  <data name="ErrorAsrLoad" xml:space="preserve"><value>无法加载语音识别模型，请确认显存或内存充足后重试。</value></data>
+  <data name="ErrorAsrConfiguration" xml:space="preserve"><value>当前语音识别设备或精度配置不可用，请调整设备设置或让程序自动选择。</value></data>
+  <data name="ErrorAsrTranscribe" xml:space="preserve"><value>语音识别处理失败，请检查音频文件后重试。</value></data>
+  <data name="ErrorAsrGeneric" xml:space="preserve"><value>语音识别失败，请重试或查看诊断信息。</value></data>
+  <data name="ErrorTranslationProvider" xml:space="preserve"><value>翻译服务不可用或返回错误，请检查翻译引擎配置后重试。</value></data>
+  <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>网络请求超时或连接中断，请检查网络与超时设置后重试。</value></data>
+  <data name="ErrorFileAccess" xml:space="preserve"><value>无法读取或写入文件，请检查路径是否存在以及访问权限。</value></data>
+  <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 处理失败，请重试或查看诊断信息。</value></data>
 </root>

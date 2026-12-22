@@ -27,6 +27,8 @@
 - VoxNexus 使用 `--n-gpu-layers -1` 启用 GPU（需 CUDA 版 CLI）；当前绿色包内置 CPU 版 CLI，应用按运行时目录是否存在 `ggml-cuda*.dll` 识别 GPU 后端，随包环境预设与设置摘要如实显示 CPU，`Auto`/显式 `GPU` 启动失败都会回退 CPU。
 - `ThreadBudget` 统一协调 ASR 与翻译线程，为 mpv 解码/渲染和 UI 保留 CPU 余量。
 - `InferenceMetrics` 以 EWMA 统计 ASR 延迟、RTF（实时因子）、翻译字符/秒，并驱动自适应实时解码间隔（600 ms / 1.2 s 起步，上限 3 s）。
+- `RuntimeResourceGovernor` 在模型加载前按可用显存做预算：显存紧张时先把对齐器降到 CPU，仍不足再把 ASR 降到 CPU；对齐器默认跟随 ASR，也可在设置页单独指定 Auto / CPU / CUDA，切换模型或关闭会话时释放缓存。播放器底部的 AI 状态条实时显示当前 ASR / 对齐器 / 翻译后端、RTF 与 cps，点击可打开语音识别设置。
+- 性能遥测异步写入 `Logs/performance.jsonl`（按 5 MiB 轮转，可在设置「诊断」层查看摘要与导出，或在设置中关闭）；模型与设备不变时可直接对照历史 RTF/延迟。
 - 实测数据（RTF、显存/内存占用、推荐配置）见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)；当前模型清单、量化格式、文件大小与分场景内存/显存估算见 [`docs/MODELS_AND_MEMORY.md`](docs/MODELS_AND_MEMORY.md)；本次绿色包的完整验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
 | 本机示例（i7-14650HX + Tesla T10 16 GB） | 结果 |
@@ -98,6 +100,9 @@ dotnet build AIplayer.slnx -c Debug -warnaserror
 # 2. 运行单元测试（优先 dotnet test，受限环境自动回退进程内 runner）
 pwsh .\scripts\test.ps1
 
+# 3. UI 自动化冒烟（先构建 Debug；使用临时设置/日志目录，不触碰真实数据）
+pwsh .\scripts\ui-smoke.ps1
+
 # 3. 准备运行时与模型（二选一：从已有目录拷贝，或按 dependencies.json 下载）
 .\scripts\fetch-deps.ps1 -FromDirectory D:\path\to\asr-worker-parent
 # .\scripts\fetch-deps.ps1 -Download
@@ -117,7 +122,7 @@ pwsh .\scripts\test.ps1
 
 解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
-测试覆盖：设置迁移与并发保存、纯本地 Provider Factory 边界、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性、XAML `x:Uid` 资源匹配与未引用资源键检查等。
+测试覆盖：设置迁移与并发保存、纯本地 Provider Factory 边界、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、VRAM 预算/降级与对齐器设备迁移、性能遥测、错误文案映射、RTF/吞吐指标、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性、XAML `x:Uid` 资源匹配与未引用资源键检查等。
 
 ## 字体与界面
 - 默认界面字体 `Noto Sans CJK JP`（可在设置页更换）；默认字幕字体同为 `Noto Sans CJK JP`。

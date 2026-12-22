@@ -92,7 +92,7 @@
                             <TextBlock x:Uid="PreferencesTitle" Text="Preferences" FontSize="10.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
                         </StackPanel>
                     </StackPanel>
-                    <ListView x:Name="SettingsSectionList" Grid.Row="1" SelectionMode="Single" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView x:Name="SettingsSectionList" AutomationProperties.AutomationId="SettingsSectionList" Grid.Row="1" SelectionMode="Single" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource SettingsNavItemStyle}" />
                         </ListView.ItemContainerStyle>
@@ -131,21 +131,21 @@
                                 <TextBlock x:Uid="SettingsTranslationSection" Grid.Column="1" Text="Translation" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
                         </ListViewItem>
-                        <ListViewItem>
+                        <ListViewItem x:Name="CaptureNavItem" Tag="Advanced">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE722;" FontSize="14" VerticalAlignment="Center" />
                                 <TextBlock x:Uid="SettingsCaptureSection" Grid.Column="1" Text="Capture" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
                         </ListViewItem>
-                        <ListViewItem>
+                        <ListViewItem x:Name="NetworkNavItem" Tag="Advanced">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE774;" FontSize="14" VerticalAlignment="Center" />
                                 <TextBlock x:Uid="SettingsNetworkSection" Grid.Column="1" Text="Network" Style="{StaticResource SettingsNavTextStyle}" />
                             </Grid>
                         </ListViewItem>
-                        <ListViewItem>
+                        <ListViewItem x:Name="AssociationsNavItem" Tag="Advanced">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <FontIcon Glyph="&#xE71B;" FontSize="14" VerticalAlignment="Center" />
@@ -163,10 +163,18 @@
             <Grid Grid.Column="1" RowSpacing="0">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <Border Padding="28,18,28,10">
-                    <StackPanel Spacing="2">
-                        <TextBlock x:Uid="SettingsHeaderTitle" Text="Settings" FontSize="22" FontWeight="SemiBold" />
-                        <TextBlock x:Uid="SettingsHeaderSubtitle" Text="Tune playback, subtitles, local speech recognition and offline translation." FontSize="12" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Uid="SettingsHeaderTitle" Text="Settings" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock x:Uid="SettingsHeaderSubtitle" Text="Tune playback, subtitles, local speech recognition and offline translation." FontSize="12" Foreground="{ThemeResource RightPanelMutedTextBrush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button x:Uid="SettingsLayerCommon" x:Name="SettingsCommonButton" Tag="Common" Content="Common" Click="OnSettingsLayerClick" AutomationProperties.AutomationId="SettingsCommonButton" CornerRadius="8" />
+                            <Button x:Uid="SettingsLayerAdvanced" x:Name="SettingsAdvancedButton" Tag="Advanced" Content="Advanced" Click="OnSettingsLayerClick" AutomationProperties.AutomationId="SettingsAdvancedButton" CornerRadius="8" />
+                            <Button x:Uid="SettingsLayerDiagnostics" x:Name="SettingsDiagnosticsButton" Tag="Diagnostics" Content="Diagnostics" Click="OnSettingsLayerClick" AutomationProperties.AutomationId="SettingsDiagnosticsButton" CornerRadius="8" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
                 <Grid x:Name="SettingsBody" Grid.Row="1">
                     <!-- General -->
@@ -210,7 +218,7 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border Style="{StaticResource SettingsCardStyle}" Tag="Advanced">
                             <StackPanel>
                                 <TextBlock Text="{x:Bind PlaybackAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
                                 <Grid ColumnSpacing="20" RowSpacing="10">
@@ -239,7 +247,7 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border Style="{StaticResource SettingsCardStyle}" Tag="Advanced">
                             <StackPanel>
                                 <TextBlock Text="{x:Bind SubtitleAdvancedHeading}" Style="{StaticResource SettingsCardTitleStyle}" />
                                 <Grid ColumnSpacing="20" RowSpacing="10">
@@ -281,15 +289,16 @@
                                 <TextBlock x:Uid="AsrRuntimeSelectionDescription" x:Name="AsrRuntimeSelectionDescriptionText" Style="{StaticResource SettingsCardDescriptionStyle}" />
                                 <Grid ColumnSpacing="20" RowSpacing="10">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                     <TextBlock x:Uid="AsrModelChoiceSetting" Text="Speech recognition model" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrModelCombo" Grid.Column="1" ItemsSource="{x:Bind AsrModelOptions}" SelectionChanged="OnAsrModelSelectionChanged" />
                                     <TextBlock x:Uid="DeviceSetting" Grid.Row="1" Text="Device" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrDeviceCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind AsrDevices}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" SelectionChanged="OnAsrDeviceSelectionChanged" />
-                                    <TextBlock x:Uid="LanguageSetting" Grid.Row="2" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrLanguageBox" Grid.Row="2" Grid.Column="1" PlaceholderText="auto" />
-                                    <TextBlock x:Uid="ChunkDurationSetting" Grid.Row="3" Text="Chunk duration (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="3" Grid.Column="1" Minimum="5" Maximum="30" />
-                                    <CheckBox x:Uid="VadSetting" x:Name="VadCheck" Grid.Row="4" Grid.Column="1" Content="Use Silero VAD" VerticalAlignment="Center" />
-                                    <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="5" Text="Captions during playback" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
-                                    <TextBlock x:Name="AsrAccelerationSummaryText" Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,2,0,0" />
-                                    <Expander x:Uid="SettingsAdvancedModelRuntime" Grid.Row="7" Grid.ColumnSpan="2" Header="Model files and runtime" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
+                                    <TextBlock x:Uid="AlignerDeviceSetting" Grid.Row="2" Text="Forced aligner device" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AlignerDeviceCombo" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Bind AsrAlignerDevices}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" SelectionChanged="OnAlignerDeviceSelectionChanged" AutomationProperties.AutomationId="AlignerDeviceCombo" />
+                                    <TextBlock x:Uid="LanguageSetting" Grid.Row="3" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrLanguageBox" Grid.Row="3" Grid.Column="1" PlaceholderText="auto" />
+                                    <TextBlock x:Uid="ChunkDurationSetting" Grid.Row="4" Text="Chunk duration (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="4" Grid.Column="1" Minimum="5" Maximum="30" />
+                                    <CheckBox x:Uid="VadSetting" x:Name="VadCheck" Grid.Row="5" Grid.Column="1" Content="Use Silero VAD" VerticalAlignment="Center" />
+                                    <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="6" Text="Captions during playback" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="6" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
+                                    <TextBlock x:Name="AsrAccelerationSummaryText" Grid.Row="7" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,2,0,0" />
+                                    <Expander x:Uid="SettingsAdvancedModelRuntime" Tag="Advanced" Grid.Row="8" Grid.ColumnSpan="2" Header="Model files and runtime" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
                                         <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -313,7 +322,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="AsrInstallStatusText" Style="{StaticResource SettingsSectionNoteStyle}" />
                                 <ProgressBar x:Name="AsrInstallProgressBar" Minimum="0" Maximum="100" Visibility="Collapsed" />
-                                <Expander x:Uid="SettingsAdvancedResourceFolder" Header="Resource folder" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                <Expander x:Uid="SettingsAdvancedResourceFolder" Tag="Advanced" Header="Resource folder" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                                     <StackPanel Spacing="8" Margin="0,6,0,4">
                                         <TextBlock x:Uid="AsrWorkerFolderSetting" Text="asr-worker folder" Style="{StaticResource SettingsRowLabelStyle}" />
                                         <Grid ColumnSpacing="8">
@@ -345,7 +354,7 @@
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                             <TextBlock x:Uid="VoxNexusAccelerationSetting" Text="VoxNexus acceleration" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="VoxNexusAccelerationCombo" Grid.Column="1" ItemsSource="{x:Bind VoxNexusAccelerationModes}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" SelectionChanged="OnVoxNexusAccelerationChanged" />
-                                            <Expander x:Uid="SettingsAdvancedVoxNexus" Grid.Row="1" Grid.ColumnSpan="2" Header="VoxNexus paths" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,4,0,0">
+                                            <Expander x:Uid="SettingsAdvancedVoxNexus" Tag="Advanced" Grid.Row="1" Grid.ColumnSpan="2" Header="VoxNexus paths" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,4,0,0">
                                                 <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -366,7 +375,7 @@
                                             <TextBlock x:Uid="ApiKeySetting" Grid.Row="4" Text="API key" Style="{StaticResource SettingsRowLabelStyle}" /><Grid Grid.Row="4" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><PasswordBox x:Uid="ApiKeyInput" x:Name="ApiKeyBox" PlaceholderText="Stored in Windows Credential Manager" /><Button x:Uid="ClearApiKeyButton" Grid.Column="1" Content="Clear stored key" Click="OnClearApiKeyClick" /></Grid>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0">
+                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0" Tag="Advanced">
                                         <TextBlock x:Uid="SettingsGlossaryTitle" Text="Glossary (optional)" Style="{StaticResource SettingsRowLabelStyle}" />
                                         <TextBlock x:Uid="SettingsGlossaryDescription" Text="One 原文=译文 pair per line. Terms are shielded before translation and restored afterwards; lines starting with # are ignored." Style="{StaticResource SettingsSectionNoteStyle}" />
                                         <TextBox x:Uid="SettingsGlossaryBox" x:Name="GlossaryBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="104" MaxHeight="200" MaxWidth="2000" />
@@ -436,6 +445,31 @@
                                     <Button x:Uid="UnregisterAndUnloadButton" x:Name="UnregisterAndUnloadButton" Content="Unregister and unload DLLs" Click="OnUnregisterAndUnloadClick" />
                                     <Button x:Uid="OpenDefaultAppsButton" Content="Open Windows default apps" Style="{StaticResource AccentButtonStyle}" Click="OnOpenDefaultAppsClick" />
                                 </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel></ScrollViewer>
+
+                    <!-- Diagnostics -->
+                    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" x:Name="DiagnosticsSection" Visibility="Collapsed"><StackPanel Spacing="12" Padding="22,4,22,22">
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel Spacing="12">
+                                <TextBlock x:Uid="SettingsDiagnosticsTitle" Text="Runtime and diagnostics" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock x:Uid="SettingsDiagnosticsDescription" Text="Shows the backend that is actually active, memory use and recent performance sessions." Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="DiagnosticsRefreshButton" x:Name="DiagnosticsRefreshButton" Content="Refresh" Click="OnDiagnosticsRefreshClick" AutomationProperties.AutomationId="DiagnosticsRefreshButton" CornerRadius="8" />
+                                    <Button x:Uid="DiagnosticsExportButton" x:Name="DiagnosticsExportButton" Content="Export logs" Click="OnDiagnosticsExportClick" AutomationProperties.AutomationId="DiagnosticsExportButton" CornerRadius="8" />
+                                    <Button x:Uid="DiagnosticsOpenLogsButton" x:Name="DiagnosticsOpenLogsButton" Content="Open log folder" Click="OnDiagnosticsOpenLogsClick" AutomationProperties.AutomationId="DiagnosticsOpenLogsButton" CornerRadius="8" />
+                                </StackPanel>
+                                <InfoBar x:Name="DiagnosticsInfoBar" IsOpen="False" />
+                                <TextBlock x:Name="DiagnosticsRuntimeText" AutomationProperties.AutomationId="DiagnosticsRuntimeText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                <TextBlock x:Name="DiagnosticsPerformanceSummaryText" AutomationProperties.AutomationId="DiagnosticsPerformanceSummaryText" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource SettingsSectionNoteStyle}" />
+                                <TextBlock x:Name="DiagnosticsLogPathText" AutomationProperties.AutomationId="DiagnosticsLogPathText" TextWrapping="Wrap" IsTextSelectionEnabled="True" Style="{StaticResource SettingsSectionNoteStyle}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <StackPanel Spacing="10">
+                                <TextBlock x:Uid="SettingsDiagnosticsRecentTitle" Text="Recent performance sessions" Style="{StaticResource SettingsCardTitleStyle}" />
+                                <TextBlock x:Name="DiagnosticsRecentText" AutomationProperties.AutomationId="DiagnosticsRecentText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                             </StackPanel>
                         </Border>
                     </StackPanel></ScrollViewer>

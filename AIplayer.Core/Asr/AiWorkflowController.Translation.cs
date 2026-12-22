@@ -1,4 +1,5 @@
 using AIplayer.Diagnostics;
+using AIplayer.Hardware;
 using AIplayer.Llm;
 using AIplayer.Llm.Providers;
 using AIplayer.Media;
@@ -7,11 +8,7 @@ using AIplayer.Playback;
 using AIplayer.Settings;
 using AIplayer.Subtitle;
 using AIplayer.Subtitle.Editing;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel.DataTransfer;
+using System.Diagnostics;
 using System.Threading.Channels;
 
 namespace AIplayer.Asr;
@@ -163,17 +160,21 @@ internal sealed partial class AiWorkflowController
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!ReferenceEquals(_host.Document, targetDocument)) return Task.CompletedTask;
-        if (_host.DispatcherQueue.HasThreadAccess)
+        if (_host.IsOnUiThread)
         {
             Apply();
             return Task.CompletedTask;
         }
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        try
         {
-            try { Apply(); completion.SetResult(); }
-            catch (Exception exception) { completion.SetException(exception); }
-        })) completion.SetException(new InvalidOperationException("The translation result could not be dispatched to the UI thread."));
+            _host.PostToUi(() =>
+            {
+                try { Apply(); completion.SetResult(); }
+                catch (Exception exception) { completion.SetException(exception); }
+            }, AiUiPriority.Low);
+        }
+        catch (Exception exception) { completion.SetException(exception); }
         return completion.Task;
 
         void Apply()
@@ -284,6 +285,10 @@ internal sealed partial class AiWorkflowController
         var sourceSnapshots = targets.ToDictionary(cue => cue.Id, cue => cue.Text);
         var appliedCount = 0;
         SetTranslationProgressStatus(0, targets.Length);
+        var telemetryStarted = Stopwatch.StartNew();
+        var telemetrySessionId = Guid.NewGuid().ToString("N");
+        var telemetryErrorCode = (string?)null;
+        var telemetryCancelled = false;
         try
         {
             var provider = CreateLlmProvider();
@@ -302,14 +307,21 @@ internal sealed partial class AiWorkflowController
             await AppLog.WriteAsync("info", "translation", "RETRANSLATION_COMPLETED",
                 $"Retranslated {appliedCount}/{targets.Length} manually edited cues.");
         }
-        catch (OperationCanceledException) { _host.SetStatus(L("StatusTranslationCancelled")); }
+        catch (OperationCanceledException)
+        {
+            telemetryCancelled = true;
+            _host.SetStatus(L("StatusTranslationCancelled"));
+        }
         catch (Exception exception)
         {
-            _host.SetStatus($"AI_ERROR: {exception.Message}");
+            telemetryErrorCode = "RETRANSLATION_ERROR";
+            _host.SetStatus(L(UserErrorFormatter.MessageKey(exception)));
             await AppLog.WriteAsync("error", "translation", "RETRANSLATION_ERROR", exception.Message, exception);
         }
         finally
         {
+            RecordPipelineSession(telemetrySessionId, telemetryStarted.Elapsed, appliedCount > 0, telemetryCancelled,
+                telemetryErrorCode, "translation_retry");
             if (ReferenceEquals(_operationCancellation, cancellation)) _operationCancellation = null;
             _activeRetranslationIds = null;
             _translationRunning = false;
@@ -318,10 +330,10 @@ internal sealed partial class AiWorkflowController
     }
 
     private Task DispatchSubtitleUiAsync(Action action, SubtitleDocument targetDocument, CancellationToken cancellationToken,
-        DispatcherQueuePriority priority = DispatcherQueuePriority.Low)
+        AiUiPriority priority = AiUiPriority.Low)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_host.DispatcherQueue.TryEnqueue(priority, () =>
+        void Run()
         {
             try
             {
@@ -331,7 +343,14 @@ internal sealed partial class AiWorkflowController
             }
             catch (OperationCanceledException) { completion.TrySetCanceled(cancellationToken); }
             catch (Exception exception) { completion.TrySetException(exception); }
-        })) completion.TrySetException(new InvalidOperationException("The subtitle result could not be dispatched to the UI thread."));
+        }
+        if (_host.IsOnUiThread)
+        {
+            Run();
+            return completion.Task;
+        }
+        try { _host.PostToUi(Run, priority); }
+        catch (Exception exception) { completion.TrySetException(exception); }
         return completion.Task;
     }
 
@@ -359,46 +378,15 @@ internal sealed partial class AiWorkflowController
             var progress = new Progress<double>(value => _host.SetStatus(F("StatusSummarizing", value)));
             var summary = await service.SummarizeAsync(track.Cues, summaryKind,
                 _host.Settings.Llm.TranslationLanguage.Trim(), progress, cancellationToken: cancellation.Token);
-            var width = Math.Min(480, Math.Max(240, _host.ViewWidth - 96));
-            var height = Math.Clamp(_host.ViewHeight - 440, 140, 280);
-            var output = new TextBlock
-            {
-                Text = summary, TextWrapping = TextWrapping.Wrap, Width = Math.Max(200, width - 32)
-            };
-            var viewer = new ScrollViewer
-            {
-                Content = output, Width = width, MaxWidth = width, Height = height,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                HorizontalScrollMode = ScrollMode.Disabled, VerticalScrollMode = ScrollMode.Auto,
-                Padding = new Thickness(4, 0, 4, 0)
-            };
-            var copyButton = new Button
-            {
-                Content = new SymbolIcon(Symbol.Copy), Width = 40, Height = 40,
-                Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right
-            };
-            ToolTipService.SetToolTip(copyButton, L("Copy.Text"));
-            AutomationProperties.SetName(copyButton, L("Copy.Text"));
-            copyButton.Click += (_, _) =>
-            {
-                var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
-                package.SetText(summary);
-                Clipboard.SetContent(package);
-            };
-            var content = new StackPanel { Width = width, Spacing = 8 };
-            content.Children.Add(viewer);
-            content.Children.Add(copyButton);
-            await _host.ShowDialogAsync(new ContentDialog
-            {
-                Title = L("TranscriptSummaryTitle"), Content = content, CloseButtonText = L("CloseButton")
-            });
+            await _host.ShowSummaryDialogAsync(L("TranscriptSummaryTitle"), summary);
             _host.SetStatus(L("StatusSummaryComplete"));
         }
         catch (OperationCanceledException) { _host.SetStatus(L("StatusSummaryCancelled")); }
-        catch (Exception exception) { await _host.ShowMessageAsync("LLM_ERROR", exception.Message); }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("error", "summary", "SUMMARY_ERROR", exception.Message, exception);
+            await _host.ShowMessageAsync(L("AiErrorTitle"), L(UserErrorFormatter.MessageKey(exception)));
+        }
         finally
         {
             if (ReferenceEquals(_operationCancellation, cancellation)) _operationCancellation = null;

@@ -1,4 +1,5 @@
 using AIplayer.Playback;
+using AIplayer.Llm;
 using AIplayer.Controllers;
 using AIplayer.Subtitle;
 using AIplayer.Subtitle.Editing;
@@ -401,7 +402,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         if (_initialized) return;
         _initialized = true;
         InferenceMetrics.Updated += OnInferenceMetricsUpdated;
-        UpdateInferencePerfText();
+        UpdateAiRuntimeStatus();
         _chrome.UpdateTitleBarDragRegion();
         try
         {
@@ -610,7 +611,13 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     long IAiWorkflowHost.CurrentPlaybackPositionMicroseconds => CurrentPlaybackPositionMicroseconds;
     double IAiWorkflowHost.ViewWidth => RootGrid.ActualWidth;
     double IAiWorkflowHost.ViewHeight => RootGrid.ActualHeight;
-    DispatcherQueue IAiWorkflowHost.DispatcherQueue => DispatcherQueue;
+    bool IAiWorkflowHost.IsOnUiThread => DispatcherQueue.HasThreadAccess;
+    void IAiWorkflowHost.PostToUi(Action action, AiUiPriority priority)
+    {
+        if (DispatcherQueue.HasThreadAccess) action();
+        else DispatcherQueue.TryEnqueue(priority == AiUiPriority.Low ? DispatcherQueuePriority.Low : DispatcherQueuePriority.Normal, () => action());
+    }
+    string IAiWorkflowHost.Localize(string key) => LocalizationService.Get(key);
     void IAiWorkflowHost.BindDocument(SubtitleDocument document) => _subtitleSession.Bind(document);
     void IAiWorkflowHost.SetSubtitleDisplayMode(SubtitleDisplayMode displayMode, bool refreshOverlay) =>
         _subtitleTracks.SetDisplayMode(displayMode, refreshOverlay);
@@ -640,14 +647,70 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     }
     void IAiWorkflowHost.SetAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning) =>
         SyncAiFeatureState(generateEnabled, translateEnabled, generationRunning, translationRunning);
-    Task<ContentDialogResult> IAiWorkflowHost.ShowDialogAsync(string title, object content, string primaryText) =>
-        ShowDialogAsync(CreateDialog(title, content, primaryText));
-    Task<ContentDialogResult> IAiWorkflowHost.ShowDialogAsync(ContentDialog dialog)
+    Task<SummaryKind?> IAiWorkflowHost.PickSummaryKindAsync(string title, string header, string primaryText)
     {
-        dialog.XamlRoot ??= RootGrid.XamlRoot;
-        dialog.RequestedTheme = RootGrid.ActualTheme;
-        return ShowDialogAsync(dialog);
+        var choices = new ComboBox
+        {
+            Header = header,
+            MinWidth = 300,
+            SelectedIndex = 0,
+            ItemsSource = new[]
+            {
+                new ComboBoxItem { Content = LocalizationService.Get("SummaryKindShort"), Tag = SummaryKind.Short },
+                new ComboBoxItem { Content = LocalizationService.Get("SummaryKindDetailed"), Tag = SummaryKind.Detailed }
+            }
+        };
+        return PickAsync(choices, title, primaryText);
+
+        async Task<SummaryKind?> PickAsync(ComboBox combo, string dialogTitle, string primary)
+        {
+            var result = await ShowDialogAsync(CreateDialog(dialogTitle, combo, primary));
+            return result == ContentDialogResult.Primary && combo.SelectedItem is ComboBoxItem { Tag: SummaryKind kind }
+                ? kind
+                : null;
+        }
     }
+
+    async Task IAiWorkflowHost.ShowSummaryDialogAsync(string title, string summary)
+    {
+        var width = Math.Min(480, Math.Max(240, RootGrid.ActualWidth - 96));
+        var height = Math.Clamp(RootGrid.ActualHeight - 440, 140, 280);
+        var output = new TextBlock
+        {
+            Text = summary, TextWrapping = TextWrapping.Wrap, Width = Math.Max(200, width - 32)
+        };
+        var viewer = new ScrollViewer
+        {
+            Content = output, Width = width, MaxWidth = width, Height = height,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalScrollMode = ScrollMode.Disabled, VerticalScrollMode = ScrollMode.Auto,
+            Padding = new Thickness(4, 0, 4, 0)
+        };
+        var copyButton = new Button
+        {
+            Content = new SymbolIcon(Symbol.Copy), Width = 40, Height = 40,
+            Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(copyButton, LocalizationService.Get("Copy.Text"));
+        ToolTipService.SetToolTip(copyButton, LocalizationService.Get("Copy.Text"));
+        copyButton.Click += (_, _) =>
+        {
+            var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+            package.SetText(summary);
+            Clipboard.SetContent(package);
+        };
+        var content = new StackPanel { Width = width, Spacing = 8 };
+        content.Children.Add(viewer);
+        content.Children.Add(copyButton);
+        await ShowDialogAsync(new ContentDialog
+        {
+            Title = title, Content = content, CloseButtonText = LocalizationService.Get("CloseButton")
+        });
+    }
+
     Task IAiWorkflowHost.ShowMessageAsync(string title, string message) => ShowMessageAsync(title, message);
 
     [DllImport("user32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool ShowWindow(nint window, int command);

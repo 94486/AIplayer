@@ -1,4 +1,5 @@
 using AIplayer.Diagnostics;
+using AIplayer.Hardware;
 using AIplayer.Llm;
 using AIplayer.Llm.Providers;
 using AIplayer.Media;
@@ -7,12 +8,7 @@ using AIplayer.Playback;
 using AIplayer.Settings;
 using AIplayer.Subtitle;
 using AIplayer.Subtitle.Editing;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel.DataTransfer;
-using System.Threading.Channels;
+using System.Diagnostics;
 
 namespace AIplayer.Asr;
 
@@ -74,8 +70,8 @@ internal sealed partial class AiWorkflowController
                 : F("StatusGeneratingSubtitlesAndTranslating", progress.SubtitleProgress,
                     progress.TranslatedCount, progress.TranslationTotal));
         }
-        if (_host.DispatcherQueue.HasThreadAccess) Apply();
-        else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, Apply);
+        if (_host.IsOnUiThread) Apply();
+        else _host.PostToUi(Apply, AiUiPriority.Low);
     }
 
     private IReadOnlyList<SubtitleTimeRange> GetMissingSubtitleRanges(SubtitleTrack? track = null)
@@ -98,8 +94,8 @@ internal sealed partial class AiWorkflowController
             if (ready && announceComplete)
                 _host.SetStatus(WithInferenceSummary(F("StatusCompleteSubtitleReady", track?.Cues.Count ?? 0)));
         }
-        if (_host.DispatcherQueue.HasThreadAccess) Apply();
-        else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, Apply);
+        if (_host.IsOnUiThread) Apply();
+        else _host.PostToUi(Apply, AiUiPriority.Normal);
     }
 
     private void ScheduleAutoFillIfNeeded()
@@ -128,8 +124,8 @@ internal sealed partial class AiWorkflowController
             _autoFillScheduled = true;
             _ = ContinueAutoFillAsync(source, document, target.StartMicroseconds, target.EndMicroseconds);
         }
-        if (_host.DispatcherQueue.HasThreadAccess) Apply();
-        else _host.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, Apply);
+        if (_host.IsOnUiThread) Apply();
+        else _host.PostToUi(Apply, AiUiPriority.Normal);
     }
 
     private async Task ContinueAutoFillAsync(string source, SubtitleDocument document,
@@ -199,8 +195,13 @@ internal sealed partial class AiWorkflowController
         (retry.Kind != AiRetryOperationKind.SubtitlePipeline ||
          string.Equals(_playback.CurrentSource, retry.Source, StringComparison.OrdinalIgnoreCase));
 
-    private ILlmProvider CreateLlmProvider() =>
-        new LlmProviderFactory(new WindowsCredentialService()).Create(_host.Settings.Llm);
+    private ILlmProvider CreateLlmProvider()
+    {
+        var provider = new LlmProviderFactory(new WindowsCredentialService()).Create(_host.Settings.Llm);
+        if (provider is not VoxNexusProvider)
+            RuntimeResourceStatus.ReportTranslation(provider.Id, "External", 1);
+        return provider;
+    }
 
     private static long FindGenerationStartMicroseconds(SubtitleTrack track, long requestedStartMicroseconds)
     {
@@ -254,9 +255,64 @@ internal sealed partial class AiWorkflowController
         ? $"{bytes / 1_073_741_824d:0.00} GB"
         : $"{bytes / 1_048_576d:0.0} MB";
 
-    private static string L(string key) => Localization.LocalizationService.Get(key);
-    private static string F(string key, params object[] arguments) =>
-        string.Format(System.Globalization.CultureInfo.CurrentCulture, L(key), arguments);
+    private string L(string key) => _host.Localize(key);
+    private string F(string key, params object[] arguments) => _host.FormatLocalized(key, arguments);
+
+    private void RecordPipelineSession(string sessionId, TimeSpan elapsed, bool success, bool cancelled, string? errorCode,
+        string kind = "subtitle_pipeline")
+    {
+        try
+        {
+            var resource = RuntimeResourceStatus.Snapshot();
+            var settings = _host.Settings;
+            var track = _host.Document.ActiveTrack;
+            var asrDevice = _asrEngine.ActiveModelName is null
+                ? (settings.Asr.Device == AsrDevice.Cpu ? "CPU" : settings.Asr.Device == AsrDevice.Cuda ? "CUDA" : "Auto")
+                : (_asrEngine.SessionUsesGpu ? "CUDA" : "CPU");
+            var alignerDevice = _asrEngine.ActiveModelName is null
+                ? settings.Asr.AlignerDevice.ToString()
+                : $"{_asrEngine.ActiveAlignerDevice} ({(_asrEngine.AlignerUsesGpu ? "CUDA" : "CPU")})";
+            var translationBackend = resource.TranslationBackend
+                ?? (settings.Llm.Provider.Equals("VoxNexus", StringComparison.OrdinalIgnoreCase)
+                    ? settings.Llm.VoxNexusAcceleration.ToString()
+                    : "External");
+            PerformanceTelemetry.RecordSession(new PerformanceEvent
+            {
+                Timestamp = DateTimeOffset.UtcNow,
+                SessionId = sessionId,
+                Kind = kind,
+                Success = success,
+                Cancelled = cancelled,
+                DurationMs = (long)elapsed.TotalMilliseconds,
+                MediaDurationSeconds = Math.Round(Math.Max(0, _playback.Duration.TotalSeconds), 2),
+                AsrModel = _asrEngine.ActiveModelName ?? settings.Asr.Model.ToString(),
+                AsrDevice = asrDevice,
+                AlignerDevice = alignerDevice,
+                AsrMs = InferenceMetrics.AsrMs,
+                AsrRtf = InferenceMetrics.AsrRtf > 0 ? Math.Round(InferenceMetrics.AsrRtf, 4) : null,
+                TranslationProvider = settings.Llm.Provider,
+                TranslationBackend = translationBackend,
+                TranslationMs = InferenceMetrics.MtMs,
+                TranslationCharsPerSecond = InferenceMetrics.MtCharactersPerSecond > 0
+                    ? Math.Round(InferenceMetrics.MtCharactersPerSecond, 1)
+                    : null,
+                Cues = track?.Cues.Count ?? 0,
+                TranslatedCues = track?.Cues.Count(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText)) ?? 0,
+                WorkingSetMb = resource.WorkingSetMegabytes,
+                PrivateMb = resource.PrivateMemoryMegabytes,
+                GpuTotalMb = resource.Gpu?.TotalMegabytes,
+                GpuUsedMb = resource.Gpu?.UsedMegabytes,
+                GpuFreeMb = resource.Gpu?.FreeMegabytes,
+                FallbackReason = _asrEngine.LastFallbackReason ?? resource.FallbackReason,
+                ErrorCode = errorCode
+            });
+        }
+        catch (Exception exception)
+        {
+            // Telemetry must never fail a subtitle run.
+            AppLog.Swallow(exception);
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {

@@ -7,6 +7,9 @@ namespace AIplayer.Settings;
 public enum AppTheme { System, Light, Dark }
 public enum AppLanguage { Default, English, Korean, Japanese, Chinese }
 public enum AsrDevice { Auto, Cpu, Cuda }
+// Where the Qwen3 forced aligner runs. Auto follows the effective ASR device so a
+// CPU ASR choice never silently occupies the GPU; Cpu/Cuda allow an explicit override.
+public enum AsrAlignerDevice { Auto, Cpu, Cuda }
 public enum AsrPrecision { Auto, Float32, Float16, BFloat16, Int8 }
 public enum ThinkingLevel { Default, Off, Low, Medium, High, XHigh, Max }
 
@@ -32,7 +35,8 @@ public sealed class AppSettings
     // Schema 12 adds hardware-based ASR/translation presets and the Qwen3-ASR 0.6B model.
     // Schema 13 adds the compact player layout. Schema 14 records the workspace mode
     // (player vs. subtitle editing) so the two layouts switch and persist as one unit.
-    public const int CurrentSchemaVersion = 14;
+    // Schema 15 records the forced-aligner device (Auto follows the ASR device).
+    public const int CurrentSchemaVersion = 15;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -101,6 +105,7 @@ public sealed class AsrSettings
     public string? AlignerPath { get; set; } = DefaultAlignerId;
     public string CrispAsrRuntimeDirectory { get; set; } = AsrRuntimePaths.CrispAsrRuntimeDirectory;
     public AsrDevice Device { get; set; } = AsrDevice.Auto;
+    public AsrAlignerDevice AlignerDevice { get; set; } = AsrAlignerDevice.Auto;
     public AsrPrecision Precision { get; set; } = AsrPrecision.Auto;
     public string Language { get; set; } = "auto";
     public bool UseVad { get; set; } = true;

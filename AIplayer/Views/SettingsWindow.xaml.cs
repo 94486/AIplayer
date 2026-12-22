@@ -40,6 +40,8 @@ public sealed partial class SettingsWindow : Window
     private readonly HashSet<ListView> _loadingFontLists = [];
     private bool _settingFontSelection;
     private bool _syncingTranslationLanguage;
+    private readonly int _initialSectionIndex;
+    private readonly string _initialLayer;
     public IReadOnlyList<AppLanguageOption> Languages { get; } = LocalizationService.CreateLanguageOptions();
     public Array Themes { get; } = Enum.GetValues<AppTheme>();
     public Array HardwareDecoders { get; } = Enum.GetValues<HardwareDecoder>();
@@ -51,6 +53,7 @@ public sealed partial class SettingsWindow : Window
     public IReadOnlyList<string> AsrModelOptions { get; } = AsrModels.All.Select(model => model.ShortLabel).ToArray();
     public Array VoxNexusAccelerationModes { get; } = Enum.GetValues<VoxNexusAcceleration>();
     public Array AsrDevices { get; } = new[] { AsrDevice.Auto, AsrDevice.Cpu, AsrDevice.Cuda };
+    public Array AsrAlignerDevices { get; } = new[] { AsrAlignerDevice.Auto, AsrAlignerDevice.Cpu, AsrAlignerDevice.Cuda };
     public Array Precisions { get; } = new[] { AsrPrecision.Auto };
     public Array ThinkingLevels { get; } = Enum.GetValues<ThinkingLevel>();
     public IReadOnlyList<FileAssociationOption> AssociationOptions { get; } = WindowsFileAssociationService.SupportedExtensions.Select(extension => new FileAssociationOption(extension)).ToArray();
@@ -71,9 +74,11 @@ public sealed partial class SettingsWindow : Window
     public event EventHandler? DllUnloadRequested;
     public event EventHandler? RestartRequested;
 
-    public SettingsWindow(Window owner, Func<Task>? clearPlaybackHistory = null)
+    public SettingsWindow(Window owner, Func<Task>? clearPlaybackHistory = null, int initialSectionIndex = 0, string? initialLayer = null)
     {
         _clearPlaybackHistory = clearPlaybackHistory;
+        _initialSectionIndex = Math.Clamp(initialSectionIndex, 0, 7);
+        _initialLayer = initialLayer is "Advanced" or "Diagnostics" ? initialLayer : "Common";
         InitializeComponent();
         AddEscapeShortcut();
         StabilizeSettingsControlHeights(Root);
@@ -173,9 +178,13 @@ public sealed partial class SettingsWindow : Window
 
     private void OnSettingsSectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var selectedIndex = Math.Clamp(SettingsSectionList.SelectedIndex, 0, 7);
-        FrameworkElement[] sections = [GeneralSection, PlaybackSection, SubtitleSection, AiSection, TranslationSection, CaptureSection, NetworkSection, AssociationsSection];
-        for (var index = 0; index < sections.Length; index++) sections[index].Visibility = index == selectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        if (_activeSettingsLayer == "Diagnostics") return;
+        if (_activeSettingsLayer == "Common" && SettingsSectionList.SelectedIndex >= 5)
+        {
+            SettingsSectionList.SelectedIndex = 0;
+            return;
+        }
+        ApplySettingsSectionVisibility();
     }
 
     private void OnThemeComboChanged(object sender, SelectionChangedEventArgs e)
@@ -276,7 +285,7 @@ public sealed partial class SettingsWindow : Window
         HardwareCombo.SelectedItem = _settings.Playback.HardwareDecoder; HdrOutputCombo.SelectedItem = _settings.Playback.HdrOutput; RtxCombo.SelectedItem = _settings.Playback.RtxVideoSuperResolution; VolumeBox.Value = _settings.Playback.DefaultVolume; SeekBox.Value = _settings.Playback.SeekIntervalSeconds; ToolbarIconSizeCombo.SelectedIndex = _settings.Playback.UseLargeToolbarIcons ? 1 : 0;
         RendererBox.Text = _settings.Playback.Renderer; AudioLanguageBox.Text = _settings.Playback.DefaultAudioLanguage ?? string.Empty; SubtitleLanguageBox.Text = _settings.Playback.DefaultSubtitleLanguage ?? string.Empty;
         SubtitleFontButton.Content = _settings.Subtitle.FontFamily; SubtitleSizeBox.Value = _settings.Subtitle.FontSize; SubtitleOffsetBox.Value = _settings.Subtitle.SyncOffsetMs; CueDurationBox.Value = _settings.Subtitle.Segmentation.MaximumCueSeconds; SetColorPicker(SubtitleColorPicker, SubtitleColorPreview, SubtitleColorValue, _settings.Subtitle.Color, Color.FromArgb(255, 255, 255, 255)); SetColorPicker(SubtitleBackgroundPicker, SubtitleBackgroundPreview, SubtitleBackgroundValue, _settings.Subtitle.Background, Color.FromArgb(128, 0, 0, 0)); OutlineBox.Value = _settings.Subtitle.Outline; BottomMarginBox.Value = _settings.Subtitle.BottomMargin; EncodingBox.Text = _settings.Subtitle.Encoding; MinCueDurationBox.Value = _settings.Subtitle.Segmentation.MinimumCueSeconds; MaxLinesBox.Value = _settings.Subtitle.Segmentation.MaximumLines; TargetCharsBox.Value = _settings.Subtitle.Segmentation.TargetCharactersPerLine; SilenceSplitBox.Value = _settings.Subtitle.Segmentation.SilenceSplitSeconds; MaximumCpsBox.Value = _settings.Subtitle.Segmentation.MaximumCharactersPerSecond;
-        AsrModelCombo.SelectedIndex = IndexOfAsrChoice(_settings.Asr.Model); UpdateAsrModelPaths(); UpdateAsrAccelerationSummary(); AsrWorkerFolderBox.Text = _settings.Asr.WorkerDirectory ?? string.Empty; CrispAsrRuntimeBox.Text = _settings.Asr.CrispAsrRuntimeDirectory; AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory; AsrDeviceCombo.SelectedItem = _settings.Asr.Device; PrecisionCombo.SelectedItem = _settings.Asr.Precision; VadCheck.IsChecked = _settings.Asr.UseVad; PlaybackCaptionModeCombo.SelectedIndex = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto ? 1 : 0; AsrLanguageBox.Text = _settings.Asr.Language; ChunkDurationBox.Value = _settings.Asr.ChunkDurationSeconds;
+        AsrModelCombo.SelectedIndex = IndexOfAsrChoice(_settings.Asr.Model); UpdateAsrModelPaths(); UpdateAsrAccelerationSummary(); AsrWorkerFolderBox.Text = _settings.Asr.WorkerDirectory ?? string.Empty; CrispAsrRuntimeBox.Text = _settings.Asr.CrispAsrRuntimeDirectory; AsrModelFolderBox.Text = AsrRuntimePaths.WorkerDirectory; AsrDeviceCombo.SelectedItem = _settings.Asr.Device; AlignerDeviceCombo.SelectedItem = _settings.Asr.AlignerDevice; PrecisionCombo.SelectedItem = _settings.Asr.Precision; VadCheck.IsChecked = _settings.Asr.UseVad; PlaybackCaptionModeCombo.SelectedIndex = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto ? 1 : 0; AsrLanguageBox.Text = _settings.Asr.Language; ChunkDurationBox.Value = _settings.Asr.ChunkDurationSeconds;
         NetworkTimeoutBox.Value = _settings.Network.TimeoutSeconds; ProxyBox.Text = _settings.Network.Proxy ?? string.Empty; CaptureFolderBox.Text = _settings.Capture.CaptureFolder ?? string.Empty; CameraIdBox.Text = _settings.Capture.CameraDeviceId ?? string.Empty; MicrophoneIdBox.Text = _settings.Capture.MicrophoneDeviceId ?? string.Empty; CaptureWidthBox.Value = _settings.Capture.Width; CaptureHeightBox.Value = _settings.Capture.Height; CaptureFpsBox.Value = _settings.Capture.FrameRate; SetColorPicker(CaptionTextColorPicker, CaptionTextColorPreview, CaptionTextColorValue, _settings.Capture.CaptionTextColor, Color.FromArgb(255, 255, 255, 255)); SetColorPicker(CaptionBackgroundPicker, CaptionBackgroundPreview, CaptionBackgroundValue, _settings.Capture.CaptionBackgroundColor, Color.FromArgb(160, 0, 0, 0)); CaptionSizeBox.Value = _settings.Capture.CaptionFontSize; CaptionPositionCombo.SelectedItem = _settings.Capture.CaptionPosition; CaptionLinesBox.Value = _settings.Capture.CaptionMaximumLines;
         ProviderCombo.SelectedItem = _settings.Llm.Provider.Equals("Unsloth", StringComparison.OrdinalIgnoreCase) ? "Unsloth Desktop" : _settings.Llm.Provider; ModelBox.Text = _settings.Llm.Model ?? string.Empty; ThinkingCombo.SelectedItem = _settings.Llm.ThinkingLevel; var translationLanguage = TranslationLanguages.Find(_settings.Llm.TranslationLanguage); TranslationLanguageCombo.SelectedItem = translationLanguage; TranslationLanguageCombo.Text = translationLanguage?.Label ?? _settings.Llm.TranslationLanguage; BaseUrlBox.Text = _settings.Llm.BaseUrl ?? string.Empty; VoxNexusRuntimeBox.Text = _settings.Llm.VoxNexusRuntimeDirectory ?? string.Empty; VoxNexusModelBox.Text = _settings.Llm.VoxNexusModelPath ?? string.Empty; VoxNexusAccelerationCombo.SelectedItem = _settings.Llm.VoxNexusAcceleration; TranslationEngineCombo.SelectedIndex = _settings.Llm.TranslationEngine == TranslationEngine.TranslationModel ? 1 : 0; GlossaryBox.Text = _settings.Llm.Glossary ?? string.Empty;
         UpdateLlmProviderVisibility();
@@ -299,6 +308,8 @@ public sealed partial class SettingsWindow : Window
             : registeredExtensions.Count > 0
                 ? L("FileAssociationsRegisteredStatus")
                 : L("FileAssociationsNotRegisteredStatus");
+        InitializeSettingsLayers();
+        ApplyInitialSettingsNavigation();
     }
 
     private async void OnFontFlyoutOpening(object sender, object e)
@@ -593,8 +604,11 @@ public sealed partial class SettingsWindow : Window
                 _ => mtOnGpu ? "VoxNexus GPU (Auto)" : "VoxNexus CPU (Auto)"
             }
             : $"{provider} (外部或独立进程)";
+        var alignerDevice = (AsrAlignerDevice)(AlignerDeviceCombo?.SelectedItem ?? _settings.Asr.AlignerDevice);
+        var alignerOnGpu = descriptor.UsesForcedAligner && ThreadBudget.CudaAvailable &&
+                           (alignerDevice == AsrAlignerDevice.Cuda || (alignerDevice == AsrAlignerDevice.Auto && asrOnGpu));
         var alignerLabel = descriptor.UsesForcedAligner
-            ? (ThreadBudget.CudaAvailable ? "对齐器 CUDA（自动）" : "对齐器 CPU（自动）")
+            ? (alignerOnGpu ? "对齐器 CUDA" : "对齐器 CPU") + (alignerDevice == AsrAlignerDevice.Auto ? "（跟随 ASR）" : "（指定）")
             : "不使用对齐器";
         var (asrMs, mtMs) = InferenceMetrics.Snapshot();
         var perf = asrMs > 0

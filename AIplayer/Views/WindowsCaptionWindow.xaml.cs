@@ -207,7 +207,7 @@ public sealed partial class WindowsCaptionWindow : Window
         catch (Exception exception)
         {
             CaptionButton.IsEnabled = true;
-            SetStatus(L("WindowsCaptionErrorTitle"), exception.Message, InfoBarSeverity.Error);
+            SetStatus(L("WindowsCaptionErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error);
         }
     }
 
@@ -457,7 +457,7 @@ public sealed partial class WindowsCaptionWindow : Window
             : fallback;
     }
 
-    private void OnLiveFailed(object? sender, Exception exception) => DispatcherQueue.TryEnqueue(() => SetStatus(L("WindowsCaptionErrorTitle"), exception.Message, InfoBarSeverity.Error));
+    private void OnLiveFailed(object? sender, Exception exception) => DispatcherQueue.TryEnqueue(() => SetStatus(L("WindowsCaptionErrorTitle"), L(UserErrorFormatter.MessageKey(exception)), InfoBarSeverity.Error));
 
     private void SetStatus(string title, string message, InfoBarSeverity severity) { StatusBar.Title = title; StatusBar.Message = message; StatusBar.Severity = severity; StatusBar.IsOpen = true; }
     private static string L(string key) => LocalizationService.Get(key);

@@ -2,6 +2,26 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [2.8.0] - 2026-12-22
+
+### 新增
+
+- **对齐器设备与缓存治理**：新增 `Asr.AlignerDevice`（`Auto` 默认跟随 ASR，可单独指定 `CPU` / `CUDA`），设置页「语音识别」显示对齐器设备下拉；切换 ASR 模型、关闭或释放会话时调用原生 `crispasr_aligner_free_cache` 释放对齐器显存/内存，不再常驻到进程退出。
+- **运行时资源治理**：模型/对齐器加载前按可用显存做预算（`nvidia-smi` 结果短时缓存），显存紧张时先降级对齐器到 CPU、仍不足再降级 ASR 到 CPU，避免直接 OOM；降级原因与当前后端记录到运行状态。
+- **持久化性能数据**：新增 `PerformanceTelemetry`，异步写入 `Logs/performance.jsonl`（5 MiB 轮转），记录 ASR RTF、翻译字符/秒、会话模型/设备/耗时、进程内存与 GPU 显存快照；不记录媒体名或路径。设置页「诊断」层提供状态刷新、性能汇总、最近会话与日志导出。
+- **设置页三层结构**：标题栏切换「常用 / 高级 / 诊断」；常用层隐藏高级卡片与术语表，高级层保留全部选项，诊断层集中运行状态、性能记录与日志入口。
+- **统一 AI 运行状态条**：播放器底部的状态按钮显示当前 ASR / 对齐器 / 翻译后端与 RTF / cps，tooltip 含内存、GPU 与降级原因，点击打开语音识别设置；识别/翻译开关与运行状态同步。
+- **UI 自动化冒烟**：新增 `scripts/ui-smoke.ps1`，使用临时设置/日志目录验证状态条、设置分层、对齐器下拉、诊断刷新/导出、识别/翻译开关同步与正常退出；新增 `AIPLAYER_SETTINGS_PATH` / `AIPLAYER_LOG_DIR` 环境变量。
+
+### 重构
+
+- **AI 编排下沉 Core**：`AiWorkflowController` 及帮助/翻译分部从 App 迁入 `AIplayer.Core/Asr`，应用通过 `IAiWorkflowHost` 与 `IAiPlayback` 桥接，Core 编排逻辑可直接单元测试。
+- **错误文案本地化**：AI 工作流、摄像头实时字幕、Windows 实时字幕与批量字幕错误改用资源键与 `UserErrorFormatter` 映射，不再把 `LLM_ERROR` 等开发字符串直接展示给用户；四语言各新增 54 个资源键。
+
+### 测试
+
+- 新增 `RuntimeGovernanceTests` 12 项（显存估算、CPU 不占 GPU、低显存对齐器/ASR 降级、显存充足同驻留、显式 CUDA 对齐器、未知显存、`nvidia-smi` 解析、运行状态上报/重置、schema 15 迁移、错误映射、性能遥测读写/汇总/导出）；全量单元测试 420/420 通过；`scripts/ui-smoke.ps1` 输出 `UI_SMOKE=PASS`。
+
 ## [2.7.3] - 2026-12-22
 
 ### 新增

@@ -15,20 +15,19 @@ AIplayer.slnx
 
 | Core 目录 | 职责 |
 |---|---|
-| `Asr/` | ASR 模型目录/校验、`AsrWorkerClient`（模型会话缓存）、音频解码与 VAD、断句与时间戳、离线包导入、安装下载 |
+| `Asr/` | ASR 模型目录/校验、`AsrWorkerClient`（模型会话缓存）、`AiWorkflowController`（识别/翻译/补齐编排）、音频解码与 VAD、断句与时间戳、离线包导入、安装下载、`UserErrorFormatter` |
 | `Llm/` | 本地 Provider（VoxNexus / OpenAI 兼容的本地服务）、`LlmService`、完整句与上下文规划、术语表、VoxNexus worker 池；旧云端 Provider 名称只在设置规范化时迁移到 VoxNexus |
-| `Hardware/` | 硬件档案与 `DevicePresetService`（按显存/CPU 推荐配置，保留用户手动选择） |
+| `Hardware/` | 硬件档案、`DevicePresetService`（按显存/CPU 推荐配置，保留用户手动选择）、`RuntimeResourceGovernor`（显存预算、对齐器跟随/降级与运行态快照） |
 | `Subtitle/` | 字幕文档/轨道/Cue、SRT/VTT/ASS 读写、编辑命令、归一化与覆盖分析、ASS 生成 |
 | `Playback/`、`Media/`、`Network/`、`Timeline/`、`History/` | 播放状态/轨道模型、媒体元数据与远程下载、共享 HttpClient/WebDAV、时间轴与撤销栈 |
 | `Settings/` | `AppSettings`、`SettingsService`、`SettingsMigrations` |
-| `Capture/`、`Diagnostics/` | OCR/截图后处理、`AppLog`、`ChildProcessJob`、启动与推理指标 |
+| `Capture/`、`Diagnostics/` | OCR/截图后处理、`AppLog`、`PerformanceTelemetry`、`ChildProcessJob`、启动与推理指标 |
 
 | 应用路径 | 职责 |
 |---|---|
 | `App.xaml.cs` | 启动入口、设置加载、全局未处理异常策略（60 秒内最多恢复 3 次） |
-| `MainWindow.xaml(.cs)` / `MainWindow.Interactions.cs` | 主窗口初始化、事件分发、工作区模式、面板与 AI 宿主桥接 |
-| `Asr/AiWorkflowController*.cs` | AI 流水线编排：生成、翻译、seek 续跑、缺口补齐、摘要、重试 |
-| `Playback/MpvPlaybackEngine*.cs` | libmpv 封装：属性/事件循环/Seek/字幕轨/滤镜 |
+| `MainWindow.xaml(.cs)` / `MainWindow.Interactions.cs` | 主窗口初始化、事件分发、工作区模式、AI 宿主桥接（实现 `IAiWorkflowHost`）、统一 AI 运行状态条 |
+| `Playback/MpvPlaybackEngine*.cs` | libmpv 封装：属性/事件循环/Seek/字幕轨/滤镜，实现 `IAiPlayback` |
 | `Subtitle/SubtitleOverlayController.cs` | 可编辑字幕文档与 mpv ASS 覆盖层、实时 OSD 的同步 |
 | `Views/`、`Controllers/`、`Playback/` | 设置页与辅助窗口、播放控制、原生视频宿主 |
 
@@ -42,6 +41,9 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 # 测试（优先标准 dotnet test，VSTest 受限时自动回退进程内 runner）
 .\scripts\test.ps1
 
+# UI 自动化冒烟（需先构建 Debug；脚本强制使用临时设置/日志目录）
+.\scripts\ui-smoke.ps1
+
 # 依赖校验（完整包 / lite 包）
 .\scripts\verify-deps.ps1 -RootDirectory <目录>
 .\scripts\verify-deps.ps1 -RootDirectory <目录> -ExcludeAsrWorker
@@ -54,6 +56,7 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
 - **版本号单一来源**：`AIplayer/Package.appxmanifest` 的 `Identity.Version`，`AIplayer.csproj` 自动同步到程序集与文件版本；打包脚本拒绝与清单不一致的 `-Version`。
 - **本地测试入口**：`scripts/test.ps1` 默认 `-Runner auto`：先走标准 `dotnet test`，若本机 VSTest testhost 不可用则构建 `tools/AIplayer.TestRunner` 进程内执行 xUnit 测试；`-Runner inprocess` 可强制回退，`-DotnetPath` 可指定 SDK。脚本构建时用 `-p:NuGetAudit=false` 兼容离线环境，在线环境可去掉该参数以启用 NuGet 漏洞审计。
+- **UI 冒烟**：`scripts/ui-smoke.ps1` 以 `AIPLAYER_SETTINGS_PATH` / `AIPLAYER_LOG_DIR` 指向临时目录启动 Debug 版，验证统一 AI 状态条、设置窗口语音页对齐器下拉、诊断页刷新与导出、常用/高级/诊断分层、识别/翻译开关同步以及正常退出；退出码非 0 或输出不含 `UI_SMOKE=PASS` 视为失败。`-KeepOpen` 保留临时目录便于排查。
 - **发布顺序**：改版本号与 CHANGELOG → Debug/Release 构建与测试 → 提交 → 打包（zip 旁生成 `.sha256`）→ 打版本标签。发布包含版本提交时程序版本会附带该提交哈希。
 - 便携包构建为自包含 win-x64；`package-portable.ps1` 会移除 PDB 与未支持的界面语言 MUI 目录。`bin/`、`obj/`、`dist/` 以及运行时生成的 `settings.json`、`Logs/`、`Cache/` 不应提交。
 
@@ -89,6 +92,7 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - 翻译：`TranslateGeneratedCuesRealtimeAsync` 与识别并行，最多攒 10 条或等 750 ms，并向前延伸到句末（最多 12 条）再提交；`LlmService` 再经 `SubtitleTranslationUnitPlanner` 合并完整句、携带最多 2 句上下文，`TranslationGlossary` 用 `[[T0]]` 占位保护术语，译文按批次写回 cue。VoxNexus worker 按语言对复用，空闲 12 分钟回收。手动编辑原文会由 `EditSubtitleTextCommand` 清除旧译文并标记可重译；字幕失焦提交后，若翻译开关开启或原译文曾存在，`RequestAutoRetranslation` 自动排队重译，其他 AI 任务占用时按字幕 ID 去重，当前操作结束后在 `RefreshOperationMenus` 中续跑。卡片按钮调用 `RetranslateCuesAsync` 作为失败 / 关闭翻译时的后备；所有翻译批次写回前都校验原文快照与轨道归属，避免在途结果覆盖新编辑或已删除字幕。独立翻译开关会补齐轨道内全部缺失译文，不受当前播放位置限制；取消重译后可重试原目标字幕。
 - 断句编辑：`SplitSubtitleCommand` 与 `MergeSubtitleCommand` 在 Core 中清除受影响字幕的旧译文并标记 `WasSourceEdited`，撤销快照恢复原文、译文、时间与原编辑标记。`SubtitleTextEditing.FindSplitIndex` 按切分时间比例在句末 / 换行、子句标点、空白中找最近边界（无边界时按字符比例并避开代理对）；`SubtitleTextEditing.Join` 对 CJK / 假名与标点不插空格，对英文 / 韩文等空格语言补空格。`SubtitleEditorController.MergeSelectedCues` 只接受单条（自动合并下一条）或连续多选，结果同样交给自动重译队列。
 - 模型选择：ASR 支持 Qwen3-ASR 1.7B、Qwen3-ASR 0.6B（需要 Q8_0 对齐器）、Parakeet TDT 0.6B v3；翻译默认 VoxNexus，可接 Hy-MT3 / llama.cpp 等本地 OpenAI 兼容服务。预设档位与显存预算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)；推荐模型缺失时回退到已安装的可用模型。
+- 对齐器与资源治理：`AsrSettings.AlignerDevice` 默认 `Auto`（跟随 ASR 的 CPU/CUDA 选择），也可单独指定 `Cpu` / `Cuda`。`AsrWorkerClient` 在加载前调用 `RuntimeResourceGovernor.Plan` 估算 VRAM：紧显存时先把对齐器降到 CPU，仍不足再把 ASR 降到 CPU，并把降级原因写入运行态供统一状态条与诊断页展示；显式 CUDA 对齐器配 CPU ASR 时不误判。切换 ASR 模型、释放会话或退出时调用 `CrispAsrNative.ReleaseAlignerCache`（原生导出 `crispasr_aligner_free_cache`），不再把旧对齐器上下文留到进程退出。
 
 ### 离线资源包与依赖完整性
 
@@ -100,8 +104,11 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
 ### 设置、日志与运行数据
 
-- `AppSettings.CurrentSchemaVersion = 14`。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取，读取与保存前都会执行，避免异常值写入磁盘。
-- 数据目录优先级：程序目录 `settings.json` / `Logs\` / `Cache\`；不可写时回退 `%LOCALAPPDATA%\AIplayer\`。不要随意申请文件夹权限或强制写 AppData。
+- `AppSettings.CurrentSchemaVersion = 15`（15 新增 `Asr.AlignerDevice`）。新增字段：提升版本号，在 `SettingsMigrations` 追加 `Step(目标版本, 迁移方法)`，并在 `SettingsMigrationsTests` 补迁移测试；`SettingsService.Normalize` 负责 null 子对象、非法枚举回退与范围夹取，读取与保存前都会执行，避免异常值写入磁盘。
+- 数据目录优先级：程序目录 `settings.json` / `Logs\` / `Cache\`；不可写时回退 `%LOCALAPPDATA%\AIplayer\`。不要随意申请文件夹权限或强制写 AppData。自动化测试可用 `AIPLAYER_SETTINGS_PATH`、`AIPLAYER_LOG_DIR` 覆盖设置与日志位置，避免触碰真实数据。
+- 设置页分「常用 / 高级 / 诊断」三层：常用层只显示日常项（隐藏 `Tag="Advanced"` 的卡片、Expander 与术语表）；高级层展开全部可调项；诊断层提供运行状态、性能汇总、最近会话、刷新/导出日志与打开日志目录。
+- 性能数据由 `PerformanceTelemetry` 异步写入 `Logs/performance.jsonl`（5 MiB 轮转至 `performance.previous.jsonl`，可在设置中关闭），事件类型为 `asr_sample` / `translation_sample` / `session`；写入失败只记日志，不影响播放。`RuntimeResourceStatus` 保存当前 ASR/对齐器/翻译后端、显存预算、降级原因与最近采样，供统一状态条和诊断页读取。
+- AI 工作流、摄像头/Windows 实时字幕与批量字幕的错误统一经资源键与 `UserErrorFormatter` 映射为本地化提示，不把 `exception.Message` / `LLM_ERROR` 等开发字符串直接展示给用户。
 - `AppLog` 写结构化 JSONL；空 `catch` 必须用 `AppLog.Swallow(exception)` 留痕。UI 异常 60 秒内前 3 次记录并恢复，超限记录致命日志交还系统。
 - `ChildProcessJob` 将所有外部进程（ffmpeg、VoxNexus、诊断工具）绑定到 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Job，应用退出/崩溃不遗留子进程。`SharedHttpClient` 提供进程级连接池与 DNS 刷新；需要自定义代理/证书时用独立 handler。
 
@@ -113,9 +120,10 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - **离线导入先完整校验后原子提交**：校验失败绝不覆盖已有模型/运行时。
 - **设置迁移只追加、不修改旧步骤**：补对应测试；新增界面枚举文本需同步四语言 `Strings/*/Resources.resw` 并保持 XAML `x:Uid` 键一致。
 - **不把长任务放回启动关键路径**：硬件探测、模型加载、日志诊断都不得同步阻塞窗口首帧。
+- **模型会话受显存预算约束**：任何新建/切换 ASR 或对齐器会话前先经 `RuntimeResourceGovernor` 规划；切换或关闭会话必须释放旧会话与对齐器原生缓存。
 
 ## 5. 测试与文档索引
 
-- 测试按子系统分文件于 `tests/AIplayer.Tests/`，覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。
+- 测试按子系统分文件于 `tests/AIplayer.Tests/`（当前 420 项），覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、VRAM 预算与 ASR/对齐器降级、对齐器设备迁移、性能遥测与导出、错误文案映射、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。界面交互与设置分层改动另跑 `scripts/ui-smoke.ps1`。
 - `README.md`：功能、使用、源码构建与许可说明。
 - `CHANGELOG.md`：版本变更；`docs/PACKAGE_VERIFICATION.md`：当前发布包验证记录；`docs/PERFORMANCE.md`：实测性能；`docs/MODELS_AND_MEMORY.md`：模型清单与内存/显存；`THIRD_PARTY_NOTICES.md`：第三方许可与源码获取。

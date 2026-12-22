@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using AIplayer.Hardware;
 using AIplayer.Asr;
 using AIplayer.Settings;
 
@@ -422,6 +423,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
         {
             _gpuFallback = true;
             DestroyAllWorkers();
+            RuntimeResourceStatus.ReportTranslation("VoxNexus", AccelerationLabel, 0, "VoxNexus GPU worker failed; switched to CPU.");
             return await TranslatePieceAsync(piece, source, target, cancellationToken, retry: false).ConfigureAwait(false);
         }
         if (retry && workerFailed)
@@ -572,6 +574,7 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
             var worker = SpawnWorker(source, target);
             worker.InUse = 1;
             _workers[key] = worker;
+            ReportTranslationState();
             return worker;
         }
     }
@@ -694,7 +697,14 @@ internal sealed class VoxNexusTranslationEngine : IVoxNexusTranslator, IDisposab
             var workers = _workers.Values.ToList();
             _workers.Clear();
             foreach (var worker in workers) RetireWorker(worker, kill: true);
+            ReportTranslationState();
         }
+    }
+
+    private void ReportTranslationState(string? fallbackReason = null)
+    {
+        RuntimeResourceStatus.ReportTranslation("VoxNexus", AccelerationLabel, _workers.Count,
+            fallbackReason ?? (_gpuFallback ? "VoxNexus GPU worker unavailable; using CPU." : null));
     }
 
     private void ReleaseIdleWorkers()

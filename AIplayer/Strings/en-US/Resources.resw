@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>File</value></data><data name="PlaybackMenu.Title"><value>Playback</value></data><data name="SubtitleMenu.Title"><value>Subtitle</value></data><data name="TranscriptMenu.Title"><value>Transcript</value></data><data name="ViewMenu.Title"><value>View</value></data><data name="ToolsMenu.Title"><value>Tools</value></data><data name="SettingsMenu.Title"><value>Settings</value></data>
@@ -384,4 +384,58 @@ Trust this certificate and connect?</value></data>
   <data name="StatusSelectConsecutiveCues"><value>Select consecutive subtitles to merge</value></data>
   <data name="StatusSubtitleSplit"><value>Split into two subtitles</value></data>
   <data name="StatusSubtitlesMerged"><value>Merged selected subtitles</value></data>
+  <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>Common</value></data>
+  <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>Advanced</value></data>
+  <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>Diagnostics</value></data>
+  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>Forced aligner device</value></data>
+  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>Follow speech device</value></data>
+  <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>Runtime and diagnostics</value></data>
+  <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>Shows the backend actually in use, memory usage and recent performance sessions.</value></data>
+  <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="DiagnosticsExportButton.Content" xml:space="preserve"><value>Export logs</value></data>
+  <data name="DiagnosticsOpenLogsButton.Content" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="SettingsDiagnosticsRecentTitle.Text" xml:space="preserve"><value>Recent performance sessions</value></data>
+  <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU memory: {0} MiB (used {1} MiB, free {2} MiB)</value></data>
+  <data name="DiagnosticsNoGpu" xml:space="preserve"><value>NVIDIA GPU memory not available</value></data>
+  <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>Speech recognition: {0} ({1})</value></data>
+  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>Forced aligner: {0}</value></data>
+  <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>Translation: {0} ({1}, {2} workers)</value></data>
+  <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>Process memory: working set {0} MiB, private {1} MiB</value></data>
+  <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>Fallback reason: {0}</value></data>
+  <data name="DiagnosticsNone" xml:space="preserve"><value>None</value></data>
+  <data name="DiagnosticsSummaryFormat" xml:space="preserve"><value>Sessions {0} · ASR samples {1} · translation samples {2} · average RTF {3} · average translation {4} chars/s · latest working set {5} MiB · latest GPU {6} MiB · last record {7}</value></data>
+  <data name="DiagnosticsLogPathFormat" xml:space="preserve"><value>Performance log: {0}</value></data>
+  <data name="DiagnosticsRecentEmpty" xml:space="preserve"><value>No performance sessions yet. Run recognition or translation once to populate this list.</value></data>
+  <data name="DiagnosticsRecentLineFormat" xml:space="preserve"><value>{0} · {1} · {2} · {3} / {4} / {5} · RTF {6} · {7}</value></data>
+  <data name="DiagnosticsSuccess" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="DiagnosticsCancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="DiagnosticsFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="DiagnosticsLoadErrorTitle" xml:space="preserve"><value>Unable to load runtime status</value></data>
+  <data name="DiagnosticsExportFailedTitle" xml:space="preserve"><value>Export failed</value></data>
+  <data name="DiagnosticsExportSuccessTitle" xml:space="preserve"><value>Exported</value></data>
+  <data name="DiagnosticsExportFailedMessage" xml:space="preserve"><value>Could not write to the selected folder. Check folder permissions and try again.</value></data>
+  <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>Exported to: {0}</value></data>
+  <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>Unable to open log folder</value></data>
+  <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>The log folder could not be opened. Check that it exists and is accessible.</value></data>
+  <data name="AiRuntimeWorking" xml:space="preserve"><value>Running</value></data>
+  <data name="AiRuntimeReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="AiRuntimeIdle" xml:space="preserve"><value>Idle</value></data>
+  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>Aligner</value></data>
+  <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>Not loaded</value></data>
+  <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI runtime status</value></data>
+  <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU memory: {0} MiB (used {1}, free {2})</value></data>
+  <data name="AiRuntimeTooltipClick" xml:space="preserve"><value>Click to open speech and translation settings</value></data>
+  <data name="SummaryKindShort" xml:space="preserve"><value>Short summary</value></data>
+  <data name="SummaryKindDetailed" xml:space="preserve"><value>Detailed summary</value></data>
+  <data name="AiErrorTitle" xml:space="preserve"><value>AI operation failed</value></data>
+  <data name="ErrorAsrModelMissing" xml:space="preserve"><value>Speech recognition model not found. Import the offline resource pack or check the model path in Settings.</value></data>
+  <data name="ErrorAsrModelFormat" xml:space="preserve"><value>The speech recognition model format is unsupported or damaged. Import the offline resource pack again.</value></data>
+  <data name="ErrorAsrLoad" xml:space="preserve"><value>Could not load the speech recognition model. Check available GPU/system memory and try again.</value></data>
+  <data name="ErrorAsrConfiguration" xml:space="preserve"><value>The selected speech recognition device or precision is unavailable. Adjust the device setting or let the app choose automatically.</value></data>
+  <data name="ErrorAsrTranscribe" xml:space="preserve"><value>Speech recognition failed while processing the audio. Check the media file and retry.</value></data>
+  <data name="ErrorAsrGeneric" xml:space="preserve"><value>Speech recognition failed. Retry or check Diagnostics.</value></data>
+  <data name="ErrorTranslationProvider" xml:space="preserve"><value>The translation service is unavailable or returned an error. Check the translation engine settings and retry.</value></data>
+  <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>The network request timed out or was interrupted. Check network and timeout settings and retry.</value></data>
+  <data name="ErrorFileAccess" xml:space="preserve"><value>A file could not be read or written. Check that the path exists and is accessible.</value></data>
+  <data name="ErrorAiGeneric" xml:space="preserve"><value>An AI operation failed. Retry or check Diagnostics.</value></data>
 </root>

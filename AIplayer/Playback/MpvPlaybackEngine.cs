@@ -7,7 +7,7 @@ using AIplayer.Subtitle.Writing;
 
 namespace AIplayer.Playback;
 
-public sealed partial class MpvPlaybackEngine : IPlaybackEngine
+public sealed partial class MpvPlaybackEngine : IPlaybackEngine, AIplayer.Asr.IAiPlayback
 {
     private static readonly Lazy<Task> LibraryPreload = new(
         () => Task.Run(PreloadLibraryCore),
@@ -422,7 +422,7 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine
         SetProperty("ab-loop-b", end is null ? "no" : end.Value.TotalSeconds.ToString("0.######", CultureInfo.InvariantCulture));
     }
 
-    internal MediaTrack? GetSelectedAudioTrack()
+    public MediaTrack? GetSelectedAudioTrack()
     {
         // Query mpv directly so a selection made just before ASR starts does not
         // depend on the delayed track-list refresh used by the UI.

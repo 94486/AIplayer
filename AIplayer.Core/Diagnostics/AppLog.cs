@@ -12,6 +12,21 @@ public static class AppLog
 
     private static string ResolveDirectory()
     {
+        var overrideDirectory = Environment.GetEnvironmentVariable("AIPLAYER_LOG_DIR");
+        if (!string.IsNullOrWhiteSpace(overrideDirectory))
+        {
+            try
+            {
+                var fullPath = Path.GetFullPath(overrideDirectory);
+                Directory.CreateDirectory(fullPath);
+                return fullPath;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+            {
+                // Fall through to the normal portable/AppData location.
+            }
+        }
+
         // Portable builds keep logs beside the executable instead of depending on AppData permissions.
         var portable = Path.Combine(AppContext.BaseDirectory, "Logs");
         try

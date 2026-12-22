@@ -101,7 +101,11 @@ public static class InferenceMetrics
             }
             updated = true;
         }
-        if (updated) RaiseUpdated();
+        if (updated)
+        {
+            if (audioMs > 0) AIplayer.Diagnostics.PerformanceTelemetry.RecordAsrSample(durationMs, audioMs);
+            RaiseUpdated();
+        }
     }
 
     private static void RecordMtCore(long durationMs, int characters)
@@ -116,6 +120,7 @@ public static class InferenceMetrics
                 _mtCharsPerSecond = _mtCharsPerSecond <= 0 ? cps : _mtCharsPerSecond * 0.75 + cps * 0.25;
             }
         }
+        if (characters > 0) AIplayer.Diagnostics.PerformanceTelemetry.RecordTranslationSample(durationMs, characters);
         RaiseUpdated();
     }
 

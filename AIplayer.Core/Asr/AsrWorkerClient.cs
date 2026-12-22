@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using AIplayer.Hardware;
+using AIplayer.Settings;
 using AIplayer.Subtitle;
 
 namespace AIplayer.Asr;
@@ -25,6 +27,10 @@ public sealed class AsrWorkerClient : IAsrEngine
     private string? _alignerPath;
     private string? _sessionKey;
     private string _device = "auto";
+    private AsrAlignerDevice _alignerDevice = AsrAlignerDevice.Auto;
+    private bool _alignerUseGpu;
+    private bool _sessionUsesGpu;
+    private string? _lastFallbackReason;
     private AsrModelKind _modelKind = AsrModelKind.Unknown;
     private int _threadCount;
     private bool _disposed;
@@ -39,6 +45,16 @@ public sealed class AsrWorkerClient : IAsrEngine
     public event EventHandler<AsrWorkerState>? StateChanged;
     public event EventHandler<string>? WorkerLog;
     public event EventHandler<AsrEvent>? LiveResultReceived;
+
+    public string? ActiveModelName => _modelKind == AsrModelKind.Unknown ? null : ModelLabel(_modelKind);
+    public bool SessionUsesGpu => _sessionUsesGpu;
+    public bool AlignerUsesGpu => _alignerUseGpu;
+    public AsrAlignerDevice ActiveAlignerDevice => _alignerDevice;
+    public string? LastFallbackReason => _lastFallbackReason;
+    public long EstimatedVramMegabytes { get; private set; }
+
+    /// <summary>Releases cached forced-aligner memory without closing the ASR session.</summary>
+    public void ReleaseAlignerCache() => CrispAsrNative.ReleaseAlignerCache();
 
     public Task StartAsync(string crispAsrRuntimeDirectory, CancellationToken cancellationToken = default)
     {
@@ -87,7 +103,13 @@ public sealed class AsrWorkerClient : IAsrEngine
             await LoadModelAsync(modelPath, alignerPath, device, "auto", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    public Task LoadModelAsync(string modelPath, string? alignerPath, string device, string precision,
+        IProgress<AsrEvent>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        LoadModelAsync(modelPath, alignerPath, device, precision, AsrAlignerDevice.Auto, progress, cancellationToken);
+
     public async Task LoadModelAsync(string modelPath, string? alignerPath, string device, string precision,
+                                     AsrAlignerDevice alignerDevice,
                                      IProgress<AsrEvent>? progress = null,
                                      CancellationToken cancellationToken = default)
     {
@@ -149,18 +171,20 @@ public sealed class AsrWorkerClient : IAsrEngine
         }
 
         var isAutoDevice = string.Equals(device, "auto", StringComparison.OrdinalIgnoreCase);
-        var useGpu = requestedUseGpu && !(isAutoDevice && _gpuAutoFallback);
-        var threadCount = ThreadBudget.AsrThreads(modelKind, useGpu, translationActive: true, translationOnGpu: ThreadBudget.CudaAvailable);
-        var backendName = modelKind == AsrModelKind.Parakeet ? "parakeet" : null;
-        var key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, useGpu, threadCount, backendName);
+        var usesForcedAligner = modelKind == AsrModelKind.Qwen3Asr;
 
-        // HYMP AsrSessionCache semantics: a seek, replay, or subtitle pipeline
-        // restart with the same model/device reuses the resident native session
-        // instead of paying the model load time again.
-        bool sessionAlreadyResident;
-        lock (_lifecycleLock)
-            sessionAlreadyResident = _session != 0 && string.Equals(_sessionKey, key, StringComparison.Ordinal);
-        if (sessionAlreadyResident)
+        // Fast path: the exact session is already resident. This avoids querying VRAM or
+        // reloading a model on every seek/resume within the same playback pipeline.
+        bool ExactSessionResident()
+        {
+            lock (_lifecycleLock)
+                return _session != 0 && string.Equals(_modelPath, resolvedModelPath, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(_alignerPath, resolvedAlignerPath, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(_device, device, StringComparison.OrdinalIgnoreCase)
+                    && _alignerDevice == alignerDevice;
+        }
+
+        if (ExactSessionResident())
         {
             progress?.Report(new AsrEvent
             {
@@ -186,51 +210,90 @@ public sealed class AsrWorkerClient : IAsrEngine
         });
 
         nint newSession = 0;
-        string? gpuFallbackReason = null;
+        var gpuFallbackReason = (string?)null;
+        var useGpu = false;
+        var alignerUseGpu = false;
+        var threadCount = 0;
+        var key = string.Empty;
         try
         {
             await _inferenceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                // Another caller may have loaded the same session (or triggered the Auto GPU
-                // fallback) while this call was waiting for the inference lock.
-                if (isAutoDevice && _gpuAutoFallback && useGpu)
-                {
-                    useGpu = false;
-                    threadCount = ThreadBudget.AsrThreads(modelKind, false, translationActive: true, translationOnGpu: ThreadBudget.CudaAvailable);
-                    key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, false, threadCount, backendName);
-                }
-                bool residentAfterWait;
-                lock (_lifecycleLock)
-                    residentAfterWait = _session != 0 && string.Equals(_sessionKey, key, StringComparison.Ordinal);
-                if (residentAfterWait)
+                if (ExactSessionResident())
                 {
                     progress?.Report(new AsrEvent
                     {
                         Event = "progress",
                         Stage = "loading",
                         Progress = 1,
-                        ElapsedSeconds = (int)Math.Round(stopwatch.Elapsed.TotalSeconds),
+                        ElapsedSeconds = 0,
                         Message = $"{ModelLabel(modelKind)} session already resident."
                     });
                     return;
                 }
+
+                // Release the previous session and aligner cache BEFORE planning and opening
+                // the next model, so switching models on an 8 GB card does not hold two
+                // resident copies (or a stale aligner context) at the same time.
+                nint previousSession;
+                lock (_lifecycleLock)
+                {
+                    previousSession = _session;
+                    _session = 0;
+                    _modelPath = null;
+                    _alignerPath = null;
+                    _sessionKey = null;
+                    _modelKind = AsrModelKind.Unknown;
+                }
+                CrispAsrNative.CloseSession(previousSession);
+                if (previousSession != 0 || !usesForcedAligner) CrispAsrNative.ReleaseAlignerCache();
+
+                var effectiveRequestedGpu = requestedUseGpu && !(isAutoDevice && _gpuAutoFallback);
+                var needsGpuCheck = effectiveRequestedGpu || (usesForcedAligner && alignerDevice == AsrAlignerDevice.Cuda);
+                var plan = RuntimeResourceGovernor.PlanAsrLoad(
+                    resolvedModelPath, modelKind, effectiveRequestedGpu, usesForcedAligner, alignerDevice,
+                    needsGpuCheck ? RuntimeResourceGovernor.QueryGpuMemory(forceRefresh: true) : null);
+                useGpu = plan.UseGpu;
+                alignerUseGpu = plan.AlignerUseGpu;
+                EstimatedVramMegabytes = plan.EstimatedVramMegabytes;
+                gpuFallbackReason = plan.FallbackReason;
+                if (!string.IsNullOrWhiteSpace(gpuFallbackReason))
+                {
+                    _lastFallbackReason = gpuFallbackReason;
+                    RuntimeResourceStatus.ReportFallback(gpuFallbackReason);
+                    progress?.Report(new AsrEvent
+                    {
+                        Event = "progress",
+                        Stage = "loading",
+                        Progress = 0.1,
+                        ElapsedSeconds = (int)Math.Round(stopwatch.Elapsed.TotalSeconds),
+                        Message = $"Runtime resource governor: {gpuFallbackReason}"
+                    });
+                }
+
+                threadCount = ThreadBudget.AsrThreads(modelKind, useGpu, translationActive: true, translationOnGpu: ThreadBudget.CudaAvailable);
+                var backendName = modelKind == AsrModelKind.Parakeet ? "parakeet" : null;
+                key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, useGpu, alignerUseGpu, threadCount, backendName);
 
                 try
                 {
                     newSession = await Task.Run(() =>
                         CrispAsrNative.OpenSession(resolvedModelPath, threadCount, useGpu, backendName), cancellationToken).ConfigureAwait(false);
                 }
-                catch (Exception openException) when (useGpu && isAutoDevice && openException is not OperationCanceledException)
+                catch (Exception openException) when (useGpu && openException is not OperationCanceledException)
                 {
-                    // HYMP-style graceful degradation: Auto tries GPU first, then
-                    // transparently falls back to a CPU session if CUDA/driver
-                    // initialization fails, and remembers the fallback.
-                    _gpuAutoFallback = true;
-                    gpuFallbackReason = openException.Message;
+                    // Graceful degradation: a CUDA/driver/OOM failure falls back to CPU and
+                    // records the reason instead of crashing the pipeline. Auto also remembers
+                    // the failure for subsequent loads until ResetGpuAutoFallback/restart.
+                    if (isAutoDevice) _gpuAutoFallback = true;
+                    gpuFallbackReason = $"CUDA session failed ({openException.Message}); using CPU.";
+                    _lastFallbackReason = gpuFallbackReason;
+                    RuntimeResourceStatus.ReportFallback(gpuFallbackReason);
                     useGpu = false;
+                    alignerUseGpu = false;
                     threadCount = ThreadBudget.AsrThreads(modelKind, false, translationActive: true, translationOnGpu: ThreadBudget.CudaAvailable);
-                    key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, false, threadCount, backendName);
+                    key = BuildSessionKey(modelKind, resolvedModelPath, resolvedAlignerPath, false, false, threadCount, backendName);
                     progress?.Report(new AsrEvent
                     {
                         Event = "progress",
@@ -251,20 +314,20 @@ public sealed class AsrWorkerClient : IAsrEngine
                     }
                 }
 
-                nint previousSession;
                 lock (_lifecycleLock)
                 {
-                    previousSession = _session;
                     _session = newSession;
                     _modelPath = resolvedModelPath;
                     _alignerPath = resolvedAlignerPath;
                     _device = device;
+                    _alignerDevice = alignerDevice;
+                    _alignerUseGpu = alignerUseGpu;
+                    _sessionUsesGpu = useGpu;
                     _modelKind = modelKind;
                     _threadCount = threadCount;
                     _sessionKey = key;
                     newSession = 0;
                 }
-                CrispAsrNative.CloseSession(previousSession);
             }
             finally
             {
@@ -272,15 +335,23 @@ public sealed class AsrWorkerClient : IAsrEngine
             }
 
             stopwatch.Stop();
+            RuntimeResourceStatus.ReportAsr(
+                ModelLabel(modelKind),
+                useGpu,
+                alignerUseGpu,
+                gpuFallbackReason,
+                RuntimeResourceGovernor.QueryGpuMemory());
             progress?.Report(new AsrEvent
             {
                 Event = "progress",
                 Stage = "loading",
                 Progress = 1,
                 ElapsedSeconds = (int)Math.Round(stopwatch.Elapsed.TotalSeconds),
-                Message = gpuFallbackReason is null
-                    ? $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, {(useGpu ? "GPU" : "CPU")})."
-                    : $"CrispASR {ModelLabel(modelKind)} is ready on CPU fallback ({threadCount} threads)."
+                Message = useGpu
+                    ? (alignerUseGpu
+                        ? $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, GPU; aligner GPU)."
+                        : $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, GPU; aligner CPU{(gpuFallbackReason is null ? "" : " — " + gpuFallbackReason)}).")
+                    : $"CrispASR {ModelLabel(modelKind)} is ready on CPU{(gpuFallbackReason is null ? "" : " — " + gpuFallbackReason)} ({threadCount} threads)."
             });
         }
         catch (OperationCanceledException)
@@ -306,8 +377,8 @@ public sealed class AsrWorkerClient : IAsrEngine
 
     private static string ModelLabel(AsrModelKind kind) => kind == AsrModelKind.Parakeet ? "Parakeet" : "Qwen3-ASR";
 
-    private static string BuildSessionKey(AsrModelKind modelKind, string modelPath, string? alignerPath, bool useGpu, int threadCount, string? backendName) =>
-        $"{modelKind}|{modelPath}|{alignerPath ?? "-"}|gpu={useGpu}|threads={threadCount}|backend={backendName ?? "auto"}";
+    private static string BuildSessionKey(AsrModelKind modelKind, string modelPath, string? alignerPath, bool useGpu, bool alignerUseGpu, int threadCount, string? backendName) =>
+        $"{modelKind}|{modelPath}|{alignerPath ?? "-"}|gpu={useGpu}|alignerGpu={alignerUseGpu}|threads={threadCount}|backend={backendName ?? "auto"}";
 
     public async IAsyncEnumerable<AsrEvent> TranscribeFileAsync(
         string path,
@@ -516,6 +587,9 @@ public sealed class AsrWorkerClient : IAsrEngine
                 _session = 0;
             }
             CrispAsrNative.CloseSession(session);
+            CrispAsrNative.ReleaseAlignerCache();
+            _sessionUsesGpu = false;
+            _alignerUseGpu = false;
             foreach (var stream in _streams.Values) stream.Closed = true;
             _streams.Clear();
             lock (_lifecycleLock)
@@ -559,6 +633,7 @@ public sealed class AsrWorkerClient : IAsrEngine
         {
             var session = RequireSession();
             var alignerPath = _alignerPath;
+            var alignerUseGpu = _alignerUseGpu;
             var normalizedLanguage = NormalizeLanguage(language);
             var threadCount = _threadCount;
             var kind = _modelKind;
@@ -573,7 +648,8 @@ public sealed class AsrWorkerClient : IAsrEngine
                 // the Qwen3 path uses the optional forced-aligner second pass.
                 var aligner = kind == AsrModelKind.Qwen3Asr ? alignerPath : null;
                 return MapSegments(nativeSegments, samples, absoluteSampleOffset, startMicroseconds, aligner, threadCount,
-                    exception => WorkerLog?.Invoke(this, $"CrispASR forced alignment fallback: {exception.Message}"));
+                    exception => WorkerLog?.Invoke(this, $"CrispASR forced alignment fallback: {exception.Message}"),
+                    alignerUseGpu: alignerUseGpu);
             }, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
@@ -629,11 +705,12 @@ public sealed class AsrWorkerClient : IAsrEngine
         string? alignerPath,
         int threadCount,
         Action<Exception>? alignmentLog,
-        Func<string, float[], int, CrispAsrNative.NativeWord[]>? wordAligner = null)
+        Func<string, float[], int, CrispAsrNative.NativeWord[]>? wordAligner = null,
+        bool alignerUseGpu = true)
     {
         if (chunkSamples.Length == 0) return [];
         if (wordAligner is null && alignerPath is not null && File.Exists(alignerPath))
-            wordAligner = (text, samples, threads) => CrispAsrNative.AlignWords(alignerPath, text, samples, threads);
+            wordAligner = (text, samples, threads) => CrispAsrNative.AlignWords(alignerPath, text, samples, threads, alignerUseGpu);
         var result = new List<AsrSegment>(nativeSegments.Length);
         var absoluteChunkStart = startMicroseconds + SamplesToMicroseconds(absoluteSampleOffset);
         foreach (var nativeSegment in nativeSegments)

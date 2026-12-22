@@ -1,13 +1,13 @@
 # AIplayer 模型清单与内存/显存需求
 
-> 适用版本：**AIplayer 2.7.3 / 离线资源包 v1.1.0**（2026-12-22）
+> 适用版本：**AIplayer 2.8.0 / 离线资源包 v1.1.0**（2026-12-22）
 > 口径：模型文件大小取自 `dependencies.json` 与模型卡；CPU 内存为进程工作集/峰值 RSS，CUDA 显存为模型会话增量。除特别标注“实测”外，均为按文件体积与运行时开销做的**工程估算**，不是保证值。
 
 ## 1. 结论速览
 
 - 当前应用使用的本地 AI 模型共 **5 个 GGUF**：3 个 ASR、1 个强制对齐器、1 个翻译模型；**v1.1.0 离线资源包已全部包含**，导入时可勾选需要的模型（Qwen3-ASR 会自动带上 Q8_0 对齐器）。v1.0.0 旧包只含其中 4 个（不含 `Qwen3-ASR-0.6B`），仍可导入但需按需在线补装 0.6B。
 - 没有云端模型，也没有内置 OCR / 摘要 / 向量模型权重。截图 OCR 使用 Windows 自带 `Windows.Media.Ocr`；VLM OCR 与字幕摘要需要用户自行配置外部本地 LLM。
-- 显存最紧张的是 **Qwen3-ASR + Q8_0 对齐器** 同驻留：对齐器不跟 ASR 的 CPU/CUDA 选择走，机器有可用 CUDA 时默认走 GPU，且首次使用后常驻进程直到退出。
+- 显存最紧张的是 **Qwen3-ASR + Q8_0 对齐器** 同驻留：对齐器默认跟随 ASR 的设备选择（Auto），也可在设置页单独指定 CPU / CUDA；`RuntimeResourceGovernor` 会在加载前检查可用显存，紧张时先把对齐器降到 CPU、仍不足再把 ASR 降到 CPU，并记录降级原因。切换 ASR 模型或关闭会话会释放对齐器原生缓存。
 - 随包 VoxNexus 是 **CPU 版 CLI**，默认不占显存；2.7.1 起预设与设置摘要会检测运行时目录是否存在 `ggml-cuda*.dll`，无 CUDA 后端时直接推荐并显示 `CPU`，显式 `GPU` / `Auto` 失败也会回退 CPU。只有自行替换为 CUDA 版 CLI 后才需要给 VoxNexus 留显存。
 
 ## 2. 模型清单（名称 / 量化 / 大小）
@@ -48,8 +48,8 @@
 补充口径：
 
 - **Parakeet** 不需要对齐器；TDT 解码器自带词级时间戳，适合中低内存/低显存机器。
-- **Qwen3 强制对齐器** 在 `CrispAsrNative.AlignWords` 中按需调用；CrispASR 内部按模型路径缓存上下文，进程退出前不会释放。因此用过一次 Qwen3-ASR 后再切到 Parakeet，对齐器缓存仍可能留在 RAM/显存里。
-- 对齐器的 CrispASR 默认参数是 `use_gpu = true`：只要有可用 CUDA 后端就会优先上 GPU，即使设置里把 Qwen3-ASR 设备选了 CPU；无 CUDA 时才走 CPU。上面“CPU 峰值 RAM”用于无 CUDA 机器估算。
+- **Qwen3 强制对齐器** 在 `CrispAsrNative.AlignWords` 中按需调用；CrispASR 内部按模型路径缓存上下文。`AsrWorkerClient` 在切换 ASR 模型、释放会话和退出时会调用 `CrispAsrNative.ReleaseAlignerCache`（原生 `crispasr_aligner_free_cache`），释放 RAM/显存中的对齐器上下文，不再留到进程退出。
+- 对齐器设备由 `AsrSettings.AlignerDevice` 控制：`Auto`（默认）跟随 ASR 的 CPU/CUDA 选择，也可单独指定 `Cpu` 或 `Cuda`（原生 `crispasr_set_gpu_backend`）。无 CUDA 时总是走 CPU；显式选择 CUDA 但显存不足时，资源规划器会按降级顺序改走 CPU 并在状态中提示。
 - **VoxNexus** 按 `(源语言, 目标语言)` 最多保留 3 个 worker，空闲 12 分钟回收；普通播放通常只有 1 个语言对，即 1 个 worker。多语言对并发时最坏 RAM 约 3 × 0.83 GB ≈ 2.4 GB。
 - 1.7B 的 4.5–5.0 GB 是模型会话，不含对齐器、播放器与桌面；所以 8 GB 显存卡同时跑 1.7B CUDA + 对齐器会非常紧。
 
@@ -63,20 +63,22 @@
 | 播放 + Parakeet CPU 字幕，不翻译 | Parakeet | RAM 0.9–1.3 GB / VRAM 0 | 6 GB | 8 GB | 0 | 1–2 GB（硬解可选） | 最省内存的本地字幕方案 |
 | 播放 + Parakeet CUDA 字幕，不翻译 | Parakeet | RAM 0.3–0.6 GB（宿主）/ VRAM 1.2–1.5 GB | 6 GB | 8 GB | 3 GB | 4 GB | 预设不会自动选 Parakeet，需手动切换 |
 | 纯 CPU 全本地默认：0.6B CPU + Q8 对齐器 CPU + VoxNexus CPU | Qwen3 0.6B + 对齐器 + VoxNexus | RAM 3.0–3.9 GB / VRAM 0 | 8 GB（紧） | 16 GB | 0 | 1–2 GB（硬解可选） | 按 1 个 VoxNexus worker；多语言对每多 1 个 worker 约 +0.8 GB RAM |
-| NVIDIA 8 GB 预设：0.6B CUDA + Q8 对齐器 CUDA + VoxNexus CPU | Qwen3 0.6B + 对齐器（GPU）+ VoxNexus | RAM 1.0–1.5 GB / VRAM 2.9–4.2 GB | 8 GB | 16 GB | 6 GB（紧） | 8 GB | 加上桌面/播放器后总显存约 3.7–5.7 GB，8 GB 卡是设计目标，余量不大 |
-| NVIDIA ≥12 GB 预设：1.7B CUDA + Q8 对齐器 CUDA + VoxNexus CPU | Qwen3 1.7B + 对齐器（GPU）+ VoxNexus | RAM 1.0–1.5 GB / VRAM 6.1–7.4 GB | 8 GB（干净系统） | 16 GB（4K/多任务 32 GB） | 8 GB（紧） | 12 GB（16 GB 更稳） | 加上桌面/播放器后总显存约 6.9–8.9 GB；预设门槛为 12 GB |
+| NVIDIA 8 GB 预设：0.6B CUDA + Q8 对齐器跟随 CUDA + VoxNexus CPU | Qwen3 0.6B + 对齐器（GPU，可按需/降级到 CPU）+ VoxNexus | RAM 1.0–1.5 GB / VRAM 2.9–4.2 GB | 8 GB | 16 GB | 6 GB（紧） | 8 GB | 加上桌面/播放器后总显存约 3.7–5.7 GB，8 GB 卡是设计目标；可用显存不足时治理器先把对齐器降到 CPU |
+| NVIDIA ≥12 GB 预设：1.7B CUDA + Q8 对齐器跟随 CUDA + VoxNexus CPU | Qwen3 1.7B + 对齐器（GPU，可单独指定/降级）+ VoxNexus | RAM 1.0–1.5 GB / VRAM 6.1–7.4 GB | 8 GB（干净系统） | 16 GB（4K/多任务 32 GB） | 8 GB（紧） | 12 GB（16 GB 更稳） | 加上桌面/播放器后总显存约 6.9–8.9 GB；预设门槛为 12 GB |
 | 任一 GPU 场景 + 自行编译 VoxNexus CUDA CLI 并开 GPU | 额外 VoxNexus GPU worker | VRAM +0.8–1.2 GB / worker | 不变 | 16–32 GB | 原场景 +1 GB | 原场景 +2 GB | 8 GB 卡不建议再叠加 GPU 翻译 |
 | 任一场景 + Hy-MT3-1.8B Q4_K_M（llama.cpp 外部） | Hy-MT3（未随包） | 权重 1.35 GB；运行时约 +2–3 GB RAM 或 VRAM | 在原场景上 +2 GB | 在原场景上 +4 GB 或 32 GB 档 | 原场景 +2–3 GB（若 GPU） | 原场景 +4 GB | 不随包；8 GB 卡不建议与 ASR + 对齐器同卡常驻 |
 
 ### 4.1 设备预设规则（自动选择）
 
-| 硬件档位 | ASR | 对齐器 | VoxNexus | 说明 |
+| 硬件档位 | ASR | 对齐器（默认 Auto，跟随 ASR） | VoxNexus | 说明 |
 |---|---|---|---|---|
-| NVIDIA CUDA ≥ 12 GB 显存 | Qwen3-ASR 1.7B CUDA | Qwen3 Q8_0（GPU 优先） | 检测到 `ggml-cuda*.dll` 用 GPU，否则 CPU | 优先准确率；12 GB 为门槛，16 GB 更舒适 |
-| NVIDIA CUDA 8–12 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0（GPU 优先） | CPU | 给对齐器、系统与播放器预留显存 |
-| NVIDIA CUDA 3–8 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0（GPU 优先） | CPU | 显存优先留给轻量 ASR |
-| 有 CUDA 但显存未识别 | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0（有 CUDA 时仍可能走 GPU） | CPU | 确认显存后再手动启用 CUDA |
-| CPU / 无 CUDA | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0（CPU） | CPU | 无硬件加速时以轻量模型保证出字幕 |
+| NVIDIA CUDA ≥ 12 GB 显存 | Qwen3-ASR 1.7B CUDA | Qwen3 Q8_0 CUDA | 检测到 `ggml-cuda*.dll` 用 GPU，否则 CPU | 优先准确率；12 GB 为门槛，16 GB 更舒适 |
+| NVIDIA CUDA 8–12 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0 CUDA | CPU | 给对齐器、系统与播放器预留显存；紧张时对齐器自动降 CPU |
+| NVIDIA CUDA 3–8 GB 显存 | Qwen3-ASR 0.6B CUDA | Qwen3 Q8_0 CUDA | CPU | 显存优先留给轻量 ASR；治理器按可用显存决定是否把对齐器降 CPU |
+| 有 CUDA 但显存未识别 | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0 CPU | CPU | 确认显存后再手动启用 CUDA |
+| CPU / 无 CUDA | Qwen3-ASR 0.6B CPU | Qwen3 Q8_0 CPU | CPU | 无硬件加速时以轻量模型保证出字幕 |
+
+> 设备预设只写 ASR 与翻译加速；对齐器默认 `Auto` 跟随 ASR，用户可在设置「语音识别」页单独指定。实际加载时仍由 `RuntimeResourceGovernor` 按当时可用显存复核。
 
 ### 4.2 注意事项
 
@@ -105,7 +107,8 @@
 - 本次未在 **8 GB N 卡实机**上测吞吐与显存峰值；8 GB 档为按显存预算做的工程策略。
 - Qwen3-ASR 0.6B 与 Qwen3-ForcedAligner 0.6B 的 RAM/显存为估算，尚无同机实测记录；VoxNexus CUDA 版未做 GPU 实测。
 - `dependencies.json`、`ModelIntegrity.cs` 与 `THIRD_PARTY_NOTICES.md` 已登记全部 5 个模型（含 `Qwen3-ASR-0.6B-Q4_K_M.gguf`），v1.1.0 离线资源包已将其纳入 `pack.json` 与哈希校验。
-- 本机实测数据与复现命令见 [`docs/PERFORMANCE.md`](PERFORMANCE.md)；发布验证记录见 [`docs/PACKAGE_VERIFICATION.md`](PACKAGE_VERIFICATION.md)。
+- 运行时资源治理的阈值见 `RuntimeResourceGovernor`（Qwen3 1.7B 5000 MiB、0.6B 1800 MiB、Parakeet 1500 MiB、对齐器 2400 MiB、headroom 512 MiB；`nvidia-smi` 查询缓存 4 秒、超时 900 ms）。估算偏保守，用于避免 OOM；实际可用显存与降级原因会显示在播放器统一状态条与设置「诊断」页。
+- 本机实测数据与复现命令见 [`docs/PERFORMANCE.md`](PERFORMANCE.md)；发布验证记录见 [`docs/PACKAGE_VERIFICATION.md`](PACKAGE_VERIFICATION.md)。运行时性能遥测写入 `Logs/performance.jsonl`，可在设置「诊断」页查看与导出。
 
 ## 8. 本机复核方法
 

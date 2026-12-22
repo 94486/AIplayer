@@ -1,7 +1,7 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
-测试日期：2026-12-17（模型与翻译基准），2026-12-21 更新设备预设与 GPU 后端探测说明
-适用版本：AIplayer 2.7.3 / 离线资源包 v1.1.0
+测试日期：2026-12-17（模型与翻译基准），2026-12-22 更新运行时资源治理与性能遥测说明
+适用版本：AIplayer 2.8.0 / 离线资源包 v1.1.0
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
 系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
 
@@ -180,3 +180,13 @@ build-win-cpu\bin\voxnexus-mt-cli.exe -m VoxNexus-MT-0.6B-Q4_0.gguf --list-langu
 - 8 GB NVIDIA 预设：Qwen3-ASR 0.6B（CUDA）+ Qwen3 ForcedAligner Q8_0 + VoxNexus CPU。该档位按显存预算实现并有单元测试覆盖，**未在 8 GB 真机做吞吐/显存峰值实测**。
 - 未实测项：Qwen3-ASR 0.6B 的 RAM/显存/吞吐、Qwen3 ForcedAligner 单独占用、VoxNexus CUDA 版 GPU 耗时、整机端到端（解码 + ASR + 对齐 + 翻译 + 播放）分段耗时。
 - 完整模型清单、量化与分场景内存/显存估算见 [`MODELS_AND_MEMORY.md`](MODELS_AND_MEMORY.md)。
+
+## 7. 运行时性能遥测（2.8.0）
+
+播放/转写期间的运行数据会异步追加到 `Logs/performance.jsonl`，不记录媒体名或路径；单文件超过 5 MiB 轮转到 `performance.previous.jsonl`，设置页「诊断」层可查看汇总、最近会话与导出诊断包（`performance.jsonl` + `app.jsonl`）。
+
+- `asr_sample`：转写耗时、RTF、音频时长、工作集内存（同类采样限频，避免刷盘）。
+- `translation_sample`：翻译耗时、字符/秒、工作集内存。
+- `session`：一次字幕管线/重译/摘要/批次的模型与设备（`asrModel`、`asrDevice`、`alignerDevice`、`translationProvider`、`translationBackend`）、总耗时、条目数、进程内存、GPU 总量/已用/空闲与降级原因 `fallbackReason`。
+
+模型切换前会经 `RuntimeResourceGovernor` 估算：可用显存不足时先降级对齐器，再降级 ASR，原因同时写入运行状态与 `session.fallbackReason`。性能数据用于对比同一模型/设备在不同版本或不同机器上的表现；当前未在 8 GB N 卡上实测，相关估算与降级阈值仍属工程策略。

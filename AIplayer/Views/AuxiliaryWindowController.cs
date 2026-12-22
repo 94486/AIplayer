@@ -132,7 +132,7 @@ internal sealed class AuxiliaryWindowController
         }
     }
 
-    public async Task ShowSettingsAsync()
+    public async Task ShowSettingsAsync(int initialSectionIndex = 0, string? initialLayer = null)
     {
         try
         {
@@ -141,7 +141,7 @@ internal sealed class AuxiliaryWindowController
                 _settingsWindow.Activate();
                 return;
             }
-            _settingsWindow = new SettingsWindow(_owner, _clearPlaybackHistory);
+            _settingsWindow = new SettingsWindow(_owner, _clearPlaybackHistory, initialSectionIndex, initialLayer);
             _settingsWindow.SettingsSaved += OnSettingsSaved;
             _settingsWindow.DllUnloadRequested += OnDllUnloadRequested;
             _settingsWindow.RestartRequested += OnRestartRequested;

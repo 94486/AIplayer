@@ -32,6 +32,12 @@ public sealed class SettingsService
     /// </summary>
     public static SettingsService CreateDefault()
     {
+        // Explicit override keeps automated smoke tests and portable diagnostics from
+        // touching the user's real settings file.
+        var overridePath = Environment.GetEnvironmentVariable("AIPLAYER_SETTINGS_PATH");
+        if (!string.IsNullOrWhiteSpace(overridePath))
+            return new SettingsService([Path.GetFullPath(overridePath)]);
+
         var portable = Path.Combine(AppContext.BaseDirectory, "settings.json");
         var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AIplayer", "settings.json");
         return new SettingsService([portable, local]);
@@ -225,6 +231,7 @@ public sealed class SettingsService
         settings.Subtitle.Segmentation.MaximumCharactersPerSecond = ClampFinite(settings.Subtitle.Segmentation.MaximumCharactersPerSecond, 1, 100, 20);
         // The session ABI supports CPU, CUDA, or GPU-when-available; precision comes from GGUF.
         if (!Enum.IsDefined(settings.Asr.Device)) settings.Asr.Device = AsrDevice.Auto;
+        if (!Enum.IsDefined(settings.Asr.AlignerDevice)) settings.Asr.AlignerDevice = AsrAlignerDevice.Auto;
         settings.Asr.Precision = AsrPrecision.Auto;
         settings.Asr.ChunkDurationSeconds = double.IsFinite(settings.Asr.ChunkDurationSeconds)
             ? Math.Clamp(settings.Asr.ChunkDurationSeconds, 5, 30) : 30;

@@ -1,4 +1,5 @@
 using AIplayer.Diagnostics;
+using AIplayer.Hardware;
 using AIplayer.Llm;
 using AIplayer.Llm.Providers;
 using AIplayer.Media;
@@ -7,59 +8,23 @@ using AIplayer.Playback;
 using AIplayer.Settings;
 using AIplayer.Subtitle;
 using AIplayer.Subtitle.Editing;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Controls;
-using Windows.ApplicationModel.DataTransfer;
+using System.Diagnostics;
 using System.Threading.Channels;
 
 namespace AIplayer.Asr;
 
-internal interface IAiWorkflowHost
-{
-    AppSettings Settings { get; }
-    /// <summary>
-    /// Background startup work that must complete before reading hardware-dependent
-    /// settings (currently hardware preset detection). Defaults to completed.
-    /// </summary>
-    Task StartupPreparation => Task.CompletedTask;
-    SubtitleDocument Document { get; }
-    bool IsSubtitleDiscoveryPending { get; }
-    SubtitleDisplayMode? CurrentSubtitleDisplayMode { get; }
-    IReadOnlyDictionary<string, string>? CurrentHttpHeaders { get; }
-    HttpClientHandler? CreateRemoteMediaHttpHandler();
-    long CurrentPlaybackPositionMicroseconds { get; }
-    double ViewWidth { get; }
-    double ViewHeight { get; }
-    DispatcherQueue DispatcherQueue { get; }
-    void BindDocument(SubtitleDocument document);
-    void SetSubtitleDisplayMode(SubtitleDisplayMode displayMode, bool refreshOverlay);
-    void ShowSubtitlePanel();
-    void DrawTimeline();
-    void ScheduleSubtitleOverlaySync(bool force = false);
-    void ScheduleGeneratedSubtitleUiRefresh();
-    void EnableGeneratedSubtitleOverlay();
-    void ExecuteSubtitleCommand(IUndoableSubtitleCommand command);
-    void SetStatus(string message);
-    void SetCompleteSubtitleExportState(bool ready);
-    void SetAiOperationRunning(bool running);
-    void SetAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning);
-    Task<ContentDialogResult> ShowDialogAsync(string title, object content, string primaryText);
-    Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog);
-    Task ShowMessageAsync(string title, string message);
-}
-
 /// <summary>
-/// Coordinates ASR, real-time translation, transcript summaries, cancellation, and retries.
-/// UI rendering is expressed through <see cref="IAiWorkflowHost"/> instead of window controls.
+/// Coordinates ASR, real-time translation, transcript summaries, cancellation, retries,
+/// coverage recovery and resource/telemetry reporting. UI rendering is expressed through
+/// <see cref="IAiWorkflowHost"/>; the class lives in Core so orchestration is testable
+/// without WinUI.
 /// </summary>
 internal sealed partial class AiWorkflowController : IAsyncDisposable
 {
     private static readonly TimeSpan AutomaticStartDelay = TimeSpan.FromMilliseconds(600);
     private static readonly TimeSpan SeekRestartDelay = TimeSpan.FromMilliseconds(350);
     private readonly IAiWorkflowHost _host;
-    private readonly MpvPlaybackEngine _playback;
+    private readonly IAiPlayback _playback;
     private readonly AsrWorkerClient _asrEngine = new();
     private readonly AiProgressTracker _combinedProgress = new();
     private readonly RemoteMediaDownloadService _remoteMediaDownloader = new();
@@ -81,7 +46,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     private bool _translationRunning;
     private readonly HashSet<Guid> _pendingRetranslationIds = [];
 
-    public AiWorkflowController(IAiWorkflowHost host, MpvPlaybackEngine playback, bool generateEnabled, bool translateEnabled)
+    public AiWorkflowController(IAiWorkflowHost host, IAiPlayback playback, bool generateEnabled, bool translateEnabled)
     {
         _host = host;
         _playback = playback;
@@ -307,13 +272,10 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             return;
         }
         if (_operationCancellation is not null) return;
-        var choices = new ComboBox
-        {
-            Header = L("SummaryStyleHeader"), MinWidth = 300,
-            ItemsSource = Enum.GetValues<SummaryKind>(), SelectedIndex = 0
-        };
-        if (await _host.ShowDialogAsync(L("SummarizeTranscriptTitle"), choices, L("SummarizeButton")) != ContentDialogResult.Primary) return;
-        await RunSummaryWithTrackingAsync(track, (SummaryKind)(choices.SelectedItem ?? SummaryKind.Short));
+        var summaryKind = await _host.PickSummaryKindAsync(
+            L("SummarizeTranscriptTitle"), L("SummaryStyleHeader"), L("SummarizeButton"));
+        if (summaryKind is null) return;
+        await RunSummaryWithTrackingAsync(track, summaryKind.Value);
     }
 
     private async Task RestartAfterSeekAsync(CancellationTokenSource cancellation, long requestedStartMicroseconds)
@@ -372,13 +334,18 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         var generate = GenerateEnabled && !IsGenerationCoveredAt(startMicroseconds);
         var translate = TranslateEnabled && !_translationCompleted;
         if (!generate && !translate) return;
+        var telemetryStarted = Stopwatch.StartNew();
+        var telemetrySessionId = Guid.NewGuid().ToString("N");
+        var telemetryErrorCode = (string?)null;
+        var telemetryCancelled = false;
         if (_playback.CurrentSource is not { } source ||
             !File.Exists(source) && !(Uri.TryCreate(source, UriKind.Absolute, out var remoteUri) && remoteUri.Scheme is "http" or "https"))
         {
             _host.SetStatus(L("AutomaticSubtitlesOpenMedia"));
             return;
         }
-        if (generate && !File.Exists(AsrRuntimePaths.CrispAsrDllPath))
+        if (generate && !File.Exists(Path.Combine(
+                AsrRuntimePaths.GetCrispAsrRuntimeDirectory(_host.Settings.Asr.CrispAsrRuntimeDirectory), "crispasr.dll")))
         {
             _host.SetStatus(L("AsrInstallRequiredMessage"));
             return;
@@ -434,20 +401,24 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
+            telemetryCancelled = true;
             _host.SetStatus(L(translating ? "StatusTranslationCancelled" : "StatusSubtitleGenerationCancelled"));
         }
         catch (AsrWorkerException exception)
         {
-            _host.SetStatus($"{exception.Code}: {exception.Message}");
+            telemetryErrorCode = exception.Code;
+            _host.SetStatus(L(UserErrorFormatter.AsrStatusKey(exception)));
             await AppLog.WriteAsync("error", "asr", exception.Code, exception.Message, exception);
         }
         catch (Exception exception)
         {
-            _host.SetStatus($"AI_ERROR: {exception.Message}");
+            telemetryErrorCode = "AI_PIPELINE_ERROR";
+            _host.SetStatus(L(UserErrorFormatter.MessageKey(exception)));
             await AppLog.WriteAsync("error", "ai", "AI_PIPELINE_ERROR", exception.Message, exception);
         }
         finally
         {
+            RecordPipelineSession(telemetrySessionId, telemetryStarted.Elapsed, pipelineSucceeded, telemetryCancelled, telemetryErrorCode);
             if (temporaryInput is not null)
                 try { File.Delete(temporaryInput); }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
@@ -484,7 +455,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         try
         {
             await _asrEngine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
-                settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), loadProgress, token);
+                settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(),
+                settings.Asr.AlignerDevice, loadProgress, token);
         }
         finally { acceptingLoadProgress = false; }
 

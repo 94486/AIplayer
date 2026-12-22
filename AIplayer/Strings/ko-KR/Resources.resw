@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>파일</value></data><data name="PlaybackMenu.Title"><value>재생</value></data><data name="SubtitleMenu.Title"><value>자막</value></data><data name="TranscriptMenu.Title"><value>전사</value></data><data name="ViewMenu.Title"><value>보기</value></data><data name="ToolsMenu.Title"><value>도구</value></data><data name="SettingsMenu.Title"><value>설정</value></data>
@@ -384,4 +384,58 @@ SHA-256: {3}
   <data name="StatusSelectConsecutiveCues"><value>연속된 자막을 선택하여 병합하세요</value></data>
   <data name="StatusSubtitleSplit"><value>두 개의 자막으로 분할했습니다</value></data>
   <data name="StatusSubtitlesMerged"><value>선택한 자막을 병합했습니다</value></data>
+  <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>기본</value></data>
+  <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>고급</value></data>
+  <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>진단</value></data>
+  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>정렬기 장치</value></data>
+  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>음성 인식 따르기</value></data>
+  <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>실행 상태 및 진단</value></data>
+  <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>실제로 사용 중인 백엔드, 메모리 사용량 및 최근 성능 기록을 표시합니다.</value></data>
+  <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>새로 고침</value></data>
+  <data name="DiagnosticsExportButton.Content" xml:space="preserve"><value>로그 내보내기</value></data>
+  <data name="DiagnosticsOpenLogsButton.Content" xml:space="preserve"><value>로그 폴더 열기</value></data>
+  <data name="SettingsDiagnosticsRecentTitle.Text" xml:space="preserve"><value>최근 성능 기록</value></data>
+  <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU 메모리: {0} MiB(사용 {1} MiB, 여유 {2} MiB)</value></data>
+  <data name="DiagnosticsNoGpu" xml:space="preserve"><value>NVIDIA GPU 메모리 정보를 사용할 수 없음</value></data>
+  <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>음성 인식: {0}({1})</value></data>
+  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>정렬기: {0}</value></data>
+  <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>번역: {0}({1}, 작업자 {2})</value></data>
+  <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>프로세스 메모리: 작업 집합 {0} MiB, 전용 {1} MiB</value></data>
+  <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>대체 이유: {0}</value></data>
+  <data name="DiagnosticsNone" xml:space="preserve"><value>없음</value></data>
+  <data name="DiagnosticsSummaryFormat" xml:space="preserve"><value>세션 {0} · ASR 샘플 {1} · 번역 샘플 {2} · 평균 RTF {3} · 평균 번역 {4} 자/초 · 최근 작업 집합 {5} MiB · 최근 GPU {6} MiB · 마지막 기록 {7}</value></data>
+  <data name="DiagnosticsLogPathFormat" xml:space="preserve"><value>성능 로그: {0}</value></data>
+  <data name="DiagnosticsRecentEmpty" xml:space="preserve"><value>아직 성능 기록이 없습니다. 음성 인식이나 번역을 한 번 실행하면 여기에 표시됩니다.</value></data>
+  <data name="DiagnosticsRecentLineFormat" xml:space="preserve"><value>{0} · {1} · {2} · {3} / {4} / {5} · RTF {6} · {7}</value></data>
+  <data name="DiagnosticsSuccess" xml:space="preserve"><value>성공</value></data>
+  <data name="DiagnosticsCancelled" xml:space="preserve"><value>취소됨</value></data>
+  <data name="DiagnosticsFailed" xml:space="preserve"><value>실패</value></data>
+  <data name="DiagnosticsLoadErrorTitle" xml:space="preserve"><value>실행 상태를 불러올 수 없음</value></data>
+  <data name="DiagnosticsExportFailedTitle" xml:space="preserve"><value>내보내기 실패</value></data>
+  <data name="DiagnosticsExportSuccessTitle" xml:space="preserve"><value>내보내기 완료</value></data>
+  <data name="DiagnosticsExportFailedMessage" xml:space="preserve"><value>선택한 폴더에 쓸 수 없습니다. 폴더 권한을 확인한 후 다시 시도하세요.</value></data>
+  <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>내보낸 위치: {0}</value></data>
+  <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>로그 폴더를 열 수 없음</value></data>
+  <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>로그 폴더를 열 수 없습니다. 폴더가 있는지 및 접근 가능한지 확인하세요.</value></data>
+  <data name="AiRuntimeWorking" xml:space="preserve"><value>실행 중</value></data>
+  <data name="AiRuntimeReady" xml:space="preserve"><value>준비됨</value></data>
+  <data name="AiRuntimeIdle" xml:space="preserve"><value>대기</value></data>
+  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>정렬기</value></data>
+  <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>로드되지 않음</value></data>
+  <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI 실행 상태</value></data>
+  <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU 메모리: {0} MiB(사용 {1}, 여유 {2})</value></data>
+  <data name="AiRuntimeTooltipClick" xml:space="preserve"><value>클릭하여 음성 인식 및 번역 설정 열기</value></data>
+  <data name="SummaryKindShort" xml:space="preserve"><value>간단 요약</value></data>
+  <data name="SummaryKindDetailed" xml:space="preserve"><value>자세한 요약</value></data>
+  <data name="AiErrorTitle" xml:space="preserve"><value>AI 작업 실패</value></data>
+  <data name="ErrorAsrModelMissing" xml:space="preserve"><value>음성 인식 모델을 찾을 수 없습니다. 설정에서 오프라인 리소스 팩을 가져오거나 모델 경로를 확인하세요.</value></data>
+  <data name="ErrorAsrModelFormat" xml:space="preserve"><value>음성 인식 모델 형식이 지원되지 않거나 손상되었습니다. 오프라인 리소스 팩을 다시 가져오세요.</value></data>
+  <data name="ErrorAsrLoad" xml:space="preserve"><value>음성 인식 모델을 불러올 수 없습니다. GPU 또는 메모리 여유 공간을 확인한 후 다시 시도하세요.</value></data>
+  <data name="ErrorAsrConfiguration" xml:space="preserve"><value>선택한 음성 인식 장치 또는 정밀도를 사용할 수 없습니다. 장치 설정을 변경하거나 자동 선택을 사용하세요.</value></data>
+  <data name="ErrorAsrTranscribe" xml:space="preserve"><value>오디오 처리 중 음성 인식에 실패했습니다. 미디어 파일을 확인한 후 다시 시도하세요.</value></data>
+  <data name="ErrorAsrGeneric" xml:space="preserve"><value>음성 인식에 실패했습니다. 다시 시도하거나 진단 정보를 확인하세요.</value></data>
+  <data name="ErrorTranslationProvider" xml:space="preserve"><value>번역 서비스를 사용할 수 없거나 오류를 반환했습니다. 번역 엔진 설정을 확인한 후 다시 시도하세요.</value></data>
+  <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>네트워크 요청 시간이 초과되었거나 중단되었습니다. 네트워크 및 시간 초과 설정을 확인한 후 다시 시도하세요.</value></data>
+  <data name="ErrorFileAccess" xml:space="preserve"><value>파일을 읽거나 쓸 수 없습니다. 경로가 존재하고 접근 가능한지 확인하세요.</value></data>
+  <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 작업에 실패했습니다. 다시 시도하거나 진단 정보를 확인하세요.</value></data>
 </root>

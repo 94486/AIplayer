@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>ファイル</value></data><data name="PlaybackMenu.Title"><value>再生</value></data><data name="SubtitleMenu.Title"><value>字幕</value></data><data name="TranscriptMenu.Title"><value>文字起こし</value></data><data name="ViewMenu.Title"><value>表示</value></data><data name="ToolsMenu.Title"><value>ツール</value></data><data name="SettingsMenu.Title"><value>設定</value></data>
@@ -384,4 +384,58 @@ SHA-256: {3}
   <data name="StatusSelectConsecutiveCues"><value>連続する字幕を選択して結合してください</value></data>
   <data name="StatusSubtitleSplit"><value>2つの字幕に分割しました</value></data>
   <data name="StatusSubtitlesMerged"><value>選択した字幕を結合しました</value></data>
+  <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>基本</value></data>
+  <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>詳細</value></data>
+  <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>診断</value></data>
+  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>アライナー デバイス</value></data>
+  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>音声認識に合わせる</value></data>
+  <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>実行状態と診断</value></data>
+  <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>実際に使用中のバックエンド、メモリ使用量、最近のパフォーマンス記録を表示します。</value></data>
+  <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>更新</value></data>
+  <data name="DiagnosticsExportButton.Content" xml:space="preserve"><value>ログをエクスポート</value></data>
+  <data name="DiagnosticsOpenLogsButton.Content" xml:space="preserve"><value>ログ フォルダーを開く</value></data>
+  <data name="SettingsDiagnosticsRecentTitle.Text" xml:space="preserve"><value>最近のパフォーマンス記録</value></data>
+  <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU メモリ：{0} MiB（使用中 {1} MiB、空き {2} MiB）</value></data>
+  <data name="DiagnosticsNoGpu" xml:space="preserve"><value>NVIDIA GPU のメモリ情報は取得できません</value></data>
+  <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>音声認識：{0}（{1}）</value></data>
+  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>アライナー：{0}</value></data>
+  <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>翻訳：{0}（{1}、{2} ワーカー）</value></data>
+  <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>プロセス メモリ：ワーキング セット {0} MiB、プライベート {1} MiB</value></data>
+  <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>フォールバック理由：{0}</value></data>
+  <data name="DiagnosticsNone" xml:space="preserve"><value>なし</value></data>
+  <data name="DiagnosticsSummaryFormat" xml:space="preserve"><value>セッション {0} · ASR サンプル {1} · 翻訳サンプル {2} · 平均 RTF {3} · 平均翻訳 {4} 文字/秒 · 最新ワーキング セット {5} MiB · 最新 GPU {6} MiB · 最終記録 {7}</value></data>
+  <data name="DiagnosticsLogPathFormat" xml:space="preserve"><value>パフォーマンス ログ：{0}</value></data>
+  <data name="DiagnosticsRecentEmpty" xml:space="preserve"><value>パフォーマンス記録はまだありません。音声認識または翻訳を一度実行するとここに表示されます。</value></data>
+  <data name="DiagnosticsRecentLineFormat" xml:space="preserve"><value>{0} · {1} · {2} · {3} / {4} / {5} · RTF {6} · {7}</value></data>
+  <data name="DiagnosticsSuccess" xml:space="preserve"><value>成功</value></data>
+  <data name="DiagnosticsCancelled" xml:space="preserve"><value>キャンセル済み</value></data>
+  <data name="DiagnosticsFailed" xml:space="preserve"><value>失敗</value></data>
+  <data name="DiagnosticsLoadErrorTitle" xml:space="preserve"><value>実行状態を読み込めません</value></data>
+  <data name="DiagnosticsExportFailedTitle" xml:space="preserve"><value>エクスポート失敗</value></data>
+  <data name="DiagnosticsExportSuccessTitle" xml:space="preserve"><value>エクスポート完了</value></data>
+  <data name="DiagnosticsExportFailedMessage" xml:space="preserve"><value>選択したフォルダーに書き込めません。権限を確認して再試行してください。</value></data>
+  <data name="DiagnosticsExportSuccessMessage" xml:space="preserve"><value>エクスポート先：{0}</value></data>
+  <data name="DiagnosticsOpenLogsFailedTitle" xml:space="preserve"><value>ログ フォルダーを開けません</value></data>
+  <data name="DiagnosticsOpenLogsFailedMessage" xml:space="preserve"><value>ログ フォルダーを開けません。存在とアクセス権を確認してください。</value></data>
+  <data name="AiRuntimeWorking" xml:space="preserve"><value>実行中</value></data>
+  <data name="AiRuntimeReady" xml:space="preserve"><value>準備完了</value></data>
+  <data name="AiRuntimeIdle" xml:space="preserve"><value>待機中</value></data>
+  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>アライナー</value></data>
+  <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>未読み込み</value></data>
+  <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI 実行状態</value></data>
+  <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU メモリ：{0} MiB（使用中 {1}、空き {2}）</value></data>
+  <data name="AiRuntimeTooltipClick" xml:space="preserve"><value>クリックして音声認識と翻訳の設定を開く</value></data>
+  <data name="SummaryKindShort" xml:space="preserve"><value>短い要約</value></data>
+  <data name="SummaryKindDetailed" xml:space="preserve"><value>詳細な要約</value></data>
+  <data name="AiErrorTitle" xml:space="preserve"><value>AI 操作に失敗しました</value></data>
+  <data name="ErrorAsrModelMissing" xml:space="preserve"><value>音声認識モデルが見つかりません。設定でオフライン リソース パックをインポートするか、モデル パスを確認してください。</value></data>
+  <data name="ErrorAsrModelFormat" xml:space="preserve"><value>音声認識モデルの形式が未対応か破損しています。オフライン リソース パックを再インポートしてください。</value></data>
+  <data name="ErrorAsrLoad" xml:space="preserve"><value>音声認識モデルを読み込めません。GPU またはメモリの空き容量を確認して再試行してください。</value></data>
+  <data name="ErrorAsrConfiguration" xml:space="preserve"><value>選択した音声認識デバイスまたは精度は使用できません。デバイス設定を変更するか自動選択を使用してください。</value></data>
+  <data name="ErrorAsrTranscribe" xml:space="preserve"><value>音声認識の処理に失敗しました。音声ファイルを確認して再試行してください。</value></data>
+  <data name="ErrorAsrGeneric" xml:space="preserve"><value>音声認識に失敗しました。再試行するか診断情報を確認してください。</value></data>
+  <data name="ErrorTranslationProvider" xml:space="preserve"><value>翻訳サービスが利用できないかエラーを返しました。翻訳エンジンの設定を確認して再試行してください。</value></data>
+  <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>ネットワーク要求がタイムアウトしたか中断されました。ネットワークとタイムアウト設定を確認して再試行してください。</value></data>
+  <data name="ErrorFileAccess" xml:space="preserve"><value>ファイルの読み書きができません。パスの存在とアクセス権を確認してください。</value></data>
+  <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 処理に失敗しました。再試行するか診断情報を確認してください。</value></data>
 </root>

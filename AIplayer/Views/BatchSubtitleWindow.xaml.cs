@@ -172,7 +172,7 @@ public sealed partial class BatchSubtitleWindow : Window
                 var status = L("Batch" + update.Stage);
                 if (update.Progress is { } value && update.Stage is BatchSubtitleStage.Generating or BatchSubtitleStage.Translating)
                     status += $" {Math.Clamp(value, 0, 1):P0}";
-                if (update.Error is not null) status += ": " + update.Error;
+                if (update.Error is not null) status += ": " + L(update.Error);
                 item.SetStatus(status, update.OriginalPath, update.TranslationPath);
                 if (update.Stage == BatchSubtitleStage.Completed) { item.Completed = true; terminal.Add(item); finished++; }
                 if (update.Stage == BatchSubtitleStage.Failed) { terminal.Add(item); finished++; failed++; }
@@ -191,7 +191,7 @@ public sealed partial class BatchSubtitleWindow : Window
         }
         catch (Exception exception)
         {
-            StatusText.Text = exception.Message;
+            StatusText.Text = exception is InvalidOperationException ? exception.Message : L(UserErrorFormatter.MessageKey(exception));
             await AppLog.WriteAsync("error", "batch-subtitles", "BATCH_SUBTITLE_ERROR", exception.Message, exception);
         }
     }

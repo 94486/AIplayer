@@ -523,11 +523,16 @@
                     <TextBlock x:Uid="SubtitlesLabel" Text="Subtitles" FontSize="10.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
                     <ComboBox x:Name="SubtitleTrackCombo" Grid.Column="1" MinHeight="26" Padding="7,2,4,2" CornerRadius="6" FontSize="11.5" VerticalAlignment="Center" DisplayMemberPath="DisplayName" />
                 </Grid>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <Button x:Name="AiRuntimeStatusButton" Background="Transparent" BorderBrush="Transparent" BorderThickness="0" Padding="6,2" CornerRadius="6" VerticalAlignment="Center" Click="OnAiRuntimeStatusClick" AutomationProperties.AutomationId="AiRuntimeStatusButton">
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <Ellipse x:Name="AiRuntimeStatusDot" Width="6" Height="6" Fill="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" Opacity="0.3" />
+                            <TextBlock x:Name="AiRuntimeStatusText" AutomationProperties.AutomationId="AiRuntimeStatusText" FontSize="10.5" MaxWidth="380" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource BrandSecondaryBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <TextBlock x:Name="ResolutionText" FontSize="10.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" />
                     <TextBlock x:Name="DecoderText" FontSize="10.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, ElementName=DecoderText}" />
                     <TextBlock x:Name="AudioCodecText" FontSize="10.5" Foreground="{ThemeResource RightPanelMutedTextBrush}" VerticalAlignment="Center" MaxWidth="130" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Text, ElementName=AudioCodecText}" />
-                    <TextBlock x:Name="InferencePerfText" FontSize="10.5" FontFamily="Consolas" Foreground="{ThemeResource BrandSecondaryBrush}" VerticalAlignment="Center" Visibility="Collapsed" ToolTipService.ToolTip="Smoothed ASR real-time factor (RTF), ASR latency and translation throughput" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -654,14 +659,14 @@
                                 </ResourceDictionary.ThemeDictionaries>
                             </ResourceDictionary>
                         </StackPanel.Resources>
-                        <ToggleButton x:Name="GenerateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnGenerateStatusToggleClick">
+                        <ToggleButton x:Name="GenerateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnGenerateStatusToggleClick" AutomationProperties.AutomationId="GenerateStatusToggle">
                             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                 <Ellipse x:Name="GenerateStatusDot" Width="6" Height="6" Fill="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" Opacity="0.3" />
                                 <TextBlock x:Uid="AiRecognizeLabel" Text="Recognize" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 <TextBlock x:Name="GenerateStatusStateText" Text="Off" Opacity="0.72" VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
-                        <ToggleButton x:Name="TranslateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnTranslateStatusToggleClick">
+                        <ToggleButton x:Name="TranslateStatusToggle" Style="{StaticResource PlaybackFeatureToggleStyle}" IsThreeState="False" Click="OnTranslateStatusToggleClick" AutomationProperties.AutomationId="TranslateStatusToggle">
                             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                 <Ellipse x:Name="TranslateStatusDot" Width="6" Height="6" Fill="{ThemeResource BrandAccentBrush}" VerticalAlignment="Center" Opacity="0.3" />
                                 <TextBlock x:Uid="AiTranslateLabel" Text="Translate" FontWeight="SemiBold" VerticalAlignment="Center" />

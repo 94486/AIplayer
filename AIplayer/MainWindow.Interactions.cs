@@ -5,6 +5,7 @@ using AIplayer.Subtitle.Editing;
 using AIplayer.Views;
 using AIplayer.Settings;
 using AIplayer.Asr;
+using AIplayer.Hardware;
 using AIplayer.Media;
 using AIplayer.Diagnostics;
 using AIplayer.Localization;
@@ -441,8 +442,17 @@ public sealed partial class MainWindow
         if (_aiWorkflow.TranslateEnabled || hadTranslation) _aiWorkflow.RequestAutoRetranslation(cues);
     }
 
+    private bool _aiGenerateEnabled;
+    private bool _aiTranslateEnabled;
+    private bool _aiGenerationRunning;
+    private bool _aiTranslationRunning;
+
     private void SyncAiFeatureState(bool generateEnabled, bool translateEnabled, bool generationRunning, bool translationRunning)
     {
+        _aiGenerateEnabled = generateEnabled;
+        _aiTranslateEnabled = translateEnabled;
+        _aiGenerationRunning = generationRunning;
+        _aiTranslationRunning = translationRunning;
         if (GenerateSubtitlesMenuItem.IsChecked != generateEnabled) GenerateSubtitlesMenuItem.IsChecked = generateEnabled;
         if (TranslateMenuItem.IsChecked != translateEnabled) TranslateMenuItem.IsChecked = translateEnabled;
         if (GenerateStatusToggle.IsChecked != generateEnabled) GenerateStatusToggle.IsChecked = generateEnabled;
@@ -451,7 +461,11 @@ public sealed partial class MainWindow
             L("AiRecognizeLabel.Text"), generateEnabled, generationRunning, "AiFeatureRecognitionRunning");
         UpdateAiFeatureToggle(TranslateStatusToggle, TranslateStatusDot, TranslateStatusStateText,
             L("AiTranslateLabel.Text"), translateEnabled, translationRunning, "AiFeatureTranslationRunning");
+        UpdateAiRuntimeStatus();
     }
+
+    private async void OnAiRuntimeStatusClick(object sender, RoutedEventArgs e)
+        => await _auxiliaryWindows.ShowSettingsAsync(3, "Common");
 
     private static void UpdateAiFeatureToggle(ToggleButton toggle, Microsoft.UI.Xaml.Shapes.Ellipse dot, TextBlock stateText,
         string label, bool enabled, bool running, string runningKey)
@@ -670,26 +684,50 @@ public sealed partial class MainWindow
     private void ClearGeneratedSubtitleOsd(bool force = false)
         => _subtitleOverlay.ClearGeneratedOsd(force);
 
-    private void OnInferenceMetricsUpdated() => DispatcherQueue.TryEnqueue(UpdateInferencePerfText);
+    private void OnInferenceMetricsUpdated() => DispatcherQueue.TryEnqueue(UpdateAiRuntimeStatus);
 
-    private void UpdateInferencePerfText()
+    private void UpdateAiRuntimeStatus()
     {
-        if (InferencePerfText is null) return;
-        var (asrMs, mtMs) = InferenceMetrics.Snapshot();
-        var rtf = InferenceMetrics.AsrRtf;
-        var cps = InferenceMetrics.MtCharactersPerSecond;
-        if (asrMs <= 0 && mtMs <= 0)
+        if (AiRuntimeStatusText is null || AiRuntimeStatusButton is null) return;
+        var snapshot = RuntimeResourceStatus.Snapshot();
+        var running = _aiGenerationRunning || _aiTranslationRunning;
+        var enabled = _aiGenerateEnabled || _aiTranslateEnabled;
+        var state = L(running ? "AiRuntimeWorking" : enabled ? "AiRuntimeReady" : "AiRuntimeIdle");
+
+        var configuredAsr = AsrModels.Get(_settings.Asr.Model).ShortLabel;
+        var asrModel = string.IsNullOrWhiteSpace(snapshot.AsrModel) ? configuredAsr : snapshot.AsrModel!;
+        var asrBackend = snapshot.AsrBackend ?? "-";
+        var translationProvider = snapshot.TranslationProvider ?? _settings.Llm.Provider;
+        var translationBackend = snapshot.TranslationBackend ?? "-";
+        var parts = new List<string>(5)
         {
-            InferencePerfText.Text = string.Empty;
-            InferencePerfText.Visibility = Visibility.Collapsed;
-            return;
-        }
-        var parts = new List<string>(3);
-        if (rtf > 0) parts.Add($"RTF {rtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}");
-        if (asrMs > 0) parts.Add($"ASR {asrMs} ms");
-        if (cps > 0) parts.Add($"MT {cps.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} c/s");
-        InferencePerfText.Text = string.Join(" · ", parts);
-        InferencePerfText.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            $"{asrModel} {asrBackend}",
+            $"{L("AiRuntimeAlignerShort")} {(snapshot.AlignerOnGpu is null ? "-" : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU")}",
+            $"{translationProvider} {translationBackend}"
+        };
+        var (asrMs, mtMs) = InferenceMetrics.Snapshot();
+        if (InferenceMetrics.AsrRtf > 0)
+            parts.Add("RTF " + InferenceMetrics.AsrRtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        if (InferenceMetrics.MtCharactersPerSecond > 0)
+            parts.Add("MT " + InferenceMetrics.MtCharactersPerSecond.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " c/s");
+        AiRuntimeStatusText.Text = $"{state} · {string.Join(" · ", parts)}";
+        AiRuntimeStatusDot.Opacity = running ? 1 : enabled ? 0.85 : 0.3;
+
+        var gpu = snapshot.Gpu is { } memory
+            ? F("AiRuntimeTooltipGpu", memory.TotalMegabytes, memory.UsedMegabytes, memory.FreeMegabytes)
+            : L("DiagnosticsNoGpu");
+        var fallback = string.IsNullOrWhiteSpace(snapshot.FallbackReason) ? L("DiagnosticsNone") : snapshot.FallbackReason!;
+        var tooltip = string.Join(Environment.NewLine,
+            $"{L("AiRuntimeTooltipTitle")}: {state}",
+            F("DiagnosticsAsrFormat", snapshot.AsrModel ?? L("AiRuntimeNotLoaded"), asrBackend),
+            F("DiagnosticsAlignerFormat", snapshot.AlignerOnGpu is null ? L("AiRuntimeNotLoaded") : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU"),
+            F("DiagnosticsTranslationFormat", snapshot.TranslationProvider ?? L("AiRuntimeNotLoaded"), translationBackend, snapshot.ActiveTranslationWorkers),
+            gpu,
+            F("DiagnosticsMemoryFormat", snapshot.WorkingSetMegabytes, snapshot.PrivateMemoryMegabytes),
+            F("DiagnosticsFallbackFormat", fallback),
+            L("AiRuntimeTooltipClick"));
+        ToolTipService.SetToolTip(AiRuntimeStatusButton, tooltip);
+        AutomationProperties.SetName(AiRuntimeStatusButton, tooltip);
     }
 
     private void UpdateAudioCaption(string? text)
