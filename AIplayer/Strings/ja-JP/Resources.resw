@@ -10,7 +10,7 @@
   <data name="PlayPause.Text"><value>再生 / 一時停止</value></data><data name="Stop.Text"><value>停止</value></data><data name="FrameStep.Text"><value>コマ送り</value></data><data name="SetAPoint.Text"><value>A点を設定</value></data><data name="SetBPoint.Text"><value>B点を設定</value></data><data name="ClearAb.Text"><value>リピートを解除</value></data>
   <data name="AddCue.Text"><value>字幕を追加</value></data><data name="SplitCue.Text"><value>分割</value></data><data name="MergeCue.Text"><value>結合</value></data><data name="DeleteCue.Text"><value>削除</value></data><data name="DuplicateCue.Text"><value>コピーを作成</value></data><data name="ShiftCue.Text"><value>時間を移動…</value></data><data name="AdjustSubtitleSync.Text"><value>字幕オフセット…</value></data><data name="PreviousSubtitle.Text"><value>前へ</value></data><data name="NextSubtitle.Text"><value>次へ</value></data><data name="SelectAll.Text"><value>すべて選択</value></data><data name="Copy.Text"><value>コピー</value></data><data name="Paste.Text"><value>貼り付け</value></data><data name="Undo.Text"><value>元に戻す</value></data><data name="Redo.Text"><value>やり直す</value></data>
   <data name="GenerateSubtitles.Text"><value>字幕を生成</value></data><data name="Translate.Text"><value>字幕を翻訳</value></data><data name="Summarize.Text"><value>要約…</value></data><data name="RetryAi.Text"><value>再試行</value></data><data name="CancelAi.Text"><value>キャンセル</value></data><data name="Fullscreen.Text"><value>全画面</value></data><data name="CameraCaptions.Text"><value>カメラとリアルタイム字幕…</value></data><data name="Preferences.Text"><value>環境設定…</value></data>
-  <data name="CueStart.Header"><value>開始 (µs)</value></data><data name="CueEnd.Header"><value>終了 (µs)</value></data><data name="CueDuration.Header"><value>長さ (µs)</value></data><data name="LoadSubtitleButton.Label"><value>字幕を読み込む</value></data><data name="SaveSubtitleButton.Label"><value>字幕を保存</value></data><data name="AddCueButton.Label"><value>追加</value></data><data name="SplitCueButton.Label"><value>分割</value></data><data name="DeleteCueButton.Label"><value>削除</value></data><data name="DeleteAllCuesButton.Label"><value>すべて削除</value></data><data name="UndoButton.Label"><value>元に戻す</value></data><data name="RedoButton.Label"><value>やり直す</value></data>
+  <data name="LoadSubtitleButton.Label"><value>字幕を読み込む</value></data><data name="SaveSubtitleButton.Label"><value>字幕を保存</value></data><data name="AddCueButton.Label"><value>追加</value></data><data name="SplitCueButton.Label"><value>分割</value></data><data name="DeleteCueButton.Label"><value>削除</value></data><data name="DeleteAllCuesButton.Label"><value>すべて削除</value></data><data name="UndoButton.Label"><value>元に戻す</value></data><data name="RedoButton.Label"><value>やり直す</value></data>
 <data name="ParentButton.Label"><value>上へ</value></data><data name="RefreshCommand.Label"><value>更新</value></data><data name="WebDavServersPanelLabel.Text"><value>サーバー</value></data><data name="WebDavNoServersText.Text"><value>追加済みサーバーはありません</value></data>
   <data name="FormatLabel.Text"><value>形式</value></data><data name="CameraInitialStatus.Title"><value>準備完了</value></data><data name="CameraInitialStatus.Message"><value>カメラとマイクを選択してください。</value></data>
   <data name="LanguageSetting.Text"><value>言語</value></data><data name="ThemeSetting.Text"><value>テーマ</value></data><data name="UiFontSetting.Text"><value>UIフォント</value></data><data name="RecentItemsSetting.Text"><value>最近の項目数</value></data><data name="ClearRecentHistoryButton.Content"><value>再生履歴を消去</value></data><data name="ResumeSetting.Content"><value>再生位置を再開</value></data><data name="DefaultFolderSetting.Text"><value>既定のフォルダー</value></data><data name="DefaultFolderBox.PlaceholderText" xml:space="preserve"><value>既定フォルダーなし — 起動時にビデオ フォルダーを開きます</value></data><data name="BrowseDefaultFolderButton.Content"><value>参照…</value></data><data name="ClearDefaultFolderButton.Content"><value>クリア</value></data>
@@ -442,4 +442,30 @@ SHA-256: {3}
   <data name="ErrorFileAccess" xml:space="preserve"><value>ファイルの読み書きができません。パスの存在とアクセス権を確認してください。</value></data>
   <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 処理に失敗しました。再試行するか診断情報を確認してください。</value></data>
   <data name="ErrorPlaybackLibraryMissing" xml:space="preserve"><value>再生を開始できません: libmpv（mpv-2.dll）が見つかりません。アプリと同じフォルダーに配置してください。</value></data><data name="ErrorPlaybackLibraryArchitecture" xml:space="preserve"><value>再生を開始できません: libmpv のアーキテクチャが 64 ビット版アプリと一致しません。</value></data><data name="ErrorPlaybackNetwork" xml:space="preserve"><value>ネットワーク再生に失敗しました。メディアのアドレス、ネットワーク接続、プロキシ設定を確認してください。</value></data><data name="ErrorPlaybackGeneric" xml:space="preserve"><value>再生に失敗しました。メディアファイルまたはアドレスが有効か確認して再試行してください。</value></data>
+<data name="TimelineSetStartButton.Content"><value>開始を現在位置に</value></data>
+  <data name="TimelineSetEndButton.Content"><value>終了を現在位置に</value></data>
+  <data name="TimelineNudgeBackButton.Content"><value>−0.1秒</value></data>
+  <data name="TimelineNudgeForwardButton.Content"><value>+0.1秒</value></data>
+  <data name="TimelineCueLoopButton.Content"><value>この字幕をループ</value></data>
+  <data name="TimelineFitButton.Content"><value>全体表示</value></data>
+  <data name="SetCueStartMenu.Text"><value>開始位置を再生位置に設定</value></data>
+  <data name="SetCueEndMenu.Text"><value>終了位置を再生位置に設定</value></data>
+  <data name="TooltipTimelineSetStart" xml:space="preserve"><value>選択した字幕の開始位置を現在の再生位置に設定</value></data>
+  <data name="TooltipTimelineSetEnd" xml:space="preserve"><value>選択した字幕の終了位置を現在の再生位置に設定</value></data>
+  <data name="TooltipTimelineNudgeBack" xml:space="preserve"><value>選択した字幕（複数可）を 0.1 秒前に移動</value></data>
+  <data name="TooltipTimelineNudgeForward" xml:space="preserve"><value>選択した字幕（複数可）を 0.1 秒後に移動</value></data>
+  <data name="TooltipTimelineCueLoop" xml:space="preserve"><value>選択した字幕をループ再生してタイミングを確認</value></data>
+  <data name="TooltipTimelineZoomOut" xml:space="preserve"><value>タイムラインを縮小（Ctrl+ホイールでもズーム）</value></data>
+  <data name="TooltipTimelineZoomIn" xml:space="preserve"><value>タイムラインを拡大（Ctrl+ホイールでもズーム）</value></data>
+  <data name="TooltipTimelineFit" xml:space="preserve"><value>字幕全体が見えるようにタイムラインを調整</value></data>
+  <data name="StatusSelectCueFirst" xml:space="preserve"><value>先に字幕を選択してください</value></data>
+  <data name="StatusPlayheadBeforeCueEnd" xml:space="preserve"><value>再生位置は字幕の終了時刻より前にしてください</value></data>
+  <data name="StatusPlayheadAfterCueStart" xml:space="preserve"><value>再生位置は字幕の開始時刻より後にしてください</value></data>
+  <data name="StatusCueStartSet" xml:space="preserve"><value>字幕の開始位置を現在位置に設定しました</value></data>
+  <data name="StatusCueEndSet" xml:space="preserve"><value>字幕の終了位置を現在位置に設定しました</value></data>
+  <data name="StatusCuesNudged" xml:space="preserve"><value>選択した字幕を {0} ミリ秒移動しました</value></data>
+  <data name="StatusCuesNudgeBlocked" xml:space="preserve"><value>これ以上前に移動できません：字幕の開始時刻は 0 未満にできません</value></data>
+  <data name="StatusCueLoopOn" xml:space="preserve"><value>字幕ループをオンにしました</value></data>
+  <data name="StatusCueLoopOff" xml:space="preserve"><value>字幕ループをオフにしました</value></data>
+  <data name="StatusSelectCueForLoop" xml:space="preserve"><value>先にループ再生する字幕を選択してください</value></data>
 </root>

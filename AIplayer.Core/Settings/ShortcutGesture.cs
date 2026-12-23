@@ -16,6 +16,9 @@ public static class ShortcutActions
     public const string Undo = "Undo";
     public const string Redo = "Redo";
     public const string DeleteCue = "DeleteCue";
+    public const string SplitCue = "SplitCue";
+    public const string SetCueStart = "SetCueStart";
+    public const string SetCueEnd = "SetCueEnd";
     public const string Fullscreen = "Fullscreen";
     public const string ToggleSubtitles = "ToggleSubtitles";
     public const string ToggleTimelinePanel = "ToggleTimelinePanel";
@@ -41,6 +44,9 @@ public static class ShortcutActions
         [Undo] = "Ctrl+Z",
         [Redo] = "Ctrl+Y",
         [DeleteCue] = "Delete",
+        [SplitCue] = "Ctrl+K",
+        [SetCueStart] = "I",
+        [SetCueEnd] = "O",
         [Fullscreen] = "Enter",
         [ToggleSubtitles] = "V",
         [ToggleTimelinePanel] = "Ctrl+1",

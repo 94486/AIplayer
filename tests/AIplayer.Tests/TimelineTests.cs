@@ -37,4 +37,28 @@ public sealed class TimelineTests
         Assert.Equal(100, transform.PixelsPerSecond);
         Assert.Equal(0, transform.XToTime(0));
     }
+
+    [Fact]
+    public void FitToRangeScalesAllCuesIntoTheViewport()
+    {
+        var transform = new TimelineTransform();
+
+        transform.FitToRange(0, 60_000_000, 1_000);
+
+        Assert.True(transform.PixelsPerSecond < 100);
+        Assert.Equal(0, transform.ViewStartMicroseconds);
+        var x = transform.TimeToX(60_000_000);
+        Assert.InRange(x, 850, 1_000);
+    }
+
+    [Fact]
+    public void EnsureRangeVisibleCentersSelectionWhenItLeavesTheMargin()
+    {
+        var transform = new TimelineTransform();
+
+        Assert.True(transform.EnsureRangeVisible(30_000_000, 32_000_000, 1_000));
+
+        Assert.Equal(500, transform.TimeToX(31_000_000), 3);
+        Assert.False(transform.EnsureRangeVisible(31_000_000, 32_000_000, 1_000));
+    }
 }

@@ -36,6 +36,7 @@ internal sealed class PlaybackController : IDisposable
     private bool _disposed;
     private TimeSpan? _abStart;
     private TimeSpan? _abEnd;
+    private bool _cueLoopActive;
     private long _lastSeekPreviewSecond = -1;
     private string? _statusBeforeBuffering;
 
@@ -58,6 +59,9 @@ internal sealed class PlaybackController : IDisposable
     }
 
     public PlaybackRepeatMode RepeatMode { get; private set; }
+
+    /// <summary>Raised when the single-cue loop was replaced or cleared outside the subtitle editor.</summary>
+    public event EventHandler? CueLoopCleared;
 
     public string RepeatIconName => RepeatMode switch
     {
@@ -167,6 +171,7 @@ internal sealed class PlaybackController : IDisposable
 
     public void SetAbStart()
     {
+        NotifyCueLoopCleared();
         _abStart = _playback.Position;
         _abEnd = null;
         Try(() => _playback.SetAbLoop(_abStart, null));
@@ -176,6 +181,7 @@ internal sealed class PlaybackController : IDisposable
 
     public void SetAbEnd()
     {
+        NotifyCueLoopCleared();
         _abStart ??= TimeSpan.Zero;
         var end = _playback.Position;
         if (end <= _abStart)
@@ -194,11 +200,42 @@ internal sealed class PlaybackController : IDisposable
 
     public void ClearAb()
     {
+        NotifyCueLoopCleared();
         _abStart = null;
         _abEnd = null;
         if (_playback.IsAvailable) Try(() => _playback.SetAbLoop(null, null));
         RefreshAbMarkers();
         _host.SetStatus(L("StatusAbCleared"));
+    }
+
+    /// <summary>Loops the media between one subtitle cue's bounds while proofreading timing.</summary>
+    public void SetCueLoop(long startMicroseconds, long endMicroseconds)
+    {
+        if (endMicroseconds <= startMicroseconds) return;
+        var start = TimeSpan.FromTicks(startMicroseconds * 10);
+        var end = TimeSpan.FromTicks(endMicroseconds * 10);
+        _abStart = start;
+        _abEnd = end;
+        _cueLoopActive = true;
+        Try(() => _playback.SetAbLoop(start, end));
+        RefreshAbMarkers();
+    }
+
+    public void ClearCueLoop()
+    {
+        if (!_cueLoopActive) return;
+        _cueLoopActive = false;
+        _abStart = null;
+        _abEnd = null;
+        if (_playback.IsAvailable) Try(() => _playback.SetAbLoop(null, null));
+        RefreshAbMarkers();
+    }
+
+    private void NotifyCueLoopCleared()
+    {
+        if (!_cueLoopActive) return;
+        _cueLoopActive = false;
+        CueLoopCleared?.Invoke(this, EventArgs.Empty);
     }
 
     public void PositionSliderChanged(double value)
@@ -330,6 +367,7 @@ internal sealed class PlaybackController : IDisposable
         var state = _playback.State;
         if (state == PlaybackState.Loading)
         {
+            NotifyCueLoopCleared();
             _abStart = null;
             _abEnd = null;
             ResetPositionUi();

@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace AIplayer.Controllers;
 
@@ -48,6 +49,9 @@ internal sealed class ShortcutController : IDisposable
         _view.SetAbEndMenuItem.KeyboardAcceleratorTextOverride = "]";
         _view.ClearAbMenuItem.KeyboardAcceleratorTextOverride = "\\";
         _view.DeleteCueMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.DeleteCue);
+        _view.SplitCueMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.SplitCue);
+        _view.SetCueStartMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.SetCueStart);
+        _view.SetCueEndMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.SetCueEnd);
         _view.PreviousSubtitleMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.PreviousSubtitle);
         _view.NextSubtitleMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.NextSubtitle);
         _view.UndoMenuItem.KeyboardAcceleratorTextOverride = Shortcut(ShortcutActions.Undo);
@@ -96,12 +100,32 @@ internal sealed class ShortcutController : IDisposable
 
     private void OnPreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != Windows.System.VirtualKey.Space || e.OriginalSource is TextBox or PasswordBox) return;
+        if (e.OriginalSource is TextBox or PasswordBox) return;
         var (ctrl, shift, alt) = ModifierState();
-        if (!Is(ShortcutActions.PlayPause, e.Key.ToString(), ctrl, shift, alt)) return;
-        e.Handled = true;
-        _host.FocusPlaybackSurface();
-        _host.TogglePause();
+        if (e.Key == Windows.System.VirtualKey.Space)
+        {
+            if (!Is(ShortcutActions.PlayPause, e.Key.ToString(), ctrl, shift, alt)) return;
+            e.Handled = true;
+            _host.FocusPlaybackSurface();
+            _host.TogglePause();
+            return;
+        }
+        // Tunneling lets the focused cue list treat Enter/Up/Down as subtitle editing keys
+        // before the ListView consumes them; other focused controls keep their own keys.
+        if (ctrl || shift || alt || !_host.IsSubtitleEditMode() || !IsSubtitleListKeyboardFocused()) return;
+        if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; _host.EditSelectedCue(); }
+        else if (e.Key == Windows.System.VirtualKey.Up) { e.Handled = true; _host.SelectRelativeCue(-1); }
+        else if (e.Key == Windows.System.VirtualKey.Down) { e.Handled = true; _host.SelectRelativeCue(1); }
+    }
+
+    private bool IsSubtitleListKeyboardFocused()
+    {
+        if (_view.SubtitleList.FocusState != FocusState.Unfocused) return true;
+        var focused = FocusManager.GetFocusedElement(_view.Root.XamlRoot) as DependencyObject;
+        if (focused is null or TextBox or PasswordBox or ButtonBase) return false;
+        for (var element = focused; element is not null; element = VisualTreeHelper.GetParent(element))
+            if (ReferenceEquals(element, _view.SubtitleList)) return true;
+        return false;
     }
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
@@ -117,6 +141,13 @@ internal sealed class ShortcutController : IDisposable
             RefreshFullscreenState();
             e.Handled = true;
             return;
+        }
+        if (!isTextInput && !ctrl && !shift && !alt && _host.IsSubtitleEditMode())
+        {
+            // Enter/Up/Down are handled in OnPreviewKeyDown; I/O trim the selected cue
+            // to the current playhead like in/out keys in a video editor.
+            if (Is(ShortcutActions.SetCueStart, key, false, false, false)) { _host.SetCueStart(); e.Handled = true; return; }
+            if (Is(ShortcutActions.SetCueEnd, key, false, false, false)) { _host.SetCueEnd(); e.Handled = true; return; }
         }
         if (ctrl && shift && !alt && e.Key == Windows.System.VirtualKey.N) { _host.PlayFromBeginning(); e.Handled = true; return; }
         if (!isTextInput && !ctrl && !shift && !alt && e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.F or Windows.System.VirtualKey.F11) { ToggleFullscreen(); e.Handled = true; return; }
@@ -141,6 +172,7 @@ internal sealed class ShortcutController : IDisposable
         var toggleTimelinePanel = Matches(ShortcutActions.ToggleTimelinePanel);
         var toggleSidePanel = Matches(ShortcutActions.ToggleSidePanel);
         var toggleStatusPanel = Matches(ShortcutActions.ToggleStatusPanel);
+        var splitCue = Matches(ShortcutActions.SplitCue);
         if (isTextInput && !save && !saveAs && !close && !alternatePause && !playFromBeginning && !previousMedia && !nextMedia && !toggleTimelinePanel && !toggleSidePanel && !toggleStatusPanel) return;
 
         if (close) _host.Close();
@@ -159,6 +191,7 @@ internal sealed class ShortcutController : IDisposable
         else if (Matches(ShortcutActions.Undo)) _host.Undo();
         else if (Matches(ShortcutActions.Redo)) _host.Redo();
         else if (Matches(ShortcutActions.DeleteCue)) _host.DeleteCue();
+        else if (splitCue) _host.SplitCue();
         else if (Matches(ShortcutActions.Fullscreen)) ToggleFullscreen();
         else if (Matches(ShortcutActions.ToggleSubtitles)) _host.ToggleSubtitles();
         else if (toggleTimelinePanel) _host.ToggleTimelinePanel();
@@ -227,7 +260,12 @@ internal sealed record ShortcutControllerHost(
     Action SetAbEnd,
     Action ClearAb,
     Action RefreshRepeatToolTip,
-    Action<int> AdjustSubtitleOffset);
+    Action<int> AdjustSubtitleOffset,
+    Func<bool> IsSubtitleEditMode,
+    Action EditSelectedCue,
+    Action SplitCue,
+    Action SetCueStart,
+    Action SetCueEnd);
 
 internal sealed record ShortcutViewElements(
     FrameworkElement Root,
@@ -265,4 +303,7 @@ internal sealed record ShortcutViewElements(
     ListView SubtitleList,
     Button CloseButton,
     ToggleButton FullscreenButton,
-    FontIcon FullscreenButtonIcon);
+    FontIcon FullscreenButtonIcon,
+    MenuFlyoutItem SplitCueMenuItem,
+    MenuFlyoutItem SetCueStartMenuItem,
+    MenuFlyoutItem SetCueEndMenuItem);

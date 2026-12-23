@@ -2,6 +2,7 @@ using AIplayer.Subtitle;
 using AIplayer.Subtitle.Editing;
 using AIplayer.Subtitle.Parsing;
 using AIplayer.Subtitle.Writing;
+using System.Collections.Specialized;
 using System.Text;
 
 namespace AIplayer.Tests;
@@ -357,5 +358,66 @@ public sealed class SubtitleTests
         Assert.Contains("안녕하세요", VttWriter.Write(track, SubtitleDisplayMode.Translation));
         Assert.Contains("안녕하세요", AssWriter.Write(track, SubtitleDisplayMode.Translation));
         Assert.DoesNotContain("Hello", SrtWriter.Write(track, SubtitleDisplayMode.Translation));
+    }
+
+    [Fact]
+    public void SortingCuesMovesExistingItemsInsteadOfResettingTheCollection()
+    {
+        var track = new SubtitleTrack();
+        var later = new SubtitleCue { StartMicroseconds = 2_000_000, EndMicroseconds = 3_000_000, Text = "later" };
+        var earlier = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 1_500_000, Text = "earlier" };
+        track.Cues.Add(later);
+        track.Cues.Add(earlier);
+        var actions = new List<NotifyCollectionChangedAction>();
+        track.Cues.CollectionChanged += (_, args) => actions.Add(args.Action);
+
+        SubtitleDocument.Sort(track);
+
+        Assert.Equal([earlier, later], track.Cues);
+        Assert.Equal([NotifyCollectionChangedAction.Move], actions);
+    }
+
+    [Fact]
+    public void CompactTimecodeFormatsAndParsesEverydayEditingInput()
+    {
+        Assert.Equal("01:23.456", SubtitleTime.FormatCompact(83_456_000));
+        Assert.Equal("01:02:03.004", SubtitleTime.FormatCompact(3_723_004_000));
+        Assert.Equal("2.65s", SubtitleTime.FormatDurationCompact(2_650_000));
+        Assert.Equal("1:23.4", SubtitleTime.FormatDurationCompact(83_400_000));
+
+        Assert.True(SubtitleTime.TryParseFlexible("01:23.456", out var fromTimecode));
+        Assert.Equal(83_456_000, fromTimecode);
+        Assert.True(SubtitleTime.TryParseFlexible("1:02:03.5", out var fromHours));
+        Assert.Equal(3_723_500_000, fromHours);
+        Assert.True(SubtitleTime.TryParseFlexible("83.45", out var fromSeconds));
+        Assert.Equal(83_450_000, fromSeconds);
+        Assert.True(SubtitleTime.TryParseFlexible("90:00", out var overAnHour));
+        Assert.Equal(5_400_000_000, overAnHour);
+        Assert.True(SubtitleTime.TryParseFlexible(" 1：23,5 ", out var fullWidthSeparator));
+        Assert.Equal(83_500_000, fullWidthSeparator);
+        Assert.False(SubtitleTime.TryParseFlexible("abc", out _));
+        Assert.False(SubtitleTime.TryParseFlexible("-1:00", out _));
+        Assert.False(SubtitleTime.TryParseFlexible("00:75", out _));
+        Assert.False(SubtitleTime.TryParseFlexible(string.Empty, out _));
+    }
+
+    [Fact]
+    public void CueTimeTextPropertiesFollowTimingChanges()
+    {
+        var cue = new SubtitleCue { StartMicroseconds = 1_250_000, EndMicroseconds = 3_900_000 };
+        var changed = new List<string>();
+        cue.PropertyChanged += (_, args) => changed.Add(args.PropertyName ?? string.Empty);
+
+        Assert.Equal("00:01.250", cue.StartTimeText);
+        Assert.Equal("00:03.900", cue.EndTimeText);
+        Assert.Equal("2.65s", cue.DurationText);
+
+        cue.StartMicroseconds = 2_000_000;
+
+        Assert.Equal("00:02.000", cue.StartTimeText);
+        Assert.Equal("1.90s", cue.DurationText);
+        Assert.Contains(nameof(SubtitleCue.StartTimeText), changed);
+        Assert.Contains(nameof(SubtitleCue.EndTimeText), changed);
+        Assert.Contains(nameof(SubtitleCue.DurationText), changed);
     }
 }

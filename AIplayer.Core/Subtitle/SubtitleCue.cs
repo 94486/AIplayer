@@ -76,6 +76,9 @@ public sealed class SubtitleCue : INotifyPropertyChanged
     public double? Confidence { get => _confidence; set => Set(ref _confidence, value); }
     public SubtitleCueSource Source { get; set; } = SubtitleCueSource.Imported;
     public long DurationMicroseconds { get => EndMicroseconds - StartMicroseconds; set { if (value <= 0) throw new ArgumentOutOfRangeException(nameof(value)); EndMicroseconds = checked(StartMicroseconds + value); } }
+    public string StartTimeText => SubtitleTime.FormatCompact(StartMicroseconds);
+    public string EndTimeText => SubtitleTime.FormatCompact(EndMicroseconds);
+    public string DurationText => SubtitleTime.FormatDurationCompact(DurationMicroseconds);
 
     public string GetDisplayText(SubtitleDisplayMode mode) => mode switch
     {
@@ -115,6 +118,9 @@ public sealed class SubtitleCue : INotifyPropertyChanged
         field = value;
         OnPropertyChanged();
         OnPropertyChanged(nameof(DurationMicroseconds));
+        OnPropertyChanged(nameof(StartTimeText));
+        OnPropertyChanged(nameof(EndTimeText));
+        OnPropertyChanged(nameof(DurationText));
     }
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

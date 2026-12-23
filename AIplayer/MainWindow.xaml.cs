@@ -61,6 +61,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     private readonly ShortcutController _shortcuts;
     private readonly nint _windowHandle;
     private bool _startupWindowCloaked;
+    private bool _syncingCueLoopButton;
 
     public MainWindow() : this(null, new AppSettings()) { }
 
@@ -108,12 +109,22 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             () => _subtitleSession.Document,
             () => CurrentPlaybackPositionMicroseconds,
             position => SeekAndRestartAi(position, () => _playback.Seek(position, true)),
+            position => TryPlayback(() => _playback.Seek(position, true)),
             () => ScheduleSubtitleOverlaySync(),
             (cues, hadTranslation) => QueueAutoRetranslation(cues, hadTranslation),
             message => StatusText.Text = message,
             L,
             async (title, content, primaryText) => await ShowDialogAsync(CreateDialog(title, content, primaryText)),
-            ShowMessageAsync);
+            ShowMessageAsync,
+            (start, end) => _playbackController.SetCueLoop(start, end),
+            () => _playbackController.ClearCueLoop(),
+            enabled =>
+            {
+                _syncingCueLoopButton = true;
+                TimelineCueLoopButton.IsChecked = enabled;
+                _syncingCueLoopButton = false;
+            },
+            () => { if (_playback.State != PlaybackState.Playing) TryPlayback(() => _playback.TogglePause()); });
         _subtitleOverlay = new SubtitleOverlayController(
             _playback,
             () => _subtitleSession.Document,
@@ -299,6 +310,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 ShowMessageAsync,
                 () => StatusText.Text));
         _playbackController.ApplyToolbarSize();
+        _playbackController.CueLoopCleared += (_, _) => _subtitleEditor.DisableCueLoop();
         _shortcuts = new ShortcutController(
             new ShortcutViewElements(
                 RootGrid, VideoFocusTarget, SaveSubtitleMenuItem, SaveSubtitleAsMenuItem, ExitMenuItem,
@@ -309,7 +321,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 BottomPanelToggleButton, RightPanelToggleButton, StatusPanelToggleButton,
                 PlayPauseButton, BeginningButton, PreviousButton, NextButton, SeekBackButton,
                 SeekForwardButton, StopButton, MuteButton, VolumeSlider, PositionSlider, SubtitleList,
-                CloseButton, FullscreenButton, FullscreenButtonIcon),
+                CloseButton, FullscreenButton, FullscreenButtonIcon,
+                SplitCueMenuItem, SetCueStartMenuItem, SetCueEndMenuItem),
             new ShortcutControllerHost(
                 () => _settings,
                 () => _fullscreen.IsFullscreen,
@@ -342,7 +355,12 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 _playbackController.SetAbEnd,
                 _playbackController.ClearAb,
                 _playbackController.RefreshRepeatToolTip,
-                AdjustSubtitleOffset));
+                AdjustSubtitleOffset,
+                () => _settings.Window.WorkspaceMode == WorkspaceMode.SubtitleEdit,
+                _subtitleEditor.FocusSelectedCueText,
+                _subtitleEditor.SplitSelectedCue,
+                _subtitleEditor.SetSelectedCueStartToPlayhead,
+                _subtitleEditor.SetSelectedCueEndToPlayhead));
         if (_appWindow is not null) { _appWindow.Closing += OnAppWindowClosing; _appWindow.Changed += OnAppWindowChanged; }
         Closed += OnWindowClosed;
         RootGrid.ActualThemeChanged += OnRootActualThemeChanged;
@@ -353,6 +371,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         _subtitleSession.Bind(_subtitleSession.Document);
         UpdateWorkspaceModeUi();
         RefreshWorkspaceModeTooltips();
+        RefreshTimelineToolbarTooltips();
         // Subscribe before Activate so the reveal cannot be skipped by other Loaded work.
         _ = WaitForFirstUiFrameAsync();
     }

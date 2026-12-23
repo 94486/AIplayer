@@ -215,6 +215,9 @@ public sealed partial class MainWindow
     private void OnRedoClick(object sender, RoutedEventArgs e) => _subtitleEditor.Redo();
     private void OnCueTextGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextGotFocus(sender);
     private void OnCueTextLostFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTextLostFocus(sender);
+    private void OnCueTextPreviewKeyDown(object sender, KeyRoutedEventArgs e) => _subtitleEditor.CueTextPreviewKeyDown(sender, e);
+    private void OnCueTextCompositionStarted(object sender, TextCompositionStartedEventArgs e) => _subtitleEditor.CueTextCompositionStarted(sender);
+    private void OnCueTextCompositionEnded(object sender, TextCompositionEndedEventArgs e) => _subtitleEditor.CueTextCompositionEnded(sender);
     private void OnRetranslateCueClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: SubtitleCue cue }) _ = _aiWorkflow.RetranslateCuesAsync(new[] { cue });
@@ -223,6 +226,8 @@ public sealed partial class MainWindow
     private void OnCueTimeGotFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTimeGotFocus(sender);
 
     private void OnCueTimeLostFocus(object sender, RoutedEventArgs e) => _subtitleEditor.CueTimeLostFocus(sender);
+
+    private void OnCueTimePreviewKeyDown(object sender, KeyRoutedEventArgs e) => _subtitleEditor.CueTimePreviewKeyDown(sender, e);
 
     private void OnDuplicateCueClick(object sender, RoutedEventArgs e)
         => _subtitleEditor.DuplicateSelectedCues();
@@ -241,6 +246,54 @@ public sealed partial class MainWindow
     private async void OnPasteCuesClick(object sender, RoutedEventArgs e)
         => await _subtitleEditor.PasteCuesAsync();
     private void OnSubtitleItemClick(object sender, ItemClickEventArgs e) => _subtitleEditor.SubtitleItemClicked(e);
+
+    private void OnSubtitleItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (e.OriginalSource is TextBox) return;
+        var element = e.OriginalSource as DependencyObject;
+        while (element is not null)
+        {
+            if (element is FrameworkElement { DataContext: SubtitleCue cue })
+            {
+                _subtitleEditor.EditCue(cue);
+                e.Handled = true;
+                return;
+            }
+            element = VisualTreeHelper.GetParent(element);
+        }
+    }
+
+    private void OnSetCueStartClick(object sender, RoutedEventArgs e) => _subtitleEditor.SetSelectedCueStartToPlayhead();
+    private void OnSetCueEndClick(object sender, RoutedEventArgs e) => _subtitleEditor.SetSelectedCueEndToPlayhead();
+    private void OnNudgeCuesBackClick(object sender, RoutedEventArgs e) => _subtitleEditor.NudgeSelectedCuesBackward();
+    private void OnNudgeCuesForwardClick(object sender, RoutedEventArgs e) => _subtitleEditor.NudgeSelectedCuesForward();
+
+    private void OnToggleCueLoopClick(object sender, RoutedEventArgs e)
+    {
+        if (_syncingCueLoopButton) return;
+        _subtitleEditor.ToggleCueLoop();
+    }
+
+    private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtitleEditor.ZoomTimeline(0.8);
+    private void OnTimelineZoomInClick(object sender, RoutedEventArgs e) => _subtitleEditor.ZoomTimeline(1.25);
+    private void OnTimelineFitClick(object sender, RoutedEventArgs e) => _subtitleEditor.FitTimeline();
+
+    private void OnTimelinePointerExited(object sender, PointerRoutedEventArgs e) => _subtitleEditor.TimelinePointerExited(e);
+    private void OnTimelineDoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => _subtitleEditor.TimelineDoubleTapped(e);
+
+    private void RefreshTimelineToolbarTooltips()
+    {
+        string Gesture(string action) => _settings.General.Shortcuts.TryGetValue(action, out var gesture) ? gesture : string.Empty;
+        static string WithShortcut(string text, string gesture) => string.IsNullOrWhiteSpace(gesture) ? text : $"{text} ({gesture})";
+        ToolTipService.SetToolTip(TimelineSetStartButton, WithShortcut(L("TooltipTimelineSetStart"), Gesture(ShortcutActions.SetCueStart)));
+        ToolTipService.SetToolTip(TimelineSetEndButton, WithShortcut(L("TooltipTimelineSetEnd"), Gesture(ShortcutActions.SetCueEnd)));
+        ToolTipService.SetToolTip(TimelineNudgeBackButton, L("TooltipTimelineNudgeBack"));
+        ToolTipService.SetToolTip(TimelineNudgeForwardButton, L("TooltipTimelineNudgeForward"));
+        ToolTipService.SetToolTip(TimelineCueLoopButton, L("TooltipTimelineCueLoop"));
+        ToolTipService.SetToolTip(TimelineZoomOutButton, L("TooltipTimelineZoomOut"));
+        ToolTipService.SetToolTip(TimelineZoomInButton, L("TooltipTimelineZoomIn"));
+        ToolTipService.SetToolTip(TimelineFitButton, L("TooltipTimelineFit"));
+    }
 
     private void OnTimelinePointerPressed(object sender, PointerRoutedEventArgs e)
         => _subtitleEditor.TimelinePointerPressed(e);

@@ -36,6 +36,46 @@ public sealed class TimelineTransform
         return true;
     }
 
+    public bool EnsureRangeVisible(long startMicroseconds, long endMicroseconds, double viewportWidth, double marginFraction = 0.06)
+    {
+        if (!double.IsFinite(viewportWidth) || viewportWidth <= 0) throw new ArgumentOutOfRangeException(nameof(viewportWidth));
+        if (!double.IsFinite(marginFraction) || marginFraction < 0 || marginFraction >= 0.5) throw new ArgumentOutOfRangeException(nameof(marginFraction));
+
+        var start = Math.Max(0, Math.Min(startMicroseconds, endMicroseconds));
+        var end = Math.Max(start, Math.Max(startMicroseconds, endMicroseconds));
+        var visible = VisibleRange(viewportWidth);
+        var span = Math.Max(1, visible.End - visible.Start);
+        if (end - start > span)
+        {
+            var nextStart = Math.Max(0, start - (long)Math.Round(span * marginFraction));
+            if (nextStart == ViewStartMicroseconds) return false;
+            ViewStartMicroseconds = nextStart;
+            return true;
+        }
+
+        var margin = Math.Max(1, (long)Math.Round(span * marginFraction));
+        if (start >= visible.Start + margin && end <= visible.End - margin) return false;
+        var center = start + (end - start) / 2;
+        var centeredStart = Math.Max(0, center - span / 2);
+        if (centeredStart == ViewStartMicroseconds) return false;
+        ViewStartMicroseconds = centeredStart;
+        return true;
+    }
+
+    public void FitToRange(long startMicroseconds, long endMicroseconds, double viewportWidth, double paddingFraction = 0.03)
+    {
+        if (!double.IsFinite(viewportWidth) || viewportWidth <= 0) throw new ArgumentOutOfRangeException(nameof(viewportWidth));
+        if (!double.IsFinite(paddingFraction) || paddingFraction < 0 || paddingFraction >= 0.4) throw new ArgumentOutOfRangeException(nameof(paddingFraction));
+
+        var start = Math.Max(0, Math.Min(startMicroseconds, endMicroseconds));
+        var end = Math.Max(start + 1_000_000, Math.Max(startMicroseconds, endMicroseconds));
+        var spanSeconds = (end - start) / 1_000_000d;
+        var usableWidth = viewportWidth * (1 - paddingFraction * 2);
+        PixelsPerSecond = Math.Clamp(usableWidth / spanSeconds, MinimumPixelsPerSecond, 400);
+        var paddingMicroseconds = (long)Math.Round(viewportWidth * paddingFraction / PixelsPerSecond * 1_000_000d);
+        ViewStartMicroseconds = Math.Max(0, start - paddingMicroseconds);
+    }
+
     public void ZoomAt(double factor, double anchorX)
     {
         if (!double.IsFinite(factor) || factor <= 0) throw new ArgumentOutOfRangeException(nameof(factor));

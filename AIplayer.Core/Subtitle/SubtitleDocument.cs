@@ -50,12 +50,28 @@ public sealed class SubtitleDocument : INotifyPropertyChanged
 
     public void Sort() => Sort(ActiveTrack);
 
+    /// <summary>
+    /// Keeps cues ordered by time using in-place moves. Reordering instead of clear/re-add
+    /// preserves selection, list containers and smooth timeline dragging in the editor.
+    /// </summary>
     public static void Sort(SubtitleTrack? track)
     {
         if (track is null) return;
-        var ordered = track.Cues.OrderBy(c => c.StartMicroseconds).ThenBy(c => c.EndMicroseconds).ToArray();
-        track.Cues.Clear();
-        foreach (var cue in ordered) track.Cues.Add(cue);
+        var cues = track.Cues;
+        for (var i = 1; i < cues.Count; i++)
+        {
+            var current = cues[i];
+            var target = i - 1;
+            while (target >= 0 && CompareCues(cues[target], current) > 0) target--;
+            target++;
+            if (target != i) cues.Move(i, target);
+        }
+    }
+
+    private static int CompareCues(SubtitleCue left, SubtitleCue right)
+    {
+        var byStart = left.StartMicroseconds.CompareTo(right.StartMicroseconds);
+        return byStart != 0 ? byStart : left.EndMicroseconds.CompareTo(right.EndMicroseconds);
     }
 
     public void MarkSaved(string? path = null)

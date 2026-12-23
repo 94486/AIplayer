@@ -10,7 +10,7 @@
   <data name="PlayPause.Text"><value>Play / Pause</value></data><data name="Stop.Text"><value>Stop</value></data><data name="FrameStep.Text"><value>Frame step</value></data><data name="SetAPoint.Text"><value>Set A point</value></data><data name="SetBPoint.Text"><value>Set B point</value></data><data name="ClearAb.Text"><value>Clear repeat</value></data>
   <data name="AddCue.Text"><value>Add subtitle</value></data><data name="SplitCue.Text"><value>Split</value></data><data name="MergeCue.Text"><value>Merge</value></data><data name="DeleteCue.Text"><value>Delete</value></data><data name="DuplicateCue.Text"><value>Create copy</value></data><data name="ShiftCue.Text"><value>Shift…</value></data><data name="AdjustSubtitleSync.Text"><value>Subtitle offset…</value></data><data name="PreviousSubtitle.Text"><value>Previous</value></data><data name="NextSubtitle.Text"><value>Next</value></data><data name="SelectAll.Text"><value>Select all</value></data><data name="Copy.Text"><value>Copy</value></data><data name="Paste.Text"><value>Paste</value></data><data name="Undo.Text"><value>Undo</value></data><data name="Redo.Text"><value>Redo</value></data>
   <data name="GenerateSubtitles.Text"><value>Generate subtitles</value></data><data name="Translate.Text"><value>Translate subtitles</value></data><data name="Summarize.Text"><value>Summary…</value></data><data name="RetryAi.Text"><value>Retry</value></data><data name="CancelAi.Text"><value>Cancel</value></data><data name="Fullscreen.Text"><value>Fullscreen</value></data><data name="CameraCaptions.Text"><value>Camera and live captions…</value></data><data name="Preferences.Text"><value>Preferences…</value></data>
-  <data name="CueStart.Header"><value>Start (µs)</value></data><data name="CueEnd.Header"><value>End (µs)</value></data><data name="CueDuration.Header"><value>Duration (µs)</value></data><data name="LoadSubtitleButton.Label"><value>Load subtitle</value></data><data name="SaveSubtitleButton.Label"><value>Save subtitle</value></data><data name="AddCueButton.Label"><value>Add</value></data><data name="SplitCueButton.Label"><value>Split</value></data><data name="DeleteCueButton.Label"><value>Delete</value></data><data name="DeleteAllCuesButton.Label"><value>Delete all</value></data><data name="UndoButton.Label"><value>Undo</value></data><data name="RedoButton.Label"><value>Redo</value></data>
+  <data name="LoadSubtitleButton.Label"><value>Load subtitle</value></data><data name="SaveSubtitleButton.Label"><value>Save subtitle</value></data><data name="AddCueButton.Label"><value>Add</value></data><data name="SplitCueButton.Label"><value>Split</value></data><data name="DeleteCueButton.Label"><value>Delete</value></data><data name="DeleteAllCuesButton.Label"><value>Delete all</value></data><data name="UndoButton.Label"><value>Undo</value></data><data name="RedoButton.Label"><value>Redo</value></data>
 <data name="ParentButton.Label"><value>Parent</value></data><data name="RefreshCommand.Label"><value>Refresh</value></data><data name="WebDavServersPanelLabel.Text"><value>Servers</value></data><data name="WebDavNoServersText.Text"><value>No servers added</value></data>
   <data name="FormatLabel.Text"><value>Format</value></data><data name="CameraInitialStatus.Title"><value>Ready</value></data><data name="CameraInitialStatus.Message"><value>Select a camera and microphone.</value></data>
   <data name="LanguageSetting.Text"><value>Language</value></data><data name="ThemeSetting.Text"><value>Theme</value></data><data name="UiFontSetting.Text"><value>UI font</value></data><data name="RecentItemsSetting.Text"><value>Recent items</value></data><data name="ClearRecentHistoryButton.Content"><value>Clear playback history</value></data><data name="ResumeSetting.Content"><value>Resume playback position</value></data><data name="DefaultFolderSetting.Text"><value>Default folder</value></data><data name="DefaultFolderBox.PlaceholderText" xml:space="preserve"><value>No default folder — opens Videos on startup</value></data><data name="BrowseDefaultFolderButton.Content"><value>Browse…</value></data><data name="ClearDefaultFolderButton.Content"><value>Clear</value></data>
@@ -442,4 +442,30 @@ Trust this certificate and connect?</value></data>
   <data name="ErrorFileAccess" xml:space="preserve"><value>A file could not be read or written. Check that the path exists and is accessible.</value></data>
   <data name="ErrorAiGeneric" xml:space="preserve"><value>An AI operation failed. Retry or check Diagnostics.</value></data>
   <data name="ErrorPlaybackLibraryMissing" xml:space="preserve"><value>Playback could not start: libmpv (mpv-2.dll) was not found. Place it next to the application.</value></data><data name="ErrorPlaybackLibraryArchitecture" xml:space="preserve"><value>Playback could not start: the libmpv architecture does not match this 64-bit application.</value></data><data name="ErrorPlaybackNetwork" xml:space="preserve"><value>Network playback failed. Check the media address, network connection, or proxy settings.</value></data><data name="ErrorPlaybackGeneric" xml:space="preserve"><value>Playback failed. Make sure the media file or address is valid and try again.</value></data>
+<data name="TimelineSetStartButton.Content"><value>Set start</value></data>
+  <data name="TimelineSetEndButton.Content"><value>Set end</value></data>
+  <data name="TimelineNudgeBackButton.Content"><value>−0.1s</value></data>
+  <data name="TimelineNudgeForwardButton.Content"><value>+0.1s</value></data>
+  <data name="TimelineCueLoopButton.Content"><value>Loop cue</value></data>
+  <data name="TimelineFitButton.Content"><value>Fit</value></data>
+  <data name="SetCueStartMenu.Text"><value>Set start to playhead</value></data>
+  <data name="SetCueEndMenu.Text"><value>Set end to playhead</value></data>
+  <data name="TooltipTimelineSetStart" xml:space="preserve"><value>Set the selected cue's start to the current playback position</value></data>
+  <data name="TooltipTimelineSetEnd" xml:space="preserve"><value>Set the selected cue's end to the current playback position</value></data>
+  <data name="TooltipTimelineNudgeBack" xml:space="preserve"><value>Move the selected cue(s) 0.1s earlier</value></data>
+  <data name="TooltipTimelineNudgeForward" xml:space="preserve"><value>Move the selected cue(s) 0.1s later</value></data>
+  <data name="TooltipTimelineCueLoop" xml:space="preserve"><value>Loop the selected cue to proofread its timing</value></data>
+  <data name="TooltipTimelineZoomOut" xml:space="preserve"><value>Zoom timeline out (Ctrl+wheel also zooms)</value></data>
+  <data name="TooltipTimelineZoomIn" xml:space="preserve"><value>Zoom timeline in (Ctrl+wheel also zooms)</value></data>
+  <data name="TooltipTimelineFit" xml:space="preserve"><value>Fit the whole subtitle track in the timeline</value></data>
+  <data name="StatusSelectCueFirst" xml:space="preserve"><value>Select a cue first</value></data>
+  <data name="StatusPlayheadBeforeCueEnd" xml:space="preserve"><value>Playback position must be before the cue's end time</value></data>
+  <data name="StatusPlayheadAfterCueStart" xml:space="preserve"><value>Playback position must be after the cue's start time</value></data>
+  <data name="StatusCueStartSet" xml:space="preserve"><value>Cue start set to the current position</value></data>
+  <data name="StatusCueEndSet" xml:space="preserve"><value>Cue end set to the current position</value></data>
+  <data name="StatusCuesNudged" xml:space="preserve"><value>Selected cue(s) nudged by {0} ms</value></data>
+  <data name="StatusCuesNudgeBlocked" xml:space="preserve"><value>Cannot move earlier: cue start cannot be before 0</value></data>
+  <data name="StatusCueLoopOn" xml:space="preserve"><value>Cue loop on</value></data>
+  <data name="StatusCueLoopOff" xml:space="preserve"><value>Cue loop off</value></data>
+  <data name="StatusSelectCueForLoop" xml:space="preserve"><value>Select a cue to loop first</value></data>
 </root>
