@@ -2,6 +2,20 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.0.1（2026-12-23）
+
+- **程序包（lite）**：`dist/AIplayer-3.0.1-portable-win-x64-lite.zip`（140,240,361 字节，约 133.74 MiB）
+  - SHA-256：`600cfc93c0e5a41b51b29b040ebfdb16918985879a1c1d5b3a070db2528bcb3f`
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.0.1.0+d28f4e04`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
+- **包含的修复**：AI 状态条显存刷新移出 UI 线程（`RuntimeResourceStatus.Snapshot()` 非阻塞 + 后台节流刷新）、播放错误状态栏文案本地化（四语言），详见 `CHANGELOG.md` 的 3.0.1 条目。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 433 / 433 通过（新增 `AiWorkflowControllerTests` 10 项与 `RuntimeStatusSnapshotNeverQueriesGpuOnCallingThread` 1 项）。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过（`mpv-2.dll` 字节数与 SHA-256）；另行核对 zip 内 `mpv-2.dll` 与 `dependencies.json` 逐字节/SHA-256 一致，zip SHA-256 与 `.sha256` 文件一致，359 个条目且无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`。
+- 未执行 `scripts/ui-smoke.ps1`（当前环境无交互桌面）；本版本界面改动仅为状态条显存刷新改为事件驱动与播放错误提示文案本地化，已由单元测试覆盖核心逻辑。
+
 ## 3.0.0（2026-12-22，定版）
 
 - **程序包（lite）**：`dist/AIplayer-3.0.0-portable-win-x64-lite.zip`（140,236,996 字节，约 133.74 MiB）
