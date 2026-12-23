@@ -11,7 +11,7 @@
   <Identity
     Name="05764014-e4cc-4360-b6ce-f153df90fa5f"
     Publisher="CN=drolongmao"
-    Version="3.0.0.0" />
+    Version="3.0.1.0" />
 
   <mp:PhoneIdentity PhoneProductId="05764014-e4cc-4360-b6ce-f153df90fa5f" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
