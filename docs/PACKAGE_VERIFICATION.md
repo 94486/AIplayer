@@ -2,6 +2,20 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.1.0（2026-12-24）
+
+- **程序包（lite）**：`dist/AIplayer-3.1.0-portable-win-x64-lite.zip`（140,280,810 字节，约 133.78 MiB）
+  - SHA-256：`d9e32c2cf1f2565b21e7bb7633187bfad7a7ff8ff3cfa10b5153954bd4739044`
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.1.0.0+571d189d`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
+- **包含的功能**：剪映式快捷字幕编辑（紧凑时间码卡片、Enter 逐句校对、时间线擦洗/裁剪/吸附、±0.1s 微调、单句 A/B 循环、缩放/适应）与字幕轴选择编辑增强（单击选择、`Ctrl`/`Shift` 多选、右键菜单、工具栏编辑/拆分/合并、多选群组拖动一步撤销、1%–2000% 对数缩放滑杆与百分比、暂停时手动选择不被播放头覆盖），详见 `CHANGELOG.md` 的 3.1.0 条目。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 440 / 440 通过（新增时间轴对数缩放比例 / `SetPixelsPerSecond` 测试）。
+- `scripts/ui-smoke.ps1`：`UI_SMOKE=PASS`；实机 UI 自动化通过：缩放滑杆 100%→437%→45%→适应 132%、缩放按钮点击、右键菜单全选、`Ctrl`/`Shift` 多选、拆分与合并、群组拖动 B+C 同移约 +1 秒且 A 不动、单步 `Ctrl+Z` 复原、编辑按钮聚焦原文框。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过（`mpv-2.dll` 字节数与 SHA-256 `514c4f764d24c5c9633b8a90300c29da00e14aa4ecf19cce54decb2c7ff5326e`）；zip 旁 `.sha256` 与 zip 实际 SHA-256 一致，包内 359 个条目且无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`。
+
 ## 3.0.1（2026-12-23）
 
 - **程序包（lite）**：`dist/AIplayer-3.0.1-portable-win-x64-lite.zip`（140,240,361 字节，约 133.74 MiB）
