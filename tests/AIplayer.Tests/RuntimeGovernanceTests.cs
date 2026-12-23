@@ -1,11 +1,14 @@
+using System.Diagnostics;
 using AIplayer.Asr;
 using AIplayer.Diagnostics;
 using AIplayer.Hardware;
 using AIplayer.Llm;
+using AIplayer.Playback;
 using AIplayer.Settings;
 
 namespace AIplayer.Tests;
 
+[Collection("GlobalTelemetry")]
 public sealed class RuntimeGovernanceTests
 {
     [Fact]
@@ -138,6 +141,55 @@ public sealed class RuntimeGovernanceTests
     }
 
     [Fact]
+    public async Task RuntimeStatusSnapshotNeverQueriesGpuOnCallingThread()
+    {
+        var gate = new ManualResetEventSlim(false);
+        var queryCalls = 0;
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnUpdated() => refreshed.TrySetResult();
+
+        try
+        {
+            RuntimeResourceStatus.ResetForTests();
+            RuntimeResourceGovernor.GpuQueryOverride = _ =>
+            {
+                Interlocked.Increment(ref queryCalls);
+                gate.Wait(TimeSpan.FromSeconds(10));
+                return new GpuMemorySnapshot(8192, 1024, 7168, DateTimeOffset.UtcNow);
+            };
+            RuntimeResourceStatus.GpuMemoryUpdated += OnUpdated;
+
+            // Cache-only reads must never start a GPU query.
+            var cached = RuntimeResourceStatus.SnapshotCached();
+            Assert.Null(cached.Gpu);
+            Assert.Equal(0, Volatile.Read(ref queryCalls));
+
+            // The UI-facing read returns immediately even while the query is blocked.
+            var stopwatch = Stopwatch.StartNew();
+            var initial = RuntimeResourceStatus.Snapshot();
+            stopwatch.Stop();
+            Assert.Null(initial.Gpu);
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"Snapshot blocked for {stopwatch.ElapsedMilliseconds} ms");
+
+            // The blocked background query cannot have completed while Snapshot() was running.
+            Assert.False(refreshed.Task.IsCompleted);
+            gate.Set();
+            await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.Equal(1, Volatile.Read(ref queryCalls));
+            var afterRefresh = RuntimeResourceStatus.SnapshotCached();
+            Assert.Equal(7168, afterRefresh.Gpu?.FreeMegabytes);
+        }
+        finally
+        {
+            gate.Set();
+            RuntimeResourceStatus.GpuMemoryUpdated -= OnUpdated;
+            RuntimeResourceStatus.ResetForTests();
+            RuntimeResourceGovernor.GpuQueryOverride = null;
+        }
+    }
+
+    [Fact]
     public void Schema15MigratesAlignerDeviceToAuto()
     {
         var settings = new AppSettings { SchemaVersion = 14 };
@@ -205,6 +257,12 @@ public sealed class RuntimeGovernanceTests
         Assert.Equal("ErrorNetworkOrTimeout", UserErrorFormatter.MessageKey(new TaskCanceledException()));
         Assert.Equal("ErrorFileAccess", UserErrorFormatter.MessageKey(new IOException("disk")));
         Assert.Equal("ErrorAiGeneric", UserErrorFormatter.MessageKey(new InvalidOperationException("boom")));
+        Assert.Equal("ErrorPlaybackLibraryMissing", UserErrorFormatter.PlaybackStatusKey(PlaybackErrorCodes.LibraryMissing));
+        Assert.Equal("ErrorPlaybackLibraryArchitecture", UserErrorFormatter.PlaybackStatusKey(PlaybackErrorCodes.LibraryArchitecture));
+        Assert.Equal("ErrorPlaybackNetwork", UserErrorFormatter.PlaybackStatusKey(PlaybackErrorCodes.Network));
+        Assert.Equal("ErrorPlaybackGeneric", UserErrorFormatter.PlaybackStatusKey(PlaybackErrorCodes.Playback));
+        Assert.Equal("ErrorPlaybackGeneric", UserErrorFormatter.PlaybackStatusKey("SOMETHING_ELSE"));
+        Assert.Equal("ErrorPlaybackGeneric", UserErrorFormatter.PlaybackStatusKey(null));
     }
 
     [Fact]

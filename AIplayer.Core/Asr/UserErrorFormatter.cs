@@ -1,3 +1,5 @@
+using AIplayer.Playback;
+
 namespace AIplayer.Asr;
 
 /// <summary>
@@ -15,6 +17,14 @@ public static class UserErrorFormatter
         "UNSUPPORTED_DEVICE" or "UNSUPPORTED_PRECISION" => "ErrorAsrConfiguration",
         "TRANSCRIBE_ERROR" => "ErrorAsrTranscribe",
         _ => "ErrorAsrGeneric"
+    };
+
+    public static string PlaybackStatusKey(string? code) => code switch
+    {
+        PlaybackErrorCodes.Network => "ErrorPlaybackNetwork",
+        PlaybackErrorCodes.LibraryMissing => "ErrorPlaybackLibraryMissing",
+        PlaybackErrorCodes.LibraryArchitecture => "ErrorPlaybackLibraryArchitecture",
+        _ => "ErrorPlaybackGeneric"
     };
 
     public static string MessageKey(Exception exception) => exception switch

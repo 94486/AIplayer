@@ -718,4 +718,8 @@ SHA-256：{3}
   <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>网络请求超时或连接中断，请检查网络与超时设置后重试。</value></data>
   <data name="ErrorFileAccess" xml:space="preserve"><value>无法读取或写入文件，请检查路径是否存在以及访问权限。</value></data>
   <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 处理失败，请重试或查看诊断信息。</value></data>
+  <data name="ErrorPlaybackLibraryMissing" xml:space="preserve"><value>无法启动播放：未找到 libmpv（mpv-2.dll），请将其放在程序目录。</value></data>
+  <data name="ErrorPlaybackLibraryArchitecture" xml:space="preserve"><value>无法启动播放：libmpv 的架构与 64 位应用不匹配。</value></data>
+  <data name="ErrorPlaybackNetwork" xml:space="preserve"><value>网络播放失败，请检查媒体地址、网络连接或代理设置。</value></data>
+  <data name="ErrorPlaybackGeneric" xml:space="preserve"><value>播放失败，请确认媒体文件或地址有效后重试。</value></data>
 </root>

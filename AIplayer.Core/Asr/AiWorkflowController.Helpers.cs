@@ -263,7 +263,7 @@ internal sealed partial class AiWorkflowController
     {
         try
         {
-            var resource = RuntimeResourceStatus.Snapshot();
+            var resource = RuntimeResourceStatus.SnapshotCached();
             var settings = _host.Settings;
             var track = _host.Document.ActiveTrack;
             var asrDevice = _asrEngine.ActiveModelName is null

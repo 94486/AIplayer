@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [Unreleased]
+
+### 修复
+
+- **状态条显存刷新移出 UI 线程**：`RuntimeResourceStatus.Snapshot()` 改为非阻塞只读缓存，显存快照缺失或超过 5 秒时在后台节流查询 `nvidia-smi`，完成后经 `GpuMemoryUpdated` 事件刷新 AI 状态条；新增 `SnapshotCached()` 供性能遥测使用，`Snapshot(refreshGpu: true)` 仅保留给后台线程（诊断页）；同时释放 `Process.GetCurrentProcess()` 句柄。修复推理过程中状态条刷新可能阻塞 UI 最长约 0.9 秒的问题。
+- **播放错误文案本地化**：新增 `PlaybackErrorCodes` 与 `UserErrorFormatter.PlaybackStatusKey`，状态栏不再显示 `PLAYBACK_ERROR: ...` 等原始英文/mpv 文本，改为本地化的 `ErrorPlaybackLibraryMissing` / `ErrorPlaybackLibraryArchitecture` / `ErrorPlaybackNetwork` / `ErrorPlaybackGeneric`（四语言同步）；原始错误仍写入 `app.jsonl`。mpv 库缺失与架构不匹配改用独立错误码 `PLAYBACK_LIBRARY_MISSING` / `PLAYBACK_LIBRARY_ARCHITECTURE`。
+
+### 测试
+
+- 新增 `AiWorkflowControllerTests` 10 项：开关状态同步、缺少媒体/运行时/字幕的守卫提示、seek 命中已覆盖字幕不重启、未覆盖区间防抖重启与运行态复位、seek 重启期间重译忙提示、摘要前置校验、自动重译仅排队已编辑字幕，以及通过本地回环 OpenAI 兼容桩驱动真实翻译链路（译文写回、重译排队去重、在途原文修改后跳过过期译文写回）。
+- 新增 `RuntimeGovernanceTests.RuntimeStatusSnapshotNeverQueriesGpuOnCallingThread`（`GpuQueryOverride` 测试缝验证 `Snapshot()` 不阻塞调用线程、由后台线程查询并回填缓存）；全量单元测试 433/433 通过。
+
 ## [3.0.0] - 2026-12-22（定版）
 
 ### 新增

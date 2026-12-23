@@ -8,6 +8,7 @@ using AIplayer.Settings;
 using AIplayer.Asr;
 using AIplayer.Media;
 using AIplayer.Diagnostics;
+using AIplayer.Hardware;
 using AIplayer.Localization;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -402,6 +403,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         if (_initialized) return;
         _initialized = true;
         InferenceMetrics.Updated += OnInferenceMetricsUpdated;
+        RuntimeResourceStatus.GpuMemoryUpdated += OnInferenceMetricsUpdated;
         UpdateAiRuntimeStatus();
         _chrome.UpdateTitleBarDragRegion();
         try
@@ -589,6 +591,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         InferenceMetrics.Updated -= OnInferenceMetricsUpdated;
+        RuntimeResourceStatus.GpuMemoryUpdated -= OnInferenceMetricsUpdated;
         _shortcuts.Dispose();
         _playbackController.Dispose();
         if (_appWindow is not null)

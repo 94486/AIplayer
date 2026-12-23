@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using AIplayer.Asr;
+using AIplayer.Diagnostics;
 using AIplayer.Settings;
 
 namespace AIplayer.Hardware;
@@ -36,7 +37,12 @@ public sealed record RuntimeResourceSnapshot(
 /// </summary>
 public static class RuntimeResourceStatus
 {
+    private static readonly TimeSpan GpuStaleness = TimeSpan.FromSeconds(5);
+    private const long GpuRefreshRetryMilliseconds = 5_000;
     private static readonly object Gate = new();
+    private static int _gpuRefreshInFlight;
+    private static long _lastGpuRefreshAttemptTick;
+    private static int _generation;
     private static string? _asrModel;
     private static string? _asrBackend;
     private static bool? _alignerOnGpu;
@@ -92,36 +98,110 @@ public static class RuntimeResourceStatus
         }
     }
 
-    public static RuntimeResourceSnapshot Snapshot(bool refreshGpu = false)
-    {
-        var process = Process.GetCurrentProcess();
-        var workingSetMb = Math.Max(0, process.WorkingSet64 / (1024 * 1024));
-        var privateMb = Math.Max(0, process.PrivateMemorySize64 / (1024 * 1024));
-        GpuMemorySnapshot? gpu;
-        lock (Gate) gpu = _gpu;
-        if (refreshGpu || gpu is null || DateTimeOffset.UtcNow - gpu.Timestamp > TimeSpan.FromSeconds(5))
-        {
-            var fresh = RuntimeResourceGovernor.QueryGpuMemory();
-            if (fresh is not null)
-            {
-                gpu = fresh;
-                UpdateGpu(fresh);
-            }
-        }
+    /// <summary>Raised from a worker thread after a background GPU memory refresh was stored.</summary>
+    public static event Action? GpuMemoryUpdated;
 
+    /// <summary>
+    /// Non-blocking status read for the UI thread. Cached values are returned immediately;
+    /// when the GPU snapshot is missing or stale a single throttled background refresh is
+    /// started and <see cref="GpuMemoryUpdated"/> fires when it completes.
+    /// </summary>
+    public static RuntimeResourceSnapshot Snapshot()
+    {
+        var (workingSetMb, privateMb, gpu) = ReadCore();
+        if (IsGpuStale(gpu)) RequestGpuRefresh();
+        return BuildSnapshot(workingSetMb, privateMb, gpu);
+    }
+
+    /// <summary>
+    /// Status read that returns only cached values and never starts a GPU query. Use this
+    /// for telemetry and other hot paths that must not spawn nvidia-smi as a side effect.
+    /// </summary>
+    public static RuntimeResourceSnapshot SnapshotCached()
+    {
+        var (workingSetMb, privateMb, gpu) = ReadCore();
+        return BuildSnapshot(workingSetMb, privateMb, gpu);
+    }
+
+    /// <summary>
+    /// Status read with a synchronous GPU query. Only safe from a background thread
+    /// (for example the Diagnostics page); on the UI thread use <see cref="Snapshot()"/>.
+    /// </summary>
+    public static RuntimeResourceSnapshot Snapshot(bool refreshGpu)
+    {
+        if (!refreshGpu) return Snapshot();
+        var (workingSetMb, privateMb, gpu) = ReadCore();
+        var fresh = RuntimeResourceGovernor.QueryGpuMemory(forceRefresh: true);
+        if (fresh is not null)
+        {
+            gpu = fresh;
+            UpdateGpu(fresh);
+        }
+        return BuildSnapshot(workingSetMb, privateMb, gpu);
+    }
+
+    private static (long WorkingSetMb, long PrivateMb, GpuMemorySnapshot? Gpu) ReadCore()
+    {
+        long workingSetMb;
+        long privateMb;
+        using (var process = Process.GetCurrentProcess())
+        {
+            workingSetMb = Math.Max(0, process.WorkingSet64 / (1024 * 1024));
+            privateMb = Math.Max(0, process.PrivateMemorySize64 / (1024 * 1024));
+        }
+        lock (Gate) return (workingSetMb, privateMb, _gpu);
+    }
+
+    private static RuntimeResourceSnapshot BuildSnapshot(long workingSetMb, long privateMb, GpuMemorySnapshot? gpu)
+    {
         lock (Gate)
         {
             return new RuntimeResourceSnapshot(
                 _asrModel, _asrBackend, _alignerOnGpu, _fallbackReason,
                 _translationProvider, _translationBackend, _activeTranslationWorkers,
-                workingSetMb, privateMb, gpu, _updatedAt);
+                workingSetMb, privateMb, gpu ?? _gpu, _updatedAt);
         }
+    }
+
+    private static bool IsGpuStale(GpuMemorySnapshot? gpu) =>
+        gpu is null || DateTimeOffset.UtcNow - gpu.Timestamp > GpuStaleness;
+
+    private static void RequestGpuRefresh()
+    {
+        if (Interlocked.CompareExchange(ref _gpuRefreshInFlight, 1, 0) != 0) return;
+        var now = Environment.TickCount64;
+        if (now - Volatile.Read(ref _lastGpuRefreshAttemptTick) < GpuRefreshRetryMilliseconds)
+        {
+            Volatile.Write(ref _gpuRefreshInFlight, 0);
+            return;
+        }
+        Volatile.Write(ref _lastGpuRefreshAttemptTick, now);
+        var generation = Volatile.Read(ref _generation);
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var fresh = RuntimeResourceGovernor.QueryGpuMemory(forceRefresh: true);
+                if (fresh is null || generation != Volatile.Read(ref _generation)) return;
+                UpdateGpu(fresh);
+                try { GpuMemoryUpdated?.Invoke(); }
+                catch (Exception swallowed) { AppLog.Swallow(swallowed); }
+            }
+            catch (Exception swallowed) { AppLog.Swallow(swallowed); }
+            finally
+            {
+                Volatile.Write(ref _gpuRefreshInFlight, 0);
+            }
+        });
     }
 
     internal static void ResetForTests()
     {
         lock (Gate)
         {
+            _generation++;
+            _gpuRefreshInFlight = 0;
+            _lastGpuRefreshAttemptTick = 0;
             _asrModel = null; _asrBackend = null; _alignerOnGpu = null; _fallbackReason = null;
             _translationProvider = null; _translationBackend = null; _activeTranslationWorkers = 0;
             _gpu = null; _updatedAt = DateTimeOffset.UtcNow;
@@ -144,6 +224,9 @@ public static class RuntimeResourceGovernor
     private static readonly object GpuQueryGate = new();
     private static GpuMemorySnapshot? _cachedGpu;
     private static DateTimeOffset _cachedAt = DateTimeOffset.MinValue;
+
+    /// <summary>Test seam replacing nvidia-smi; when set the real process is never started.</summary>
+    internal static Func<bool, GpuMemorySnapshot?>? GpuQueryOverride { get; set; }
 
     public static long EstimateAsrVramMegabytes(string modelPath, AsrModelKind kind)
     {
@@ -227,7 +310,8 @@ public static class RuntimeResourceGovernor
                 DateTimeOffset.UtcNow - _cachedAt < TimeSpan.FromSeconds(4))
                 return _cachedGpu;
 
-            var snapshot = QueryNvidiaSmi();
+            var query = GpuQueryOverride;
+            var snapshot = query is null ? QueryNvidiaSmi() : query(forceRefresh);
             if (snapshot is not null)
             {
                 _cachedGpu = snapshot;

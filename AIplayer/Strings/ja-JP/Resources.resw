@@ -441,4 +441,5 @@ SHA-256: {3}
   <data name="ErrorNetworkOrTimeout" xml:space="preserve"><value>ネットワーク要求がタイムアウトしたか中断されました。ネットワークとタイムアウト設定を確認して再試行してください。</value></data>
   <data name="ErrorFileAccess" xml:space="preserve"><value>ファイルの読み書きができません。パスの存在とアクセス権を確認してください。</value></data>
   <data name="ErrorAiGeneric" xml:space="preserve"><value>AI 処理に失敗しました。再試行するか診断情報を確認してください。</value></data>
+  <data name="ErrorPlaybackLibraryMissing" xml:space="preserve"><value>再生を開始できません: libmpv（mpv-2.dll）が見つかりません。アプリと同じフォルダーに配置してください。</value></data><data name="ErrorPlaybackLibraryArchitecture" xml:space="preserve"><value>再生を開始できません: libmpv のアーキテクチャが 64 ビット版アプリと一致しません。</value></data><data name="ErrorPlaybackNetwork" xml:space="preserve"><value>ネットワーク再生に失敗しました。メディアのアドレス、ネットワーク接続、プロキシ設定を確認してください。</value></data><data name="ErrorPlaybackGeneric" xml:space="preserve"><value>再生に失敗しました。メディアファイルまたはアドレスが有効か確認して再試行してください。</value></data>
 </root>

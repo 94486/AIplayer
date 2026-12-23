@@ -92,3 +92,12 @@ public static class RtxVideoSuperResolutionFilter
 }
 
 public sealed record PlaybackError(string Code, string Message, Exception? Exception = null);
+
+/// <summary>Stable error codes reported by playback engines; the raw message is for logs only.</summary>
+public static class PlaybackErrorCodes
+{
+    public const string Playback = "PLAYBACK_ERROR";
+    public const string Network = "NETWORK_ERROR";
+    public const string LibraryMissing = "PLAYBACK_LIBRARY_MISSING";
+    public const string LibraryArchitecture = "PLAYBACK_LIBRARY_ARCHITECTURE";
+}

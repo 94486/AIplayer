@@ -144,13 +144,13 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine, AIplayer.Asr.IA
         {
             CleanupContext();
             SetState(PlaybackState.Failed);
-            RaiseError("PLAYBACK_ERROR", "libmpv (mpv-2.dll) was not found. Install libmpv or place the DLL beside the application.", exception);
+            RaiseError(PlaybackErrorCodes.LibraryMissing, "libmpv (mpv-2.dll) was not found. Install libmpv or place the DLL beside the application.", exception);
         }
         catch (BadImageFormatException exception)
         {
             CleanupContext();
             SetState(PlaybackState.Failed);
-            RaiseError("PLAYBACK_ERROR", "The libmpv architecture does not match the x64 application.", exception);
+            RaiseError(PlaybackErrorCodes.LibraryArchitecture, "The libmpv architecture does not match the x64 application.", exception);
         }
         catch (Exception exception)
         {

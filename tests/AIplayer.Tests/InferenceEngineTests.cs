@@ -7,6 +7,7 @@ using AIplayer.Subtitle;
 
 namespace AIplayer.Tests;
 
+[Collection("GlobalTelemetry")]
 public sealed class InferenceEngineTests
 {
     [Fact]

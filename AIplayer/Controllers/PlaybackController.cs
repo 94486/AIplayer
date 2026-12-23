@@ -1,3 +1,4 @@
+using AIplayer.Asr;
 using AIplayer.Diagnostics;
 using AIplayer.Localization;
 using AIplayer.Media;
@@ -458,8 +459,10 @@ internal sealed class PlaybackController : IDisposable
 
     private void OnPlaybackError(object? sender, PlaybackError error)
     {
+        // Raw engine text stays in the log; the status bar only shows a localized message.
         _ = AppLog.WriteAsync("error", "playback", error.Code, error.Message, error.Exception);
-        _host.DispatcherQueue.TryEnqueue(() => _host.SetStatus($"{error.Code}: {error.Message}"));
+        _host.DispatcherQueue.TryEnqueue(() =>
+            _host.SetStatus(LocalizationService.Get(UserErrorFormatter.PlaybackStatusKey(error.Code))));
     }
 
     private void UpdatePowerRequirement(PlaybackState state)
