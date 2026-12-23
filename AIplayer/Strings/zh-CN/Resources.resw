@@ -748,4 +748,12 @@ SHA-256：{3}
   <data name="StatusCueLoopOn" xml:space="preserve"><value>单句循环已开启</value></data>
   <data name="StatusCueLoopOff" xml:space="preserve"><value>单句循环已关闭</value></data>
   <data name="StatusSelectCueForLoop" xml:space="preserve"><value>请先选择要循环播放的字幕</value></data>
+  <data name="TimelineEditButton.Content" xml:space="preserve"><value>编辑</value></data>
+  <data name="TimelineSplitButton.Content" xml:space="preserve"><value>拆分</value></data>
+  <data name="TimelineMergeButton.Content" xml:space="preserve"><value>合并</value></data>
+  <data name="TooltipTimelineEdit" xml:space="preserve"><value>编辑所选字幕文本（也可双击字幕块）</value></data>
+  <data name="TooltipTimelineSplit" xml:space="preserve"><value>在播放头处拆分所选字幕</value></data>
+  <data name="TooltipTimelineMerge" xml:space="preserve"><value>合并所选字幕（只选一句时与下一句合并）</value></data>
+  <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>时间缩放比例：向左显示更多字幕，向右显示更少字幕</value></data>
+  <data name="TimelineMenuEdit" xml:space="preserve"><value>编辑字幕文本</value></data>
 </root>

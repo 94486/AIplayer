@@ -44,12 +44,14 @@ internal sealed class SubtitleEditorController
     private readonly Action _clearCueLoop;
     private readonly Action<bool> _syncCueLoopState;
     private readonly Action _startPlaybackIfPaused;
+    private readonly Action<double> _timelineZoomChanged;
     private readonly SubtitleCommandHistory _history = new();
     private readonly TimelineTransform _timelineTransform = new();
     private readonly Dictionary<Guid, string> _textBeforeEdit = [];
     private readonly Dictionary<Guid, (long Start, long End)> _timesBeforeEdit = [];
     private readonly HashSet<Guid> _composingCueIds = [];
     private SubtitleCue? _dragCue;
+    private (SubtitleCue Cue, long Start, long End)[] _dragGroup = [];
     private TimelineDragMode _dragMode;
     private double _dragStartX;
     private long _dragOldStart;
@@ -59,6 +61,10 @@ internal sealed class SubtitleEditorController
     private Rectangle? _timelinePlayhead;
     private Rectangle? _timelinePlayheadHandle;
     private Guid? _playbackLinkedCueId;
+    private Guid? _selectionAnchorCueId;
+    private bool _collapseSelectionOnRelease;
+    private SubtitleCue? _dragReleaseCue;
+    private long? _manualSelectionPosition;
     private InputSystemCursorShape _cursorShape = InputSystemCursorShape.Arrow;
     private bool _cueLoopEnabled;
     private bool _suspendSelectionSync;
@@ -79,7 +85,8 @@ internal sealed class SubtitleEditorController
         Action<long, long> setCueLoopBounds,
         Action clearCueLoop,
         Action<bool> syncCueLoopState,
-        Action startPlaybackIfPaused)
+        Action startPlaybackIfPaused,
+        Action<double> timelineZoomChanged)
     {
         _subtitleList = subtitleList;
         _timelineCanvas = timelineCanvas;
@@ -97,6 +104,7 @@ internal sealed class SubtitleEditorController
         _clearCueLoop = clearCueLoop;
         _syncCueLoopState = syncCueLoopState;
         _startPlaybackIfPaused = startPlaybackIfPaused;
+        _timelineZoomChanged = timelineZoomChanged;
         _subtitleList.SelectionChanged += OnSubtitleSelectionChanged;
     }
 
@@ -118,6 +126,7 @@ internal sealed class SubtitleEditorController
         }
         _history.Clear();
         _playbackLinkedCueId = null;
+        _manualSelectionPosition = null;
         DisableCueLoop();
         DrawTimeline();
     }
@@ -148,7 +157,8 @@ internal sealed class SubtitleEditorController
             Source = SubtitleCueSource.Manual
         };
         _history.Execute(new AddSubtitleCommand(document, track.Cues, cue));
-        _subtitleList.SelectedItem = cue;
+        SelectSingleCue(cue);
+        _selectionAnchorCueId = cue.Id;
         NotifyContentChanged();
         FocusCueText(cue);
     }
@@ -195,8 +205,8 @@ internal sealed class SubtitleEditorController
         }
         var hadTranslation = !string.IsNullOrWhiteSpace(cue.TranslatedText);
         _history.Execute(new SplitSubtitleCommand(document, track.Cues, cue, split));
-        _subtitleList.SelectedItems.Clear();
-        _subtitleList.SelectedItem = cue;
+        SelectSingleCue(cue);
+        _selectionAnchorCueId = cue.Id;
         NotifyContentChanged();
         _setStatus(_localize("StatusSubtitleSplit"));
         var second = index + 1 < track.Cues.Count ? track.Cues[index + 1] : null;
@@ -245,8 +255,8 @@ internal sealed class SubtitleEditorController
 
         var hadTranslation = cues.Any(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
         _history.Execute(new MergeSubtitleCommand(document, track.Cues, cues));
-        _subtitleList.SelectedItems.Clear();
-        _subtitleList.SelectedItem = cues[0];
+        SelectSingleCue(cues[0]);
+        _selectionAnchorCueId = cues[0].Id;
         NotifyContentChanged();
         _setStatus(_localize("StatusSubtitlesMerged"));
         _sourceEdited(new[] { cues[0] }, hadTranslation);
@@ -641,6 +651,31 @@ internal sealed class SubtitleEditorController
         DrawTimeline();
     }
 
+    /// <summary>Applies the timeline zoom slider position (0..1, logarithmic pixels-per-second scale).</summary>
+    public void SetTimelineZoomFraction(double fraction)
+    {
+        var width = _timelineCanvas.ActualWidth;
+        if (width <= 0) return;
+        _timelineTransform.SetPixelsPerSecond(TimelineTransform.ZoomFractionToPixelsPerSecond(fraction), width / 2);
+        DrawTimeline();
+    }
+
+    /// <summary>Selects the cue under the pointer for a context menu without clearing an existing multi-selection.</summary>
+    public bool TrySelectTimelineCueAt(double x, double y)
+    {
+        if (HitCue(x, y) is not { } hit) return false;
+        if (!_subtitleList.SelectedItems.Contains(hit.Cue))
+        {
+            SelectSingleCue(hit.Cue);
+            _selectionAnchorCueId = hit.Cue.Id;
+        }
+        _dragMode = TimelineDragMode.None;
+        _dragCue = null;
+        _dragGroup = [];
+        FocusCueList();
+        return true;
+    }
+
     public void FitTimeline()
     {
         var width = _timelineCanvas.ActualWidth;
@@ -658,17 +693,56 @@ internal sealed class SubtitleEditorController
         if (!point.Properties.IsLeftButtonPressed) return;
         if (FindCueElement(args.OriginalSource as DependencyObject, _timelineCanvas) is { Tag: SubtitleCue cue } block)
         {
-            _dragCue = cue;
-            _dragStartX = point.Position.X;
-            _dragOldStart = cue.StartMicroseconds;
-            _dragOldEnd = cue.EndMicroseconds;
+            var ctrl = IsKeyDown(VirtualKey.Control);
+            var shift = IsKeyDown(VirtualKey.Shift);
             var local = args.GetCurrentPoint(block).Position.X;
             var edge = Math.Min(EdgeGrabWidth, Math.Max(3, block.ActualWidth / 3));
-            _dragMode = local <= edge ? TimelineDragMode.ResizeStart : local >= block.ActualWidth - edge ? TimelineDragMode.ResizeEnd : TimelineDragMode.Move;
-            _snapGuideMicroseconds = null;
-            // Selection sync must not recenter the timeline mid-press, otherwise the drag
-            // delta would be measured against a shifted viewport.
-            SelectCue(cue, seekToCue: false);
+            var onEdge = local <= edge || local >= block.ActualWidth - edge;
+            _collapseSelectionOnRelease = false;
+            _dragReleaseCue = null;
+            // Set the drag mode before changing selection so the selection handler does not
+            // recenter the viewport under the pointer mid-press.
+            _dragMode = TimelineDragMode.Move;
+            if (ctrl)
+            {
+                ToggleCueSelection(cue);
+                _selectionAnchorCueId = cue.Id;
+                if (!_subtitleList.SelectedItems.Contains(cue))
+                {
+                    _dragMode = TimelineDragMode.None;
+                    FocusCueList();
+                    args.Handled = true;
+                    return;
+                }
+            }
+            else if (shift)
+            {
+                var anchor = _selectionAnchorCueId is { } anchorId
+                    ? _document().ActiveTrack?.Cues.FirstOrDefault(item => item.Id == anchorId)
+                    : null;
+                SelectCueRange(anchor ?? PrimarySelectedCue ?? cue, cue);
+                if (anchor is null) _selectionAnchorCueId = cue.Id;
+            }
+            else
+            {
+                // Pressing an already-selected cue inside a multi-selection keeps the group
+                // so the whole selection can be dragged together; a plain click without any
+                // movement collapses back to that single cue on release.
+                var keepGroup = _subtitleList.SelectedItems.Count > 1 && _subtitleList.SelectedItems.Contains(cue);
+                if (keepGroup && !onEdge)
+                {
+                    _collapseSelectionOnRelease = true;
+                    _dragReleaseCue = cue;
+                    _dragMode = TimelineDragMode.Move;
+                }
+                else
+                {
+                    SelectSingleCue(cue);
+                    _selectionAnchorCueId = cue.Id;
+                    _dragMode = onEdge ? (local <= edge ? TimelineDragMode.ResizeStart : TimelineDragMode.ResizeEnd) : TimelineDragMode.Move;
+                }
+            }
+            BeginCueDrag(cue, point.Position.X);
             _subtitleList.ScrollIntoView(cue);
             FocusCueList();
             _timelineCanvas.CapturePointer(args.Pointer);
@@ -708,22 +782,32 @@ internal sealed class SubtitleEditorController
             var currentX = point.Position.X;
             var delta = _timelineTransform.XToTime(currentX) - _timelineTransform.XToTime(_dragStartX);
             var trackCues = _document().ActiveTrack?.Cues;
-            var candidates = (trackCues is null ? Enumerable.Empty<long>() : trackCues.Where(cue => cue != _dragCue).SelectMany(cue => new[] { cue.StartMicroseconds, cue.EndMicroseconds }))
+            (SubtitleCue Cue, long Start, long End)[] group = _dragGroup.Length > 0
+                ? _dragGroup
+                : [(_dragCue, _dragOldStart, _dragOldEnd)];
+            var draggedCues = group.Select(item => item.Cue).ToHashSet();
+            var candidates = (trackCues is null ? Enumerable.Empty<long>() : trackCues.Where(cue => !draggedCues.Contains(cue)).SelectMany(cue => new[] { cue.StartMicroseconds, cue.EndMicroseconds }))
                 .Append(_playbackPositionMicroseconds());
             var tolerance = Math.Max(1L, _timelineTransform.XToTime(EdgeGrabWidth) - _timelineTransform.XToTime(0));
             _snapGuideMicroseconds = null;
             switch (_dragMode)
             {
                 case TimelineDragMode.Move:
-                    var duration = _dragOldEnd - _dragOldStart;
-                    var start = SnapWithGuide(Math.Max(0, _dragOldStart + delta), candidates, tolerance);
-                    _dragCue.StartMicroseconds = Math.Max(0, start);
-                    _dragCue.EndMicroseconds = _dragCue.StartMicroseconds + duration;
+                    var minStart = group.Min(item => item.Start);
+                    var rawStart = Math.Max(minStart, _dragOldStart + delta);
+                    var snappedStart = SnapWithGuide(rawStart, candidates, tolerance);
+                    var appliedDelta = Math.Max(-minStart, snappedStart - _dragOldStart);
+                    if (appliedDelta != snappedStart - _dragOldStart) _snapGuideMicroseconds = null;
+                    foreach (var item in group)
+                    {
+                        item.Cue.StartMicroseconds = item.Start + appliedDelta;
+                        item.Cue.EndMicroseconds = item.End + appliedDelta;
+                    }
                     break;
                 case TimelineDragMode.ResizeStart:
                     var maxStart = _dragCue.EndMicroseconds - MinimumCueDurationMicroseconds;
-                    var snappedStart = SnapWithGuide(Math.Clamp(_dragOldStart + delta, 0, maxStart), candidates, tolerance);
-                    _dragCue.StartMicroseconds = Math.Clamp(snappedStart, 0, maxStart);
+                    var snappedStartBound = SnapWithGuide(Math.Clamp(_dragOldStart + delta, 0, maxStart), candidates, tolerance);
+                    _dragCue.StartMicroseconds = Math.Clamp(snappedStartBound, 0, maxStart);
                     break;
                 case TimelineDragMode.ResizeEnd:
                     var minEnd = _dragCue.StartMicroseconds + MinimumCueDurationMicroseconds;
@@ -750,19 +834,34 @@ internal sealed class SubtitleEditorController
         }
         if (_dragCue is null) return;
         _timelineCanvas.ReleasePointerCapture(args.Pointer);
-        var cue = _dragCue;
-        var newStart = cue.StartMicroseconds;
-        var newEnd = cue.EndMicroseconds;
-        cue.StartMicroseconds = _dragOldStart;
-        cue.EndMicroseconds = _dragOldEnd;
+        (SubtitleCue Cue, long Start, long End)[] group = _dragGroup.Length > 0
+            ? _dragGroup
+            : [(_dragCue, _dragOldStart, _dragOldEnd)];
+        var moved = new List<(SubtitleCue Cue, long OldStart, long OldEnd, long NewStart, long NewEnd)>(group.Length);
+        foreach (var item in group)
+            moved.Add((item.Cue, item.Start, item.End, item.Cue.StartMicroseconds, item.Cue.EndMicroseconds));
+        foreach (var item in moved)
+        {
+            item.Cue.StartMicroseconds = item.OldStart;
+            item.Cue.EndMicroseconds = item.OldEnd;
+        }
         _dragCue = null;
+        _dragGroup = [];
         _dragMode = TimelineDragMode.None;
         _snapGuideMicroseconds = null;
-        if (newStart != _dragOldStart || newEnd != _dragOldEnd)
+        var collapseCue = _collapseSelectionOnRelease ? _dragReleaseCue : null;
+        _collapseSelectionOnRelease = false;
+        _dragReleaseCue = null;
+        var commands = moved
+            .Where(item => item.NewStart != item.OldStart || item.NewEnd != item.OldEnd)
+            .Select(item => (IUndoableSubtitleCommand)new MoveSubtitleCommand(_document(), item.Cue, item.NewStart, item.NewEnd))
+            .ToList();
+        if (commands.Count > 0)
         {
             try
             {
-                _history.Execute(new MoveSubtitleCommand(_document(), cue, newStart, newEnd));
+                if (commands.Count == 1) _history.Execute(commands[0]);
+                else _history.Execute(new CompositeSubtitleCommand("Move subtitles", commands));
             }
             catch (InvalidOperationException exception)
             {
@@ -773,8 +872,25 @@ internal sealed class SubtitleEditorController
                 _setStatus(exception.Message);
             }
         }
+        if (collapseCue is not null && commands.Count == 0) SelectSingleCue(collapseCue);
         NotifyContentChanged();
         args.Handled = true;
+    }
+
+    private void BeginCueDrag(SubtitleCue grabbed, double pointerX)
+    {
+        _dragCue = grabbed;
+        _dragStartX = pointerX;
+        _dragOldStart = grabbed.StartMicroseconds;
+        _dragOldEnd = grabbed.EndMicroseconds;
+        _snapGuideMicroseconds = null;
+        var trackCues = _document().ActiveTrack?.Cues;
+        if (_dragMode == TimelineDragMode.Move && trackCues is not null)
+        {
+            _dragGroup = _subtitleList.SelectedItems.OfType<SubtitleCue>().Where(trackCues.Contains).Distinct()
+                .Select(cue => (Cue: cue, Start: cue.StartMicroseconds, End: cue.EndMicroseconds)).ToArray();
+        }
+        if (_dragGroup.Length == 0) _dragGroup = [(grabbed, grabbed.StartMicroseconds, grabbed.EndMicroseconds)];
     }
 
     public void TimelinePointerExited(PointerRoutedEventArgs args)
@@ -812,6 +928,7 @@ internal sealed class SubtitleEditorController
         _timelineCanvas.Children.Clear();
         _timelinePlayhead = null;
         _timelinePlayheadHandle = null;
+        _timelineZoomChanged(_timelineTransform.PixelsPerSecond);
         var canvasWidth = Math.Max(0, _timelineCanvas.ActualWidth);
         var canvasHeight = Math.Max(0, _timelineCanvas.ActualHeight);
         if (canvasWidth <= 0 || canvasHeight <= 0) return;
@@ -983,7 +1100,9 @@ internal sealed class SubtitleEditorController
             _timelineTransform.EnsureVisible(positionMicroseconds, _timelineCanvas.ActualWidth);
         var cue = _document().FindActiveCue(positionMicroseconds);
         var cueChanged = false;
-        if (!HasFocus && !_cueLoopEnabled)
+        var positionChanged = _manualSelectionPosition is { } pinned && pinned != positionMicroseconds;
+        if (positionChanged) _manualSelectionPosition = null;
+        if (!HasFocus && !_cueLoopEnabled && _manualSelectionPosition != positionMicroseconds)
         {
             cueChanged = cue?.Id != _playbackLinkedCueId;
             _playbackLinkedCueId = cue?.Id;
@@ -994,7 +1113,7 @@ internal sealed class SubtitleEditorController
                     _suspendSelectionSync = true;
                     try
                     {
-                        _subtitleList.SelectedItem = cue;
+                        SelectSingleCue(cue);
                     }
                     finally
                     {
@@ -1008,8 +1127,52 @@ internal sealed class SubtitleEditorController
         else UpdateTimelinePlayhead(positionMicroseconds);
     }
 
-    private SubtitleCue? PrimarySelectedCue =>
-        _subtitleList.SelectedItem as SubtitleCue ?? _subtitleList.SelectedItems.Cast<SubtitleCue>().FirstOrDefault();
+    private SubtitleCue? PrimarySelectedCue
+    {
+        get
+        {
+            if (_subtitleList.SelectedItem is SubtitleCue primary && _subtitleList.SelectedItems.Contains(primary)) return primary;
+            return _subtitleList.SelectedItems.OfType<SubtitleCue>().FirstOrDefault();
+        }
+    }
+
+    private void SelectSingleCue(SubtitleCue cue)
+    {
+        // Pin the manual choice to the current playback position so a paused playhead does not
+        // immediately re-select whichever cue happens to sit under it.
+        _manualSelectionPosition = _playbackPositionMicroseconds();
+        if (_subtitleList.SelectedItems.Count == 1 && _subtitleList.SelectedItems.Contains(cue)) return;
+        _subtitleList.SelectedItems.Clear();
+        _subtitleList.SelectedItems.Add(cue);
+    }
+
+    private void ToggleCueSelection(SubtitleCue cue)
+    {
+        if (_subtitleList.SelectedItems.Contains(cue))
+        {
+            if (_subtitleList.SelectedItems.Count > 1) _subtitleList.SelectedItems.Remove(cue);
+        }
+        else
+        {
+            _subtitleList.SelectedItems.Add(cue);
+        }
+    }
+
+    private void SelectCueRange(SubtitleCue from, SubtitleCue to)
+    {
+        var cues = _document().ActiveTrack?.Cues;
+        if (cues is null) return;
+        var start = cues.IndexOf(from);
+        var end = cues.IndexOf(to);
+        if (start < 0 || end < 0)
+        {
+            SelectSingleCue(to);
+            return;
+        }
+        if (start > end) (start, end) = (end, start);
+        _subtitleList.SelectedItems.Clear();
+        for (var index = start; index <= end; index++) _subtitleList.SelectedItems.Add(cues[index]);
+    }
 
     private void OnSubtitleSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -1034,7 +1197,8 @@ internal sealed class SubtitleEditorController
 
     private void SelectCueForFocus(SubtitleCue cue)
     {
-        if (!_subtitleList.SelectedItems.Contains(cue)) _subtitleList.SelectedItem = cue;
+        if (!_subtitleList.SelectedItems.Contains(cue)) SelectSingleCue(cue);
+        _selectionAnchorCueId = cue.Id;
         var position = _playbackPositionMicroseconds();
         if (position < cue.StartMicroseconds || position >= cue.EndMicroseconds)
             _seek(TimeSpan.FromTicks(cue.StartMicroseconds * 10));
@@ -1042,7 +1206,8 @@ internal sealed class SubtitleEditorController
 
     private void SelectCue(SubtitleCue cue, bool seekToCue)
     {
-        if (!_subtitleList.SelectedItems.Contains(cue)) _subtitleList.SelectedItem = cue;
+        SelectSingleCue(cue);
+        _selectionAnchorCueId = cue.Id;
         if (!seekToCue) return;
         var position = _playbackPositionMicroseconds();
         if (position < cue.StartMicroseconds || position >= cue.EndMicroseconds)

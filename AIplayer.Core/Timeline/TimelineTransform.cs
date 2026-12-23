@@ -4,14 +4,34 @@ public sealed class TimelineTransform
 {
     public const double MinimumPixelsPerSecond = 1;
     public const double MaximumPixelsPerSecond = 2_000;
+    public const double DefaultPixelsPerSecond = 100;
 
-    public double PixelsPerSecond { get; private set; } = 100;
+    public double PixelsPerSecond { get; private set; } = DefaultPixelsPerSecond;
     public long ViewStartMicroseconds { get; private set; }
+
+    /// <summary>Scale shown in the UI relative to the default 100 px/s editing zoom.</summary>
+    public double ZoomPercent => PixelsPerSecond / DefaultPixelsPerSecond * 100;
 
     public void Reset()
     {
-        PixelsPerSecond = 100;
+        PixelsPerSecond = DefaultPixelsPerSecond;
         ViewStartMicroseconds = 0;
+    }
+
+    /// <summary>Maps pixels-per-second to a 0..1 slider fraction on a logarithmic scale.</summary>
+    public static double PixelsPerSecondToZoomFraction(double pixelsPerSecond)
+    {
+        if (!double.IsFinite(pixelsPerSecond) || pixelsPerSecond <= 0) return 0;
+        var clamped = Math.Clamp(pixelsPerSecond, MinimumPixelsPerSecond, MaximumPixelsPerSecond);
+        return Math.Log(clamped / MinimumPixelsPerSecond) / Math.Log(MaximumPixelsPerSecond / MinimumPixelsPerSecond);
+    }
+
+    /// <summary>Maps a 0..1 slider fraction back to pixels-per-second on a logarithmic scale.</summary>
+    public static double ZoomFractionToPixelsPerSecond(double zoomFraction)
+    {
+        if (!double.IsFinite(zoomFraction)) return DefaultPixelsPerSecond;
+        var clamped = Math.Clamp(zoomFraction, 0d, 1d);
+        return MinimumPixelsPerSecond * Math.Pow(MaximumPixelsPerSecond / MinimumPixelsPerSecond, clamped);
     }
 
     public double TimeToX(long microseconds) => ((microseconds - ViewStartMicroseconds) / 1_000_000d) * PixelsPerSecond;
@@ -79,8 +99,14 @@ public sealed class TimelineTransform
     public void ZoomAt(double factor, double anchorX)
     {
         if (!double.IsFinite(factor) || factor <= 0) throw new ArgumentOutOfRangeException(nameof(factor));
+        SetPixelsPerSecond(PixelsPerSecond * factor, anchorX);
+    }
+
+    public void SetPixelsPerSecond(double pixelsPerSecond, double anchorX)
+    {
+        if (!double.IsFinite(pixelsPerSecond) || pixelsPerSecond <= 0) throw new ArgumentOutOfRangeException(nameof(pixelsPerSecond));
         var anchorTime = XToTime(anchorX);
-        PixelsPerSecond = Math.Clamp(PixelsPerSecond * factor, MinimumPixelsPerSecond, MaximumPixelsPerSecond);
+        PixelsPerSecond = Math.Clamp(pixelsPerSecond, MinimumPixelsPerSecond, MaximumPixelsPerSecond);
         ViewStartMicroseconds = Math.Max(0, anchorTime - checked((long)Math.Round(anchorX / PixelsPerSecond * 1_000_000d)));
     }
 

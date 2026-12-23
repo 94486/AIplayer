@@ -468,4 +468,12 @@ SHA-256: {3}
   <data name="StatusCueLoopOn" xml:space="preserve"><value>字幕ループをオンにしました</value></data>
   <data name="StatusCueLoopOff" xml:space="preserve"><value>字幕ループをオフにしました</value></data>
   <data name="StatusSelectCueForLoop" xml:space="preserve"><value>先にループ再生する字幕を選択してください</value></data>
+  <data name="TimelineEditButton.Content" xml:space="preserve"><value>編集</value></data>
+  <data name="TimelineSplitButton.Content" xml:space="preserve"><value>分割</value></data>
+  <data name="TimelineMergeButton.Content" xml:space="preserve"><value>結合</value></data>
+  <data name="TooltipTimelineEdit" xml:space="preserve"><value>選択した字幕テキストを編集（タイムラインのブロックをダブルクリックでも可）</value></data>
+  <data name="TooltipTimelineSplit" xml:space="preserve"><value>再生ヘッドの位置で選択した字幕を分割</value></data>
+  <data name="TooltipTimelineMerge" xml:space="preserve"><value>選択した字幕を結合（1 つのみの場合は次の字幕と結合）</value></data>
+  <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>タイムラインのズーム：左でより多くの字幕、右でより少ない字幕を表示</value></data>
+  <data name="TimelineMenuEdit" xml:space="preserve"><value>字幕テキストを編集</value></data>
 </root>

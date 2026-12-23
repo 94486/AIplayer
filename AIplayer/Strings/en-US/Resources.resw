@@ -468,4 +468,12 @@ Trust this certificate and connect?</value></data>
   <data name="StatusCueLoopOn" xml:space="preserve"><value>Cue loop on</value></data>
   <data name="StatusCueLoopOff" xml:space="preserve"><value>Cue loop off</value></data>
   <data name="StatusSelectCueForLoop" xml:space="preserve"><value>Select a cue to loop first</value></data>
+  <data name="TimelineEditButton.Content" xml:space="preserve"><value>Edit</value></data>
+  <data name="TimelineSplitButton.Content" xml:space="preserve"><value>Split</value></data>
+  <data name="TimelineMergeButton.Content" xml:space="preserve"><value>Merge</value></data>
+  <data name="TooltipTimelineEdit" xml:space="preserve"><value>Edit the selected subtitle text (or double-click a timeline block)</value></data>
+  <data name="TooltipTimelineSplit" xml:space="preserve"><value>Split the selected subtitle at the playhead</value></data>
+  <data name="TooltipTimelineMerge" xml:space="preserve"><value>Merge the selected subtitles (a single cue merges with the next)</value></data>
+  <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>Timeline zoom: drag left to show more subtitles, right to show fewer</value></data>
+  <data name="TimelineMenuEdit" xml:space="preserve"><value>Edit subtitle text</value></data>
 </root>

@@ -9,6 +9,7 @@ using AIplayer.Hardware;
 using AIplayer.Media;
 using AIplayer.Diagnostics;
 using AIplayer.Localization;
+using AIplayer.Timeline;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -274,9 +275,67 @@ public sealed partial class MainWindow
         _subtitleEditor.ToggleCueLoop();
     }
 
-    private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtitleEditor.ZoomTimeline(0.8);
+    private void OnTimelineEditClick(object sender, RoutedEventArgs e) => _subtitleEditor.FocusSelectedCueText();
+
+private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtitleEditor.ZoomTimeline(0.8);
     private void OnTimelineZoomInClick(object sender, RoutedEventArgs e) => _subtitleEditor.ZoomTimeline(1.25);
     private void OnTimelineFitClick(object sender, RoutedEventArgs e) => _subtitleEditor.FitTimeline();
+
+    private void UpdateTimelineZoomUi(double pixelsPerSecond)
+    {
+        _syncingTimelineZoom = true;
+        try
+        {
+            TimelineZoomSlider.Value = TimelineTransform.PixelsPerSecondToZoomFraction(pixelsPerSecond) * 100;
+            var percent = pixelsPerSecond / TimelineTransform.DefaultPixelsPerSecond * 100;
+            TimelineZoomText.Text = percent.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        }
+        finally
+        {
+            _syncingTimelineZoom = false;
+        }
+    }
+
+    private void OnTimelineZoomSliderValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_syncingTimelineZoom || _subtitleEditor is null) return;
+        _subtitleEditor.SetTimelineZoomFraction(e.NewValue / 100d);
+    }
+
+    private void OnTimelineRightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        var point = e.GetPosition(TimelineCanvas);
+        var hasCue = _subtitleEditor.TrySelectTimelineCueAt(point.X, point.Y);
+        string Gesture(string action) => _settings.General.Shortcuts.TryGetValue(action, out var gesture) ? gesture : string.Empty;
+        var flyout = new MenuFlyout();
+        if (hasCue)
+        {
+            flyout.Items.Add(CreateMenuAction(L("TimelineMenuEdit"), Symbol.Edit, _subtitleEditor.FocusSelectedCueText));
+            flyout.Items.Add(CreateMenuAction(L("SplitCue.Text"), Symbol.Cut, _subtitleEditor.SplitSelectedCue, Gesture(ShortcutActions.SplitCue)));
+            flyout.Items.Add(CreateMenuAction(L("MergeCue.Text"), Symbol.Shuffle, _subtitleEditor.MergeSelectedCues));
+            var loop = new ToggleMenuFlyoutItem { Text = L("TimelineCueLoopButton.Content"), IsChecked = _subtitleEditor.CueLoopEnabled };
+            loop.Click += (_, _) => _subtitleEditor.ToggleCueLoop();
+            flyout.Items.Add(loop);
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateMenuAction(L("DeleteCue.Text"), Symbol.Delete, _subtitleEditor.DeleteSelectedCues, Gesture(ShortcutActions.DeleteCue)));
+            flyout.Items.Add(new MenuFlyoutSeparator());
+        }
+        flyout.Items.Add(CreateMenuAction(L("SelectAll.Text"), Symbol.SelectAll, _subtitleEditor.SelectAll));
+        flyout.ShowAt(TimelineCanvas, new FlyoutShowOptions { Position = point });
+        e.Handled = true;
+    }
+
+    private static MenuFlyoutItem CreateMenuAction(string text, Symbol icon, Action action, string? accelerator = null)
+    {
+        var item = new MenuFlyoutItem
+        {
+            Text = text,
+            Icon = new SymbolIcon(icon),
+            KeyboardAcceleratorTextOverride = accelerator
+        };
+        item.Click += (_, _) => action();
+        return item;
+    }
 
     private void OnTimelinePointerExited(object sender, PointerRoutedEventArgs e) => _subtitleEditor.TimelinePointerExited(e);
     private void OnTimelineDoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => _subtitleEditor.TimelineDoubleTapped(e);
@@ -285,6 +344,9 @@ public sealed partial class MainWindow
     {
         string Gesture(string action) => _settings.General.Shortcuts.TryGetValue(action, out var gesture) ? gesture : string.Empty;
         static string WithShortcut(string text, string gesture) => string.IsNullOrWhiteSpace(gesture) ? text : $"{text} ({gesture})";
+        ToolTipService.SetToolTip(TimelineEditButton, L("TooltipTimelineEdit"));
+        ToolTipService.SetToolTip(TimelineSplitButton, WithShortcut(L("TooltipTimelineSplit"), Gesture(ShortcutActions.SplitCue)));
+        ToolTipService.SetToolTip(TimelineMergeButton, L("TooltipTimelineMerge"));
         ToolTipService.SetToolTip(TimelineSetStartButton, WithShortcut(L("TooltipTimelineSetStart"), Gesture(ShortcutActions.SetCueStart)));
         ToolTipService.SetToolTip(TimelineSetEndButton, WithShortcut(L("TooltipTimelineSetEnd"), Gesture(ShortcutActions.SetCueEnd)));
         ToolTipService.SetToolTip(TimelineNudgeBackButton, L("TooltipTimelineNudgeBack"));
@@ -292,6 +354,8 @@ public sealed partial class MainWindow
         ToolTipService.SetToolTip(TimelineCueLoopButton, L("TooltipTimelineCueLoop"));
         ToolTipService.SetToolTip(TimelineZoomOutButton, L("TooltipTimelineZoomOut"));
         ToolTipService.SetToolTip(TimelineZoomInButton, L("TooltipTimelineZoomIn"));
+        ToolTipService.SetToolTip(TimelineZoomSlider, L("TooltipTimelineZoomSlider"));
+        AutomationProperties.SetName(TimelineZoomSlider, L("TooltipTimelineZoomSlider"));
         ToolTipService.SetToolTip(TimelineFitButton, L("TooltipTimelineFit"));
     }
 

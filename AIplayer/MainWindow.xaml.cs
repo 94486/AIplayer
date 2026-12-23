@@ -62,6 +62,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
     private readonly nint _windowHandle;
     private bool _startupWindowCloaked;
     private bool _syncingCueLoopButton;
+    private bool _syncingTimelineZoom;
 
     public MainWindow() : this(null, new AppSettings()) { }
 
@@ -124,7 +125,8 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 TimelineCueLoopButton.IsChecked = enabled;
                 _syncingCueLoopButton = false;
             },
-            () => { if (_playback.State != PlaybackState.Playing) TryPlayback(() => _playback.TogglePause()); });
+            () => { if (_playback.State != PlaybackState.Playing) TryPlayback(() => _playback.TogglePause()); },
+            UpdateTimelineZoomUi);
         _subtitleOverlay = new SubtitleOverlayController(
             _playback,
             () => _subtitleSession.Document,
