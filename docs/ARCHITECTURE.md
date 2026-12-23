@@ -58,6 +58,7 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 - **本地测试入口**：`scripts/test.ps1` 默认 `-Runner auto`：先走标准 `dotnet test`，若本机 VSTest testhost 不可用则构建 `tools/AIplayer.TestRunner` 进程内执行 xUnit 测试；`-Runner inprocess` 可强制回退，`-DotnetPath` 可指定 SDK。脚本构建时用 `-p:NuGetAudit=false` 兼容离线环境，在线环境可去掉该参数以启用 NuGet 漏洞审计。
 - **UI 冒烟**：`scripts/ui-smoke.ps1` 以 `AIPLAYER_SETTINGS_PATH` / `AIPLAYER_LOG_DIR` 指向临时目录启动 Debug 版，验证统一 AI 状态条、设置窗口语音页对齐器下拉、诊断页刷新与导出、常用/高级/诊断分层、识别/翻译开关同步以及正常退出；退出码非 0 或输出不含 `UI_SMOKE=PASS` 视为失败。`-KeepOpen` 保留临时目录便于排查。
 - **发布顺序**：改版本号与 CHANGELOG → Debug/Release 构建与测试 → 提交 → 打包（zip 旁生成 `.sha256`）→ 打版本标签。发布包含版本提交时程序版本会附带该提交哈希。
+- **目录覆盖升级 / 压缩包全新打包**：`package-portable.ps1` 始终在干净的暂存目录完成 publish 与裁剪，压缩包只从该暂存目录生成（全新、不含用户数据）；便携目录默认采用覆盖升级：若目标目录已存在则直接覆盖程序/文档文件，否则自动沿用 `dist` 中上一版本的便携目录（也可用 `-UpgradeFrom` 指定）重命名为新版本后覆盖，保留 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/` 等用户数据，并同步 `settings.json` 中的旧目录路径；确需全新目录时显式传 `-FreshFolder`。`package-resource-pack.ps1` 的资源包仍按独立版本号打包。
 - 便携包构建为自包含 win-x64；`package-portable.ps1` 会移除 PDB 与未支持的界面语言 MUI 目录。`bin/`、`obj/`、`dist/` 以及运行时生成的 `settings.json`、`Logs/`、`Cache/` 不应提交。
 
 ## 3. 关键运行流程

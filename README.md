@@ -112,10 +112,12 @@ pwsh .\scripts\ui-smoke.ps1
 .\scripts\verify-deps.ps1 -RootDirectory <包含 asr-worker 与 mpv-2.dll 的目录>
 
 # 5. 发布并打包完整绿色版（版本号从 Package.appxmanifest 读取，zip 旁生成 .sha256）
+#    zip 始终从干净暂存目录全新打包；dist 中的便携目录默认采用覆盖升级（自动沿用上一版本目录，只覆盖程序/文档，
+#    保留 asr-worker、settings.json、recent.json、Logs、Cache；需要全新目录时加 -FreshFolder）
 .\scripts\package-portable.ps1 -WorkerDirectory <asr-worker 目录>
 
 # 6. 分包发布（任选其一或同时进行；-NoRestore 可用于离线构建）
-#    6a. 程序包（不含 asr-worker，约 134 MiB）
+#    6a. 程序包（不含 asr-worker，约 134 MiB）；目录同样对已有便携目录覆盖升级
 .\scripts\package-portable.ps1 -SkipWorker
 #    6b. 离线资源包（约 4.4 GiB，zip 内 pack.json + asr-worker/...，并生成 .sha256）
 .\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.1.0
