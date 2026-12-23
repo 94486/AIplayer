@@ -7,6 +7,9 @@
 - **程序包（lite）**：`dist/AIplayer-3.0.1-portable-win-x64-lite.zip`（140,240,361 字节，约 133.74 MiB）
   - SHA-256：`600cfc93c0e5a41b51b29b040ebfdb16918985879a1c1d5b3a070db2528bcb3f`
   - 打包后 `AIplayer.exe` `ProductVersion = 3.0.1.0+d28f4e04`；359 个条目，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **本机便携目录（就地覆盖升级）**：`dist/AIplayer-3.0.1-portable-win-x64-lite/`
+  - 将 `3.0.0` 便携目录重命名为 `3.0.1` 后覆盖全部 359 个 3.0.1 程序/文档文件（逐文件 SHA-256 与发布目录一致，无新增或删除文件），保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`settings.json` 中 `CrispAsrRuntimeDirectory` 已同步到新目录路径
+  - `verify-deps.ps1` 全量校验通过（26 个文件匹配 `dependencies.json`，含全部模型与运行时）
 - **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
 - **包含的修复**：AI 状态条显存刷新移出 UI 线程（`RuntimeResourceStatus.Snapshot()` 非阻塞 + 后台节流刷新）、播放错误状态栏文案本地化（四语言），详见 `CHANGELOG.md` 的 3.0.1 条目。
 
