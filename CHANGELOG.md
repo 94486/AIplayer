@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
+## [Unreleased]
+
+### 文档与合规
+
+- **开源合规审查与许可补全**：
+  - 应用内「关于」对话框新增 VoxNexus-MT 许可卡片与「VoxNexus-MT 许可与使用要求」折叠区（四语言）：展示 “Powered by VoxNexus” 署名、营收门槛 / 注册 / 供应链 / 衍生模型 / 使用限制要点、Gemma 必需声明与链接；「第三方许可」列表按实际组件更新（FFmpeg GPLv3 full_build、TagLibSharp LGPL-2.1-only，移除未随包分发的 Silero VAD）；`AboutLicense` 文案改为如实说明对应源码获取渠道。
+  - 新增 `licenses/` 目录并随绿色包复制：`licenses/VoxNexus-MT/{LICENSE,NOTICE,GEMMA_TERMS}`（VoxNexus MT Community License 1.0、VoxNexus NOTICE、Gemma Terms of Use 副本）、`Apache-2.0.txt`（Qwen3-ASR / 对齐器）、`CC-BY-4.0-Parakeet.txt`、`FFmpeg-BUILD-NOTICE.txt`、`MIT-ThirdParty.txt`、`TagLibSharp-LGPL-2.1-NOTICE.txt` 与索引 `README.md`。
+  - 修正随包 FFmpeg 元数据与文档：实际二进制为 Gyan.dev `2024-04-04-git-478d97f303` full_build（`--enable-gpl --enable-version3`，GPLv3），而非此前记录的 “9.0.1 essentials / LGPL/GPLv2+”；同步更新 `dependencies.json`（移除不匹配的 9.0.1 archiveUrl）、`README.md`、`THIRD_PARTY_NOTICES.md` 与 `scripts/fetch-deps.ps1` 提示。
+  - `THIRD_PARTY_NOTICES.md` 新增「VoxNexus-MT 模型许可与使用要求」「第三方许可原文（licenses/ 目录）」两节；TagLibSharp 许可更正为 LGPL-2.1-only；移除未使用的 Silero VAD 条目。
+  - `scripts/package-portable.ps1` 打包时把 `licenses/` 复制进 zip 与便携目录。
+
 ## [3.1.0] - 2026-12-24
 
 ### 新增

@@ -1,0 +1,28 @@
+FFmpeg / FFprobe bundled build — notice and corresponding source
+
+Bundled files:
+  asr-worker/ffmpeg/ffmpeg.exe
+  asr-worker/ffmpeg/ffprobe.exe
+
+Build identification (from "ffmpeg -version"):
+  ffmpeg version 2024-04-04-git-478d97f303-full_build-www.gyan.dev
+  Copyright (c) 2000-2024 the FFmpeg developers
+  built with gcc 13.2.0 (Rev5, Built by MSYS2 project)
+  configuration includes: --enable-gpl --enable-version3
+
+License:
+  Because the build is configured with --enable-gpl and --enable-version3,
+  FFmpeg is licensed under the GNU General Public License version 3 (GPLv3).
+  GPLv3 license text: https://www.gnu.org/licenses/gpl-3.0.txt
+  FFmpeg legal information: https://ffmpeg.org/legal.html
+  GPLv3 is compatible with AIplayer's GPL-2.0-or-later license through the
+  "or later" option; the combined distribution is governed by GPLv3.
+
+Corresponding source:
+  FFmpeg upstream source: https://git.ffmpeg.org/ffmpeg.git (commit 478d97f303)
+  Gyan.dev Windows builds and source/build scripts:
+  https://www.gyan.dev/ffmpeg/builds/
+
+Note: earlier documentation described a "9.0.1 essentials" build. The binary
+actually bundled in the resource pack is the Gyan.dev full_build identified
+above; dependencies.json records its exact byte size and SHA-256.

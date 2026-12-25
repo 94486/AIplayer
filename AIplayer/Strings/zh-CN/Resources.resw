@@ -538,7 +538,7 @@ SHA-256：{3}
   <data name="AboutAuthor" xml:space="preserve"><value>由 略懂的大龙猫 开发与维护</value></data>
   <data name="AboutUpstream" xml:space="preserve"><value>基于 kirinonakar 的 AIMediaWorker 移植改造 · GPL-2.0</value></data>
   <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>以 GNU GPL v2.0 或更高版本发布。完整源码与第三方声明随绿色版一同提供。</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>以 GNU GPL v2.0 或更高版本发布。对应源码获取方式见随包 README.md 与 THIRD_PARTY_NOTICES.md；第三方许可原文见 licenses 目录与「第三方许可」。</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus 是专用字幕翻译模型，不提供摘要功能。请在“设置 → AI”中选择本地通用 LLM 服务（Hy-MT3、Unsloth Desktop、llama.cpp、Ollama 或 LM Studio）后再生成摘要。</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>无法生成摘要</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>留空使用 asr-worker\voxnexus</value></data>
@@ -756,4 +756,10 @@ SHA-256：{3}
   <data name="TooltipTimelineMerge" xml:space="preserve"><value>合并所选字幕（只选一句时与下一句合并）</value></data>
   <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>时间缩放比例：向左显示更多字幕，向右显示更少字幕</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>编辑字幕文本</value></data>
+  <data name="AboutVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 翻译模型</value></data>
+  <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data>
+  <data name="AboutVoxNexusSummary" xml:space="preserve"><value>内置的 VoxNexus-MT-0.6B 模型依据 VoxNexus MT Community License 1.0 授权，并受 Gemma Terms of Use 约束；完整许可原文与声明见 licenses/VoxNexus-MT 目录。</value></data>
+  <data name="AboutVoxNexusRequirements" xml:space="preserve"><value>VoxNexus-MT 许可与使用要求</value></data>
+  <data name="AboutVoxNexusTerms" xml:space="preserve"><value>VoxNexus-MT-0.6B 模型权重由 VoxNexus（CYBERNEXUS TECHNOLOGY PTE. LTD.）依据 VoxNexus MT Community License 1.0 授权，并因其衍生自 T5Gemma 2 而同时受 Gemma Terms of Use 约束。&#10;&#10;• 评估、研究与非商业用途免费；商业用途在组织（含关联方）年营收不超过 100 万美元时免费，但首次商业使用前须在 https://voxnexus.ai/community-license/register 注册；超过该门槛须向 partner@voxnexus.ai 申请企业许可。&#10;• 供应链中的每个商业实体须各自满足营收门槛或持有企业许可。&#10;• 商业使用本模型的产品须显著展示“Powered by VoxNexus”（关于页、产品文档、网站或发布材料均可）。&#10;• 不得将模型用于 Gemma Prohibited Use Policy 禁止的用途或任何违法用途。&#10;• 分发模型时须随附 VoxNexus MT Community License 1.0 与 Gemma Terms of Use，并保留 VoxNexus 提供的 NOTICE 文件。&#10;&#10;许可：https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF&#10;Gemma Terms of Use：https://gemma.ai/resources/terms</value></data>
+  <data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
 </root>

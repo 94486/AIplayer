@@ -1,0 +1,12 @@
+Parakeet TDT 0.6B v3 — Attribution Notice (CC-BY-4.0)
+
+File: asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf
+Model title: Parakeet TDT 0.6B v3
+Creator / attribution: NVIDIA Corporation
+Source:
+  - GGUF quantization: https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF
+  - Original model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+  https://creativecommons.org/licenses/by/4.0/
+Changes: The GGUF publisher (cstr) converted the model to GGUF and quantized it
+to Q4_K_M. AIplayer redistributes the file unmodified.

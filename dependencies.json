@@ -14,10 +14,9 @@
       "note": "Windows x86_64 CUDA 预编译包。"
     },
     "ffmpeg": {
-      "version": "9.0.1 essentials",
+      "version": "2024-04-04-git-478d97f303 full_build",
       "source": "https://www.gyan.dev/ffmpeg/builds/",
-      "archiveUrl": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip",
-      "note": "Gyan essentials zip。"
+      "note": "Gyan.dev full_build（--enable-gpl --enable-version3，GPLv3）；历史构建无固定下载直链，需手动提供或从绿色包复制；构建信息与源码渠道见 licenses/FFmpeg-BUILD-NOTICE.txt。"
     },
     "voxnexus": {
       "version": "v0.1.3 (CPU build)",
@@ -109,8 +108,7 @@
       "component": "ffmpeg",
       "path": "asr-worker/ffmpeg/ffmpeg.exe",
       "bytes": 140080640,
-      "sha256": "64ab517f58615500ee0d07001cda531c7cbb71db4807da8734aaf8a252f1e09a",
-      "archiveUrl": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip"
+      "sha256": "64ab517f58615500ee0d07001cda531c7cbb71db4807da8734aaf8a252f1e09a"
     },
     {
       "component": "ffmpeg",

@@ -73,6 +73,7 @@ AIplayer/
 │     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 可选 ASR（~418 MB）
 │     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
 ├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
+├─ licenses/                        # 第三方许可原文与声明（VoxNexus-MT、Apache-2.0、FFmpeg、Parakeet 等）
 ├─ LICENSE                          # GNU GPL v2.0
 ├─ THIRD_PARTY_NOTICES.md           # 第三方组件与模型许可/来源
 └─ README.md
@@ -83,11 +84,11 @@ AIplayer/
 2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。
 3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
 4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
-5. `asr-worker\ffmpeg` 内为 Gyan FFmpeg 9 essentials 构建；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。
+5. `asr-worker\ffmpeg` 内为 Gyan.dev FFmpeg full_build（`2024-04-04-git-478d97f303`，`--enable-gpl --enable-version3`，GPLv3 构建）；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。
 
 ## 隐私与数据
 - 纯本地模式不会上传媒体、音频或字幕；网络访问仅发生在用户主动打开的媒体/WebDAV 地址，以及设置页「安装」按钮下载运行时与模型时。
-- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与「关于 → 第三方许可」。
+- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md`、`licenses/` 目录与「关于」对话框（含 VoxNexus-MT 许可要求与 Gemma 声明）。
 
 ## 从源码构建
 
@@ -142,7 +143,7 @@ pwsh .\scripts\ui-smoke.ps1
 ## 致谢与许可
 - 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0。
 - 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，遵循 GNU GPL v2.0 或更高版本发布。完整许可文本见 [`LICENSE`](LICENSE)。
-- 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms）、libmpv / mpv（GPLv2+）、FFmpeg（LGPL/GPL）、Silero VAD（MIT）、NAudio（MIT）、TagLibSharp、Microsoft Windows App SDK / WinUI 3。各组件仍受其自身许可证约束，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于 → 第三方许可」。
+- 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR / ForcedAligner（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms of Use，商业使用需展示 “Powered by VoxNexus” 并遵守营收门槛与注册要求）、libmpv / mpv（GPLv2+）、FFmpeg（随包为 GPLv3 full_build）、NAudio（MIT）、TagLibSharp（LGPL-2.1-only）、Microsoft Windows App SDK / WinUI 3。各组件仍受其自身许可证约束，许可原文见 `licenses/`，汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于」对话框。
 
 ## 第三方 GPL / LGPL 组件说明
 随绿色版分发的 libmpv / mpv、FFmpeg 等第三方 GPL/LGPL 组件仍受其各自许可证约束；其来源、构建信息与对应源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「第三方 GPL / LGPL 组件的源码获取」。再分发二进制时请保留相应声明与源码获取渠道。
@@ -152,6 +153,7 @@ pwsh .\scripts\ui-smoke.ps1
 AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v3.1.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
+- `licenses/` 第三方许可原文与声明；
 - `scripts/` 构建、依赖获取/校验与绿色包打包脚本；
 - `global.json`、`dependencies.json`、`Directory.Build.props`、`.editorconfig` 等构建配置；
 - 生成安装包/绿色包所需的说明（见上文「从源码构建」与 `docs/ARCHITECTURE.md`）。

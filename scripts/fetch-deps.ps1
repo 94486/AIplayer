@@ -9,13 +9,14 @@ Two ways to satisfy the dependency manifest (see dependencies.json):
      extracted green package, or an asr-worker folder):
         pwsh scripts\fetch-deps.ps1 -FromDirectory dist\AIplayer-2.0.0-portable-win-x64
 
-  2. Download the publicly hosted files (5 GGUF models, CrispASR archive, FFmpeg zip)
+  2. Download the publicly hosted files (5 GGUF models, CrispASR archive)
      from the URLs recorded in dependencies.json:
         pwsh scripts\fetch-deps.ps1 -Download
 
-     mpv-2.dll and voxnexus are not available as fixed public archives; combine
-     -Download with -FromDirectory or place them manually (see dependencies.json
-     components.mpv / components.voxnexus).
+     mpv-2.dll, voxnexus and the pinned FFmpeg full_build (GPLv3) are not
+     available as fixed public archives; combine -Download with -FromDirectory
+     or place them manually (see dependencies.json components.mpv /
+     components.ffmpeg / components.voxnexus).
 
 Afterwards every file is checked against the pinned byte length and SHA-256.
 #>
@@ -137,6 +138,6 @@ if ($Download) {
 
 & (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $repoRoot
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "If mpv-2.dll or voxnexus is missing, copy it from a portable package with -FromDirectory or see dependencies.json." -ForegroundColor Yellow
+    Write-Host "If mpv-2.dll, ffmpeg or voxnexus is missing, copy it from a portable package with -FromDirectory or see dependencies.json." -ForegroundColor Yellow
     exit 1
 }

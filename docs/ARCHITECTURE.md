@@ -128,4 +128,4 @@ dotnet build AIplayer.slnx -c Release -warnaserror -p:NuGetAudit=false
 
 - 测试按子系统分文件于 `tests/AIplayer.Tests/`（当前 433 项），覆盖设置迁移/回退/并发保存、纯本地 Provider Factory 边界、模型完整性与 GGUF 校验、离线包选择导入、设备预设、ASR 分段/VAD/时间戳、翻译流水线与术语表、AI 工作流编排（开关状态同步、seek 重启、翻译/重译排队与原文快照校验）、字幕覆盖/归一化/导出、VoxNexus 协议与并发池、子进程 Job、VRAM 预算与 ASR/对齐器降级、对齐器设备迁移、性能遥测与导出、错误文案映射、四语言资源键一致性、XAML `x:Uid` 资源匹配以及未引用资源键检查等。涉及 Core 行为的改动必须补测试；改界面文案后先跑 `LocalizationTests`，孤立资源键或缺失的 `x:Uid` 会直接列出失败项。界面交互与设置分层改动另跑 `scripts/ui-smoke.ps1`。
 - `README.md`：功能、使用、源码构建与许可说明。
-- `CHANGELOG.md`：版本变更；`docs/PACKAGE_VERIFICATION.md`：当前发布包验证记录；`docs/PERFORMANCE.md`：实测性能；`docs/MODELS_AND_MEMORY.md`：模型清单与内存/显存；`THIRD_PARTY_NOTICES.md`：第三方许可与源码获取。
+- `CHANGELOG.md`：版本变更；`docs/PACKAGE_VERIFICATION.md`：当前发布包验证记录；`docs/PERFORMANCE.md`：实测性能；`docs/MODELS_AND_MEMORY.md`：模型清单与内存/显存；`THIRD_PARTY_NOTICES.md`：第三方许可、VoxNexus-MT 使用要求与源码获取；`licenses/`：第三方许可原文与声明（由 `package-portable.ps1` 复制进发布包）。

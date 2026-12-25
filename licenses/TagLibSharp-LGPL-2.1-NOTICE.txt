@@ -1,0 +1,11 @@
+TagLibSharp 2.3.0 — LGPL-2.1-only notice
+
+AIplayer uses TagLibSharp 2.3.0 (TagLibSharp.dll, a separate managed assembly
+loaded at runtime) to read audio tags and album art.
+
+Copyright (c) 2006-2007 Brian Nickel.
+Copyright (c) 2009-2020 Other contributors.
+Project: https://github.com/mono/taglib-sharp
+License: GNU Lesser General Public License v2.1 only (LGPL-2.1-only)
+License text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+NuGet package: https://www.nuget.org/packages/TagLibSharp/2.3.0

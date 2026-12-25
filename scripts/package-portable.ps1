@@ -7,7 +7,7 @@ Builds AIplayer and assembles a self-contained portable ("green") folder + zip.
 2. Copies the runtime bundle (asr-worker/crispasr, ffmpeg, voxnexus, models)
    from -WorkerDirectory or an existing asr-worker folder beside the project.
 3. Verifies every runtime/model file against dependencies.json (size + SHA-256).
-4. Copies docs, README, LICENSE, THIRD_PARTY_NOTICES.md, screenshot.png, dependencies.json.
+4. Copies docs, licenses, README, LICENSE, THIRD_PARTY_NOTICES.md, screenshot.png, dependencies.json.
 5. Builds the distributable zip from the clean staging folder (always a fresh package)
    and writes a <zip>.sha256 checksum file next to it.
 6. Updates the portable folder in overwrite-upgrade mode: an existing folder (or the
@@ -175,6 +175,9 @@ try {
     }
     if (Test-Path (Join-Path $root "docs")) {
         Copy-Item (Join-Path $root "docs") (Join-Path $StagingDirectory "docs") -Recurse -Force
+    }
+    if (Test-Path (Join-Path $root "licenses")) {
+        Copy-Item (Join-Path $root "licenses") (Join-Path $StagingDirectory "licenses") -Recurse -Force
     }
 
     Write-Host "Verifying runtime/model hashes against dependencies.json..." -ForegroundColor Cyan
