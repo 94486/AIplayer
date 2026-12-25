@@ -2,6 +2,21 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.1.1（2026-12-25）
+
+- **程序包（lite）**：`dist/AIplayer-3.1.1-portable-win-x64-lite.zip`（140,312,843 字节，约 133.80 MiB）
+  - SHA-256：`3e64c2e225402507b45b4f5171b38f22f17ae3fc1399d2f7efbfd44876441ebe`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.1.1.0+fd4d372063e6f67a2220b76aa2dab19ce1e53326`；369 个条目，含 `licenses/` 下 9 个许可/声明文件，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.1.1-portable-win-x64-lite/` 由 `3.1.0` 便携目录改名后就地覆盖全部程序/文档文件，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`，并同步了 `settings.json` 中的旧目录路径；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
+- **包含的内容**：开源合规审查修复（关于页精简 VoxNexus 署名与 Gemma 必需声明、`licenses/` 许可原文随包、FFmpeg GPLv3 full_build 与 TagLibSharp LGPL-2.1-only 声明更正）、文档与代码注释可读性优化、四语言界面文案与版面整理，详见 `CHANGELOG.md` 的 3.1.1 条目与 `docs/COMPLIANCE_AUDIT.md`。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 440 / 440 通过。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.1.1-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`（主窗口 AI 状态条、设置窗口语音页与诊断页、分层切换、识别/翻译开关、主程序正常退出）。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过；zip 内 `mpv-2.dll` 字节数与 SHA-256 `514c4f764d24c5c9633b8a90300c29da00e14aa4ecf19cce54decb2c7ff5326e` 与 `dependencies.json` 一致。
+
 ## 3.1.0（2026-12-24）
 
 - **程序包（lite）**：`dist/AIplayer-3.1.0-portable-win-x64-lite.zip`（140,280,810 字节，约 133.78 MiB）

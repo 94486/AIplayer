@@ -1,12 +1,12 @@
 # 开源合规审查记录（2026-12-25）
 
-审查对象：AIplayer 3.1.0 仓库、`dist/AIplayer-3.1.0-portable-win-x64-lite/` 便携目录与 lite zip、`AIplayer-resource-pack-v1.1.0-win-x64.zip`、关于对话框与随包声明文件。
+审查基线：AIplayer 3.1.0 仓库、`dist/AIplayer-3.1.0-portable-win-x64-lite/` 便携目录与 lite zip、`AIplayer-resource-pack-v1.1.0-win-x64.zip`、关于对话框与随包声明文件；审查修复随 3.1.1 发布（包内已含 `licenses/` 与更正后的组件声明）。
 
 ## 1. 组件许可清单与状态
 
 | 组件 | 实际版本 / 构建 | 许可 | 随包许可文件 | 状态 |
 |---|---|---|---|---|
-| AIplayer 源码与二进制 | 3.1.0 | GPL-2.0-or-later（衍生自 AIMediaWorker，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（GPLv2 全文 + 衍生声明）、`README.md` 源码获取说明 | 合规；`main` 与 `v3.1.0` 标签已推送到远端 |
+| AIplayer 源码与二进制 | 3.1.1（审查基线 3.1.0） | GPL-2.0-or-later（衍生自 AIMediaWorker，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（GPLv2 全文 + 衍生声明）、`README.md` 源码获取说明 | 合规；`main` 与 `v3.1.1` 标签已推送到远端 |
 | VoxNexus-MT-0.6B 模型权重 | `VoxNexus-MT-0.6B-Q4_0.gguf` | VoxNexus MT Community License 1.0 + Gemma Terms of Use | 原包缺失 → 本次新增 `licenses/VoxNexus-MT/{LICENSE,NOTICE,GEMMA_TERMS}` | **已修复**：关于页仅展示 “Powered by VoxNexus” 署名、许可名称与 Gemma 必需声明；完整义务写入 `THIRD_PARTY_NOTICES.md` 专节与本文件 |
 | VoxNexus-MT CLI | v0.1.3（CPU 构建） | MIT | `asr-worker/voxnexus/LICENSE` | 合规 |
 | CrispASR / ggml / CUDA 运行库 | v0.8.29 CUDA 包 | MIT 等 | `asr-worker/crispasr/LICENSE`、`THIRD_PARTY_NOTICES.txt`（34 节） | 合规（CUDA DLL 受 NVIDIA 许可约束，已注明） |
@@ -44,7 +44,7 @@
 
 1. **GPLv3 与 LGPL-2.1 许可全文**：建议把 `https://www.gnu.org/licenses/gpl-3.0.txt` 与 `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt` 保存为 `licenses/GPL-3.0.txt`、`licenses/LGPL-2.1.txt`（本环境网络受限未逐字获取）。
 2. **资源包与便携目录**：模型许可/声明文件位于程序包 `licenses/`；已发布的 `AIplayer-resource-pack-v1.1.0` 压缩包内未包含这些文件，建议下次重建资源包（v1.2.0）时把 `licenses/VoxNexus-MT/`、`Apache-2.0.txt`、`CC-BY-4.0-Parakeet.txt` 一并放入 `asr-worker/models/` 并纳入 `dependencies.json`。
-3. **重新打包**：`scripts/package-portable.ps1` 已更新为复制 `licenses/`；下次发布（覆盖升级模式）会把 `licenses/` 写入 zip 与便携目录，并同步新的 FFmpeg 元数据。
+3. **重新打包（已完成）**：`scripts/package-portable.ps1` 已更新为复制 `licenses/`；3.1.1 发布包（覆盖升级模式）已把 `licenses/` 写入 zip 与便携目录，并同步新的 FFmpeg 元数据。
 4. **商业使用提示**：若以商业方式分发/使用内置的 VoxNexus-MT 模型，需先完成 VoxNexus 社区许可注册并展示 “Powered by VoxNexus”（关于页已内置）；超过年营收 100 万美元需 Enterprise License。
 5. **关于页验证**：新增的 VoxNexus-MT 卡片未纳入 `scripts/ui-smoke.ps1` 自动化；建议在可交互桌面下人工检查四种语言下的换行与显示，必要时补充 UI 自动化断言。
 6. **应用内 FFmpeg 下载链接与钉定清单不一致**：`AsrInstallationService.FfmpegArchiveUrl` 仍指向 `ffmpeg-9.0.1-essentials_build.zip`，而 `dependencies.json` 钉定的是 `2024-04-04-git-478d97f303 full_build` 的哈希，应用内「下载所需组件」的 FFmpeg 步骤必然校验失败。建议改为随离线资源包（v1.1.0）提供，或更新为与清单一致的构建并同步哈希。

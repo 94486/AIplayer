@@ -75,7 +75,7 @@ AIplayer 自身及其随包分发的 GPL/LGPL 组件的**对应源码（Correspo
 
 | 组件 | 许可 | 对应源码获取方式 |
 |---|---|---|
-| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | GPL-2.0-or-later | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.1.0`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
+| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | GPL-2.0-or-later | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.1.1`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
 | **libmpv / mpv**（`mpv-2.dll`） | GPL-2.0-or-later（以所用构建为准） | 所用构建来源为 shinchiro 的 libmpv Windows 构建：<https://github.com/shinchiro/mpv-winbuild-cmake/releases>（对应 release 的构建脚本与源码补丁）；mpv 上游源码：<https://github.com/mpv-player/mpv>，具体版本以 `dependencies.json` 记录的构建/版本说明为准。 |
 | **FFmpeg / FFprobe**（Gyan.dev `2024-04-04-git-478d97f303` full_build） | GPL-3.0（`--enable-gpl --enable-version3`） | FFmpeg 上游源码：<https://git.ffmpeg.org/ffmpeg.git>（提交 `478d97f303`）；Gyan.dev 构建脚本与源码包：<https://www.gyan.dev/ffmpeg/builds/>；许可说明：<https://ffmpeg.org/legal.html>，GPLv3 全文：<https://www.gnu.org/licenses/gpl-3.0.txt>。 |
 | **AIMediaWorker**（上游项目） | GPL-2.0-or-later | 上游作者 kirinonakar 的 AIMediaWorker 公开仓库（如上游仓库不可用，AIplayer 仓库历史与衍生源码已覆盖本项目全部修改）。 |
