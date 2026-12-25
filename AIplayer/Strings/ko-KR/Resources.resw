@@ -106,7 +106,7 @@
   <data name="ScreenshotErrorTitle"><value>화면 캡처 오류</value></data>
   <data name="PngImageFileType"><value>PNG 이미지</value></data>
   <data name="StatusScreenshotSaved"><value>{0}에 현재 프레임을 저장했습니다</value></data>
-  <data name="HelpMenu.Title"><value>도움말</value></data><data name="About.Text"><value>정보</value></data><data name="AboutTitle"><value>AIplayer 정보</value></data><data name="AboutVersion"><value>버전 {0}</value></data><data name="AboutThirdPartyLicenses"><value>타사 라이선스</value></data>
+  <data name="HelpMenu.Title"><value>도움말</value></data><data name="About.Text"><value>정보</value></data><data name="AboutTitle"><value>AIplayer 정보</value></data><data name="AboutVersion"><value>버전 {0}</value></data><data name="AboutThirdPartyLicenses" xml:space="preserve"><value>오픈소스 감사</value></data>
   <data name="SettingsAssociationsSection.Text"><value>연결</value></data>
   <data name="FileAssociationsHeading.Text"><value>파일 연결</value></data>
   <data name="FileAssociationsDescription.Text"><value>AIplayer를 Windows에 등록한 뒤 미디어 확장자별 기본 앱을 선택하세요. 등록하면 우클릭의 '연결 프로그램'에도 AIplayer가 표시됩니다.</value></data>
@@ -251,10 +251,14 @@ SHA-256: {3}
   <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
   <data name="SettingsSidebarLocal.Text" xml:space="preserve"><value>100% 로컬 추론</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>로컬 우선 AI 미디어 플레이어</value></data>
-  <data name="AboutAuthor" xml:space="preserve"><value>개발 및 유지보수: 略懂的大龙猫</value></data>
-  <data name="AboutUpstream" xml:space="preserve"><value>kirinonakar의 AIMediaWorker를 기반으로 이식 및 개조 · GPL-2.0</value></data>
-  <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>GNU GPL v2.0 이상으로 배포됩니다. 대응 소스 취득 방법은 함께 제공되는 README.md와 THIRD_PARTY_NOTICES.md를 참고하세요.</value></data>
+<data name="AboutTabAbout" xml:space="preserve"><value>정보</value></data>
+<data name="AboutRepository" xml:space="preserve"><value>소스 코드</value></data>
+<data name="AboutLicenseLabel" xml:space="preserve"><value>라이선스</value></data>
+<data name="AboutCreditsNote" xml:space="preserve"><value>라이선스 전문은 동봉된 licenses/ 및 THIRD_PARTY_NOTICES.md에 있습니다.</value></data>
+  <data name="AboutAuthor" xml:space="preserve"><value>개발자: 略懂的大龙猫</value></data>
+  
+  
+  <data name="AboutLicense" xml:space="preserve"><value>MITNC-1.0 (MIT + NO CLAUDE License, source-available)</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus는 자막 번역 전용 모델이라 요약을 만들 수 없습니다. 요약하려면 설정 → AI에서 로컬 범용 LLM 제공자(Hy-MT3, Unsloth Desktop, llama.cpp, Ollama, LM Studio)를 선택하세요.</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>요약할 수 없음</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>비어 있으면 asr-worker\voxnexus 사용</value></data>
@@ -476,6 +480,6 @@ SHA-256: {3}
   <data name="TooltipTimelineMerge" xml:space="preserve"><value>선택한 자막 병합(하나만 선택하면 다음 자막과 병합)</value></data>
   <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>타임라인 확대/축소: 왼쪽으로 옮기면 더 많은 자막, 오른쪽으로 옮기면 더 적은 자막 표시</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>자막 텍스트 편집</value></data>
-  <data name="AboutVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 번역 모델</value></data><data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusSummary" xml:space="preserve"><value>VoxNexus MT Community License 1.0에 따라 라이선스되며 Gemma Terms of Use의 적용을 받습니다. 라이선스 원문은 licenses/VoxNexus-MT 폴더에 있습니다.</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
+  <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
   <data name="TitleBarAuthor.Text" xml:space="preserve"><value>제작자: 略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>자동</value></data>
 </root>

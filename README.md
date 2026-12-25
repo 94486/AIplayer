@@ -6,7 +6,7 @@
 
 - 开发者 / 维护者：**略懂的大龙猫**
 - 移植自：AIMediaWorker（原作者 kirinonakar，原项目 GPL-2.0-or-later）
-- 许可证：GNU GPL v2.0 或更高版本（见 [LICENSE](LICENSE)）
+- 许可证：MITNC-1.0（MIT + NO CLAUDE License，source-available，见 [LICENSE](LICENSE)）
 
 ## 功能概览
 
@@ -48,7 +48,7 @@
 - **菜单栏**：文件 / 播放 / 字幕 / 转写 / 视图 / 工具 / 设置 / 帮助；A-B 循环收进子菜单，转写操作按生成 → 翻译 → 摘要 → 批量 → 重试 → 取消排列，去掉机械的 AI 术语与冗长提示。
 - **状态条**：透明细条，左侧状态文本、右侧音轨/字幕轨下拉与紧凑遥测（RTF / ASR / MT）。
 - **设置页**：8 个独立分区（常规 / 播放 / 字幕 / 语音识别 / 翻译 / 截图 / 网络 / 关联），每页带说明与卡片分组；枚举下拉选项、ASR 模型说明与高级折叠区全部本地化（中/英/日/韩）；术语表、硬件推荐配置与离线包模型勾选导入集中在对应分区。
-- **关于对话框**：展示图标、版本、开发者 **略懂的大龙猫**、上游 `AIMediaWorker` 致谢、技术栈、“Powered by VoxNexus” 署名与 Gemma 必需声明，以及第三方组件许可清单；完整许可义务与源码获取方式见 `THIRD_PARTY_NOTICES.md`、`licenses/`。
+- **关于对话框（关于 / 开源鸣谢两页）**：「关于」页展示软件名称、版本、作者 **略懂的大龙猫**、开源地址 <https://github.com/94486/AIplayer> 与协议 **MITNC-1.0**；「开源鸣谢」页只列出引入的其它开源模块名称与许可协议（含必需的 “Powered by VoxNexus” 署名与 Gemma 声明）；完整许可义务见 `THIRD_PARTY_NOTICES.md`、`licenses/`。
 - **高 DPI 适配**：初始窗口与设置窗口按显示器 DPI 缩放，在 150%–300% 缩放的屏幕上保持完整可用。
 - **应用图标**：靛蓝→紫→青渐变圆角方块 + 播放/声波/星芒图形，同步生成全部 Windows 磁贴、启动画面与 `.ico`。
 
@@ -81,7 +81,7 @@ AIplayer/
 │     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
 ├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
 ├─ licenses/                        # 第三方许可原文与声明（VoxNexus-MT、Apache-2.0、FFmpeg、Parakeet 等）
-├─ LICENSE                          # GNU GPL v2.0
+├─ LICENSE                          # MITNC-1.0（MIT + NO CLAUDE License）
 ├─ THIRD_PARTY_NOTICES.md           # 第三方组件与模型许可/来源
 └─ README.md
 ```
@@ -95,7 +95,7 @@ AIplayer/
 
 ## 隐私与数据
 - 纯本地模式不会上传媒体、音频或字幕；网络访问仅发生在用户主动打开的媒体/WebDAV 地址，以及设置页「安装」按钮下载运行时与模型时。
-- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录；应用内「关于」对话框仅展示署名、Gemma 必需声明与第三方组件许可清单。
+- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录；应用内「开源鸣谢」页只展示其它开源模块名称与许可协议（含必需的 VoxNexus 署名与 Gemma 声明）。
 
 ## 从源码构建
 
@@ -148,16 +148,16 @@ pwsh .\scripts\ui-smoke.ps1
 - `[` / `]`：设置 A/B 循环起止点；`\`：清除 A/B 循环；`Backspace`：从 A 点（未设置则从头）播放；`Ctrl+Shift+N`：从头播放当前媒体。
 
 ## 致谢与许可
-- 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0-or-later。
-- 本项目 **AIplayer** 由 **略懂的大龙猫** 移植、改造与打包，遵循 GNU GPL v2.0 或更高版本发布。完整许可文本见 [`LICENSE`](LICENSE)。
-- 第三方组件：CrispASR（MIT / ggml）、Qwen3-ASR / ForcedAligner（Apache-2.0）、Parakeet TDT 0.6B v3（CC-BY-4.0, NVIDIA）、VoxNexus-MT（VoxNexus MT Community License 1.0 + Gemma Terms of Use，商业使用需展示 “Powered by VoxNexus” 并遵守营收门槛与注册要求）、libmpv / mpv（GPLv2+）、FFmpeg（随包为 GPLv3 full_build）、NAudio（MIT）、TagLibSharp（LGPL-2.1-only）、Microsoft Windows App SDK / WinUI 3。各组件仍受其自身许可证约束，许可原文见 `licenses/`，汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与「关于」对话框。
+- 本项目 **AIplayer** 由 **略懂的大龙猫** 开发与维护，开源地址 <https://github.com/94486/AIplayer>，采用 **MITNC-1.0**（MIT + NO CLAUDE License，source-available，非 OSI 开源许可）；完整许可文本见 [`LICENSE`](LICENSE)。
+- 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0-or-later；衍生部分继续遵守上游许可条件，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`docs/UPSTREAM_AUDIT.md`](docs/UPSTREAM_AUDIT.md)。
+- 其它开源模块（AIMediaWorker、CrispASR、Qwen3-ASR / ForcedAligner、Parakeet TDT 0.6B v3、VoxNexus-MT、libmpv / mpv、FFmpeg、NAudio、TagLibSharp、Windows App SDK / WinUI 3 等）的名称与许可协议统一在应用内「开源鸣谢」页展示；各组件仍受其自身许可证约束，许可原文见 `licenses/`，汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ## 第三方 GPL / LGPL 组件说明
 随绿色版分发的 libmpv / mpv、FFmpeg 等第三方 GPL/LGPL 组件仍受其各自许可证约束；其来源、构建信息与对应源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。再分发二进制时请保留相应声明与源码获取渠道。
 
-## 源码获取（GPL-2.0 二进制分发说明）
+## 源码获取
 
-AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v3.1.1`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+AIplayer 以 MITNC-1.0 发布并公开源码。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v3.2.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
 - `licenses/` 第三方许可原文与声明；
@@ -165,4 +165,4 @@ AIplayer 以 GNU GPL v2.0-or-later 发布。若你通过绿色版 zip 或其它�
 - `global.json`、`dependencies.json`、`Directory.Build.props`、`.editorconfig` 等构建配置；
 - 生成安装包/绿色包所需的说明（见上文「从源码构建」与 `docs/ARCHITECTURE.md`）。
 
-再分发本软件二进制时，请随附本说明或提供至少三年有效的书面承诺，向任何第三方按不超过实际分发成本的价格提供对应源码。随包分发的第三方 GPL/LGPL 组件（libmpv/mpv、FFmpeg 等）的源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。
+再分发时请保留 `LICENSE`（含 MITNC-1.0 全文与第 2 节排除条款）及上述版权/许可声明；随包分发的上游 GPL 与第三方 GPL/LGPL 组件（AIMediaWorker、libmpv/mpv、FFmpeg 等）仍须按各自许可证履行源码提供义务，获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。

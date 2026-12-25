@@ -2,6 +2,23 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.2.0（2026-12-25）
+
+- **程序包（lite）**：`dist/AIplayer-3.2.0-portable-win-x64-lite.zip`（140,310,714 字节，约 133.80 MiB）
+  - SHA-256：`195938c25e11335e183a551500fdd6648da16eafc163b5de4034898dcbedb8b2`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.2.0.0+cf4a1b6eff7882042a194bae8ac1fc6453a6c69c`；369 个条目，含 `licenses/` 下 9 个许可/声明文件，包内无 `asr-worker/`、`settings.json`、`Logs/`、`Cache/`
+  - 根 `LICENSE` 为官方 MITNC-1.0（MIT + NO CLAUDE License，source-available）全文并附项目与上游归属声明
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.2.0-portable-win-x64-lite/` 由 `3.1.1` 便携目录就地覆盖全部程序/文档文件，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
+- **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
+- **包含的内容**：关于对话框拆为「关于」（软件名称、作者、开源地址、MITNC-1.0）与「开源鸣谢」（其它开源模块名称与许可协议，附必需的 VoxNexus 署名与 Gemma 声明）两页；许可全面切换为 MITNC-1.0 并同步文档，详见 `CHANGELOG.md` 的 3.2.0 条目、`docs/COMPLIANCE_AUDIT.md` 与 `docs/UPSTREAM_AUDIT.md`。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 440 / 440 通过（含四语言资源键一致性与引用检查）。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.2.0-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`。
+- 关于/开源鸣谢两页实机 UI 自动化验证：两个页签切换正常，关于页显示软件名/版本/作者/开源地址/MITNC-1.0，鸣谢页按名称与许可协议列出 11 项及其它必需声明。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过；zip 内 `mpv-2.dll` 字节数与 SHA-256 `514c4f764d24c5c9633b8a90300c29da00e14aa4ecf19cce54decb2c7ff5326e` 与 `dependencies.json` 一致。
+
 ## 3.1.1（2026-12-25）
 
 - **程序包（lite）**：`dist/AIplayer-3.1.1-portable-win-x64-lite.zip`（140,312,843 字节，约 133.80 MiB）

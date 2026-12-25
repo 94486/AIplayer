@@ -1,12 +1,12 @@
 # 开源合规审查记录（2026-12-25）
 
-审查基线：AIplayer 3.1.0 仓库、`dist/AIplayer-3.1.0-portable-win-x64-lite/` 便携目录与 lite zip、`AIplayer-resource-pack-v1.1.0-win-x64.zip`、关于对话框与随包声明文件；审查修复随 3.1.1 发布（包内已含 `licenses/` 与更正后的组件声明）。
+审查基线：AIplayer 3.1.0 仓库、`dist/AIplayer-3.1.0-portable-win-x64-lite/` 便携目录与 lite zip、`AIplayer-resource-pack-v1.1.0-win-x64.zip`、关于对话框与随包声明文件；审查修复随 3.1.1 发布，3.2.0 将许可统一为 MITNC-1.0 并把关于/鸣谢拆分为两页。
 
 ## 1. 组件许可清单与状态
 
 | 组件 | 实际版本 / 构建 | 许可 | 随包许可文件 | 状态 |
 |---|---|---|---|---|
-| AIplayer 源码与二进制 | 3.1.1（审查基线 3.1.0） | GPL-2.0-or-later（衍生自 AIMediaWorker，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（GPLv2 全文 + 衍生声明）、`README.md` 源码获取说明 | 合规；`main` 与 `v3.1.1` 标签已推送到远端 |
+| AIplayer 源码与二进制 | 3.2.0（审查基线 3.1.0） | MITNC-1.0（source-available；上游衍生部分仍受 GPL-2.0-or-later 约束，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（MITNC-1.0 全文 + 项目与上游归属声明）、`README.md` 源码获取说明 | 已按项目决定切换；`main` 与 `v3.2.0` 标签已推送到远端 |
 | VoxNexus-MT-0.6B 模型权重 | `VoxNexus-MT-0.6B-Q4_0.gguf` | VoxNexus MT Community License 1.0 + Gemma Terms of Use | 原包缺失 → 本次新增 `licenses/VoxNexus-MT/{LICENSE,NOTICE,GEMMA_TERMS}` | **已修复**：关于页仅展示 “Powered by VoxNexus” 署名、许可名称与 Gemma 必需声明；完整义务写入 `THIRD_PARTY_NOTICES.md` 专节与本文件 |
 | VoxNexus-MT CLI | v0.1.3（CPU 构建） | MIT | `asr-worker/voxnexus/LICENSE` | 合规 |
 | CrispASR / ggml / CUDA 运行库 | v0.8.29 CUDA 包 | MIT 等 | `asr-worker/crispasr/LICENSE`、`THIRD_PARTY_NOTICES.txt`（34 节） | 合规（CUDA DLL 受 NVIDIA 许可约束，已注明） |
@@ -24,10 +24,9 @@
 
 开源合规的落地分两层，**不把许可说明堆进应用界面**：
 
-- **应用内「关于」对话框（最低限度、许可要求的内容）**：
-  - 作者、上游项目与 AIplayer 自身的 GPL-2.0-or-later 说明（`AboutLicense` 只指向随包 `README.md` / `THIRD_PARTY_NOTICES.md` 获取对应源码）；
-  - VoxNexus-MT 卡片：模型名称、**“Powered by VoxNexus”**（社区许可第 5.2 条允许放在关于页）与许可名称，以及 Gemma Terms 要求逐字附带的必需声明（`Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.`）；
-  - 「第三方许可」折叠列表：各组件名称、版本、许可标识、来源链接与 `licenses/` 目录位置，保持纯文本清单。
+- **应用内「关于」对话框（两页，最低限度展示）**：
+  - 「关于」页：软件名称、版本、作者（略懂的大龙猫）、开源地址 `https://github.com/94486/AIplayer` 与开源协议 `MITNC-1.0`；
+  - 「开源鸣谢」页：只列出引入的其它开源模块名称与许可协议（含上游 AIMediaWorker 与各运行时/模型/依赖）；VoxNexus-MT 条目附社区许可第 5.2 条要求的 **“Powered by VoxNexus”** 与 Gemma Terms 要求逐字附带的必需声明（`Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.`）。
 - **开发文档与随包许可文件（完整说明）**：
   - `THIRD_PARTY_NOTICES.md`：各组件许可与来源、VoxNexus-MT 完整使用要求（营收门槛、注册流程、供应链、衍生模型命名、使用限制、分发条件）与 GPL/LGPL 对应源码获取渠道；
   - `docs/COMPLIANCE_AUDIT.md`（本文件）：审查结论、待办与维护要求；
@@ -45,7 +44,7 @@
 1. **GPLv3 与 LGPL-2.1 许可全文**：建议把 `https://www.gnu.org/licenses/gpl-3.0.txt` 与 `https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt` 保存为 `licenses/GPL-3.0.txt`、`licenses/LGPL-2.1.txt`（本环境网络受限未逐字获取）。
 2. **资源包与便携目录**：模型许可/声明文件位于程序包 `licenses/`；已发布的 `AIplayer-resource-pack-v1.1.0` 压缩包内未包含这些文件，建议下次重建资源包（v1.2.0）时把 `licenses/VoxNexus-MT/`、`Apache-2.0.txt`、`CC-BY-4.0-Parakeet.txt` 一并放入 `asr-worker/models/` 并纳入 `dependencies.json`。
 3. **重新打包（已完成）**：`scripts/package-portable.ps1` 已更新为复制 `licenses/`；3.1.1 发布包（覆盖升级模式）已把 `licenses/` 写入 zip 与便携目录，并同步新的 FFmpeg 元数据。
-4. **商业使用提示**：若以商业方式分发/使用内置的 VoxNexus-MT 模型，需先完成 VoxNexus 社区许可注册并展示 “Powered by VoxNexus”（关于页已内置）；超过年营收 100 万美元需 Enterprise License。
+4. **商业使用提示**：若以商业方式分发/使用内置的 VoxNexus-MT 模型，需先完成 VoxNexus 社区许可注册并展示 “Powered by VoxNexus”（「开源鸣谢」页已内置）；超过年营收 100 万美元需 Enterprise License。
 5. **关于页验证**：新增的 VoxNexus-MT 卡片未纳入 `scripts/ui-smoke.ps1` 自动化；建议在可交互桌面下人工检查四种语言下的换行与显示，必要时补充 UI 自动化断言。
 6. **应用内 FFmpeg 下载链接与钉定清单不一致**：`AsrInstallationService.FfmpegArchiveUrl` 仍指向 `ffmpeg-9.0.1-essentials_build.zip`，而 `dependencies.json` 钉定的是 `2024-04-04-git-478d97f303 full_build` 的哈希，应用内「下载所需组件」的 FFmpeg 步骤必然校验失败。建议改为随离线资源包（v1.1.0）提供，或更新为与清单一致的构建并同步哈希。
 7. **后续版本**：每次新增模型/运行时，按 `licenses/README.md` 同步补充原文、署名与 `THIRD_PARTY_NOTICES.md`；发布前核对 `dependencies.json` 的组件版本/构建信息与实际二进制一致。

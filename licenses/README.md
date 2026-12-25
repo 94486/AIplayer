@@ -14,12 +14,12 @@
 | CrispASR / ggml / CUDA 运行库 | MIT 等 | 随运行时附带：`asr-worker/crispasr/LICENSE`、`asr-worker/crispasr/THIRD_PARTY_NOTICES.txt` | <https://github.com/CrispStrobe/CrispASR> |
 | VoxNexus-MT CLI（voxnexus-mt.cpp） | MIT | 随运行时附带：`asr-worker/voxnexus/LICENSE` | <https://github.com/VoxNexusAI/voxnexus-mt.cpp> |
 
-AIplayer 自身以 GNU GPL v2.0-or-later 发布，完整许可文本见仓库根目录 `LICENSE`；第三方组件汇总、GPL/LGPL 源码获取渠道见根目录 `THIRD_PARTY_NOTICES.md`。
+AIplayer 自身以 MITNC-1.0（MIT + NO CLAUDE License，source-available）发布，完整许可文本见仓库根目录 `LICENSE`；上游与第三方组件汇总、GPL/LGPL 源码获取渠道见根目录 `THIRD_PARTY_NOTICES.md`。
 
 ## VoxNexus-MT 要点（摘要，以 `VoxNexus-MT/LICENSE` 为准）
 
 - 评估、研究与非商业用途免费；商业用途在组织（含关联方）年营收不超过 100 万美元时，须在首次商业使用前于 <https://voxnexus.ai/community-license/register> 注册；超过门槛需申请 Enterprise License（partner@voxnexus.ai）。
-- 商业使用本模型的产品须显著展示 “Powered by VoxNexus”（网站、用户界面、产品文档、关于页或发布材料之一即可）。
+- 商业使用本模型的产品须显著展示 “Powered by VoxNexus”（网站、用户界面、产品文档、关于页/开源鸣谢页或发布材料之一即可）。
 - 分发模型时须随附 VoxNexus MT Community License 1.0 与 Gemma Terms of Use，保留 VoxNexus 提供的 `NOTICE` 文件，并告知商业接收方营收门槛与注册要求。
 - 使用须遵守 Gemma Terms of Use（含 Gemma Prohibited Use Policy）；衍生模型须保留本许可与 Gemma Terms，名称须包含但不以 “VoxNexus” 开头。
-- 应用内「关于」对话框同样展示了 “Powered by VoxNexus”、许可要点与 Gemma 声明。
+- 应用内「开源鸣谢」页展示该模块名称与许可协议，并附 “Powered by VoxNexus” 与 Gemma 声明；完整义务只在本文件与 `THIRD_PARTY_NOTICES.md` 展开。

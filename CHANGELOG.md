@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-25
+
+### 变更
+
+- **关于与开源鸣谢两页重构**：「关于」页只展示软件名称 `AIplayer`、作者 **略懂的大龙猫**、开源地址 <https://github.com/94486/AIplayer> 与开源协议 `MITNC-1.0`；「开源鸣谢」页统一只列出引入的其它开源模块名称与许可协议（含上游 AIMediaWorker 及运行时、模型、依赖），VoxNexus-MT 条目附必需的 “Powered by VoxNexus” 署名与 Gemma 必需声明；四语言资源同步。
+- **许可统一为 MITNC-1.0**：`LICENSE` 采用官方 MITNC-1.0（MIT + NO CLAUDE License，source-available）全文并保留项目与上游归属声明；`README.md`、`THIRD_PARTY_NOTICES.md`、`docs/COMPLIANCE_AUDIT.md` 与 `docs/UPSTREAM_AUDIT.md` 同步更新，上游 GPL-2.0-or-later 与第三方组件各自许可义务仍如实保留在文档中。
+
 ## [3.1.1] - 2026-12-25
 
 ### 文档与合规

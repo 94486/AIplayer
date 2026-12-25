@@ -15,8 +15,9 @@ License:
   FFmpeg is licensed under the GNU General Public License version 3 (GPLv3).
   GPLv3 license text: https://www.gnu.org/licenses/gpl-3.0.txt
   FFmpeg legal information: https://ffmpeg.org/legal.html
-  GPLv3 is compatible with AIplayer's GPL-2.0-or-later license through the
-  "or later" option; the combined distribution is governed by GPLv3.
+  This FFmpeg binary is distributed as an independent GPLv3 component and
+  remains subject to GPLv3, regardless of AIplayer's own MITNC-1.0 license.
+  GPLv3 text and corresponding source must be provided when redistributing it.
 
 Corresponding source:
   FFmpeg upstream source: https://git.ffmpeg.org/ffmpeg.git (commit 478d97f303)

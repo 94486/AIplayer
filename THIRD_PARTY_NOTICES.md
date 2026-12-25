@@ -1,7 +1,7 @@
 # AIplayer — 第三方组件与模型声明 / Third-Party Notices
 
 AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWorker** 移植并改造（GNU GPL v2.0-or-later）。
-本文件汇总绿色版随附或可选下载的第三方运行时、模型权重与依赖；各组件仍受其自身许可证约束。许可原文与声明副本见 [`licenses/`](licenses/README.md) 目录。应用内「关于」对话框只展示许可要求的最低限度内容：作者与上游署名、“Powered by VoxNexus” 署名、Gemma 必需声明、第三方组件许可清单与 `licenses/` 位置；完整许可义务、商业使用门槛与注册要求以本文件及 `licenses/` 原文为准，不在界面中展开。
+本文件汇总绿色版随附或可选下载的第三方运行时、模型权重与依赖；各组件仍受其自身许可证约束。许可原文与声明副本见 [`licenses/`](licenses/README.md) 目录。应用内「关于」对话框分「关于」与「开源鸣谢」两页：「关于」页只展示软件名称、作者（略懂的大龙猫）、开源地址与 MITNC-1.0；「开源鸣谢」页只列出引入的其它开源模块名称与许可协议（含必需的 “Powered by VoxNexus” 署名与 Gemma 必需声明）；完整许可义务、商业使用门槛与注册要求以本文件及 `licenses/` 原文为准，不在界面中展开。
 
 ## 随绿色版分发的运行时与二进制
 
@@ -35,13 +35,13 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 - **免费使用**：评估、研究与非商业用途免费且无需注册；组织（含关联方）年营收（Annual Revenue）不超过 **USD 1,000,000** 的商业使用，须在首次商业使用前于 <https://voxnexus.ai/community-license/register>（或 Hugging Face 模型仓库的访问申请表单）完成注册。
 - **超过门槛**：年营收超过 USD 1,000,000 的组织需取得 Enterprise License（partner@voxnexus.ai）；超过门槛后 30 天内通知 VoxNexus，并享有 90 天宽限期。
 - **供应链**：供应链中每个商业实体须各自满足营收门槛或持有 Enterprise License；解决方案商/集成商须在注册时申报下游客户并告知其义务。
-- **署名（第 5.2 条）**：商业使用本模型的产品须在网站、用户界面、产品文档、**「关于」页面**或发布材料之一显著展示 **“Powered by VoxNexus”**。AIplayer 已在应用内「关于」对话框与本文件展示该署名。
+- **署名（第 5.2 条）**：商业使用本模型的产品须在网站、用户界面、产品文档、**「关于」页面**或发布材料之一显著展示 **“Powered by VoxNexus”**。AIplayer 已在应用内「开源鸣谢」页与本文件展示该署名。
 - **分发条件（第 5.1 条）**：分发模型时须向接收方提供本许可（集成产品可在法律/开源声明或随附文档中提供原文或链接）与 Gemma Terms 副本，保留 VoxNexus 提供的 `NOTICE` 文件，并告知商业接收方营收门槛与注册要求。
 - **衍生模型（第 5.3 条）**：衍生模型名称须包含但不以 “VoxNexus” 开头，保留本许可与 Gemma Terms，在 NOTICE 中注明修改，且不得暗示获得 VoxNexus 或 Google 认可。AIplayer 原样分发官方 GGUF，未修改权重。
 - **使用限制**：不得用于 Gemma Prohibited Use Policy 禁止的用途、违法用途或冒充人工翻译等（许可第 8 条）。
 - 许可与登记：<https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF> · <https://voxnexus.ai/community-license/register> · Gemma Terms：<https://gemma.ai/resources/terms>
 
-必需声明（随包 NOTICE 与关于页均已包含）：
+必需声明（随包 NOTICE 与「开源鸣谢」页均已包含）：
 
 > Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.
 
@@ -67,17 +67,17 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 ## 上游项目与作者
 
 - **AIMediaWorker**：Copyright (C) 2026 kirinonakar，GNU GPL v2.0-or-later。
-- **AIplayer**：Copyright (C) 2026 略懂的大龙猫（移植、界面重做、运行时修复与绿色打包），亦以 GNU GPL v2.0-or-later 发布。完整 GPL 文本见 `LICENSE`。
+- **AIplayer**：Copyright (c) 2026 略懂的大龙猫，开源地址 <https://github.com/94486/AIplayer>，以 **MITNC-1.0**（MIT + NO CLAUDE License，source-available）发布；完整文本见 `LICENSE`。衍生自 AIMediaWorker 的部分仍遵循上游 GPL-2.0-or-later 条件。
 
 ## GPL / LGPL 组件的源码获取
 
-AIplayer 自身及其随包分发的 GPL/LGPL 组件的**对应源码（Corresponding Source）**按下述渠道提供；再分发本绿色包或其中组件时，请保留本节说明或以书面承诺提供等价渠道。
+AIplayer 源码公开在 <https://github.com/94486/AIplayer>；随包分发的上游与第三方 GPL/LGPL 组件的**对应源码（Corresponding Source）**按下述渠道提供；再分发本绿色包或其中组件时，请保留本节说明或以书面承诺提供等价渠道。
 
 | 组件 | 许可 | 对应源码获取方式 |
 |---|---|---|
-| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | GPL-2.0-or-later | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.1.1`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
+| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | MITNC-1.0（上游衍生部分另见 AIMediaWorker 行） | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.2.0`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
 | **libmpv / mpv**（`mpv-2.dll`） | GPL-2.0-or-later（以所用构建为准） | 所用构建来源为 shinchiro 的 libmpv Windows 构建：<https://github.com/shinchiro/mpv-winbuild-cmake/releases>（对应 release 的构建脚本与源码补丁）；mpv 上游源码：<https://github.com/mpv-player/mpv>，具体版本以 `dependencies.json` 记录的构建/版本说明为准。 |
 | **FFmpeg / FFprobe**（Gyan.dev `2024-04-04-git-478d97f303` full_build） | GPL-3.0（`--enable-gpl --enable-version3`） | FFmpeg 上游源码：<https://git.ffmpeg.org/ffmpeg.git>（提交 `478d97f303`）；Gyan.dev 构建脚本与源码包：<https://www.gyan.dev/ffmpeg/builds/>；许可说明：<https://ffmpeg.org/legal.html>，GPLv3 全文：<https://www.gnu.org/licenses/gpl-3.0.txt>。 |
 | **AIMediaWorker**（上游项目） | GPL-2.0-or-later | 上游作者 kirinonakar 的 AIMediaWorker 公开仓库（如上游仓库不可用，AIplayer 仓库历史与衍生源码已覆盖本项目全部修改）。 |
 
-> 本仓库遵循 GPL-2.0 的「对应源码」定义提供同版本完整源码；若以 U 盘/离线介质等方式再分发二进制且无法附带仓库说明，请附上书面承诺：自分发之日起至少三年内，向任何第三方提供对应源码（可收取不超过介质与邮寄成本）。随包 FFmpeg 为 GPLv3 构建，与 AIplayer 的 GPL-2.0-or-later 通过 “or later” 兼容，组合分发整体按 GPLv3 履行义务（提供 GPLv3 文本与对应源码）。
+> 本仓库按同版本标签提供完整源码。若以 U 盘/离线介质等方式再分发二进制且无法附带仓库说明，请附上书面承诺：自分发之日起至少三年内，向任何第三方提供对应源码（可收取不超过介质与邮寄成本）。随包 FFmpeg 为 GPLv3 构建、AIMediaWorker 衍生部分为 GPL-2.0-or-later；这两部分仍按各自 GPL 条款履行提供 GPL 文本与对应源码的义务，不因 AIplayer 自身采用 MITNC-1.0 而免除。

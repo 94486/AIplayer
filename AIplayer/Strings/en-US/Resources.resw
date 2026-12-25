@@ -106,7 +106,7 @@
   <data name="ScreenshotErrorTitle"><value>Screenshot error</value></data>
   <data name="PngImageFileType"><value>PNG image</value></data>
   <data name="StatusScreenshotSaved"><value>Saved current frame to {0}</value></data>
-  <data name="HelpMenu.Title"><value>Help</value></data><data name="About.Text"><value>About</value></data><data name="AboutTitle"><value>About AIplayer</value></data><data name="AboutVersion"><value>Version {0}</value></data><data name="AboutThirdPartyLicenses"><value>Third-party licenses</value></data>
+  <data name="HelpMenu.Title"><value>Help</value></data><data name="About.Text"><value>About</value></data><data name="AboutTitle"><value>About AIplayer</value></data><data name="AboutVersion"><value>Version {0}</value></data><data name="AboutThirdPartyLicenses" xml:space="preserve"><value>Open-source credits</value></data>
   <data name="SettingsAssociationsSection.Text"><value>Associations</value></data>
   <data name="FileAssociationsHeading.Text"><value>File associations</value></data>
   <data name="FileAssociationsDescription.Text"><value>Register AIplayer with Windows, then choose the default app for each media extension. Registration also adds AIplayer to Open with.</value></data>
@@ -251,10 +251,14 @@ Trust this certificate and connect?</value></data>
   <data name="SettingsSidebarCredit.Text" xml:space="preserve"><value>AIplayer · 略懂的大龙猫</value></data>
   <data name="SettingsSidebarLocal.Text" xml:space="preserve"><value>100% local inference</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>Local-first AI media player</value></data>
-  <data name="AboutAuthor" xml:space="preserve"><value>Created and maintained by 略懂的大龙猫</value></data>
-  <data name="AboutUpstream" xml:space="preserve"><value>Based on AIMediaWorker by kirinonakar · GPL-2.0</value></data>
-  <data name="AboutTechStack" xml:space="preserve"><value>CrispASR · Qwen3-ASR · Parakeet · VoxNexus-MT · libmpv · WinUI 3</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>Released under the GNU General Public License v2.0 or later. See the bundled README.md and THIRD_PARTY_NOTICES.md for corresponding source.</value></data>
+<data name="AboutTabAbout" xml:space="preserve"><value>About</value></data>
+<data name="AboutRepository" xml:space="preserve"><value>Source code</value></data>
+<data name="AboutLicenseLabel" xml:space="preserve"><value>License</value></data>
+<data name="AboutCreditsNote" xml:space="preserve"><value>Full license texts are bundled in licenses/ and THIRD_PARTY_NOTICES.md.</value></data>
+  <data name="AboutAuthor" xml:space="preserve"><value>Author: 略懂的大龙猫</value></data>
+  
+  
+  <data name="AboutLicense" xml:space="preserve"><value>MITNC-1.0 (MIT + NO CLAUDE License, source-available)</value></data>
   <data name="SummaryRequiresGeneralLlmMessage" xml:space="preserve"><value>VoxNexus is a dedicated subtitle translator and does not create summaries. Choose a local general LLM provider (Hy-MT3, Unsloth Desktop, llama.cpp, Ollama or LM Studio) in Settings → AI to summarize transcripts.</value></data>
   <data name="SummaryUnsupportedProviderTitle" xml:space="preserve"><value>Summary unavailable</value></data>
   <data name="VoxNexusRuntimeBox.PlaceholderText" xml:space="preserve"><value>Empty uses asr-worker\voxnexus</value></data>
@@ -476,6 +480,6 @@ Trust this certificate and connect?</value></data>
   <data name="TooltipTimelineMerge" xml:space="preserve"><value>Merge the selected subtitles (a single cue merges with the next)</value></data>
   <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>Timeline zoom: drag left to show more subtitles, right to show fewer</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>Edit subtitle text</value></data>
-  <data name="AboutVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT translation model</value></data><data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusSummary" xml:space="preserve"><value>Licensed under the VoxNexus MT Community License 1.0 and subject to the Gemma Terms of Use. License texts are in the licenses/VoxNexus-MT folder.</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
+  <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
   <data name="TitleBarAuthor.Text" xml:space="preserve"><value>by 略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>Auto</value></data>
 </root>
