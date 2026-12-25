@@ -13,6 +13,12 @@
   - `THIRD_PARTY_NOTICES.md` 新增「VoxNexus-MT 模型许可与使用要求」「第三方许可原文（licenses/ 目录）」两节；TagLibSharp 许可更正为 LGPL-2.1-only；移除未使用的 Silero VAD 条目。
   - `scripts/package-portable.ps1` 打包时把 `licenses/` 复制进 zip 与便携目录。
 
+### 文档与界面整理
+
+- **文档可读性**：`README.md` 拆分功能概览与分包导入长段、修正构建步骤重复编号、统一上游许可表述为 `GPL-2.0-or-later` 并修正 GPL 章节引用；`docs/ARCHITECTURE.md` 将翻译流水线、字幕编辑交互与运行态快照拆为分层条目，更新测试数为 440，发布顺序补充推送 `main` 与版本标签。
+- **代码注释**：修正 `RuntimeResourceGovernor.QueryGpuMemory` 中“状态栏刷新”的过时说明（现仅由后台刷新与诊断页调用）、补顺 `MpvPlaybackEngine` 的断句、明确 `AsrInstallationService` 的模型量化与 FFmpeg 下载链接和钉定清单不一致的问题（见 `docs/COMPLIANCE_AUDIT.md` §4）。
+- **界面文案与版面**：标题栏作者署名与摄像头语言「自动」补齐四语言资源（各 750 键一致）；关于页宽度改为自适应并修正版本回退值；系统字幕窗口工具栏支持窄窗口横向滚动，摄像头设备下拉缩窄以适应较窄窗口，批量字幕说明改为最多 3 行显示。
+
 ## [3.1.0] - 2026-12-24
 
 ### 新增

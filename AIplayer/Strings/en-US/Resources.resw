@@ -477,4 +477,5 @@ Trust this certificate and connect?</value></data>
   <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>Timeline zoom: drag left to show more subtitles, right to show fewer</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>Edit subtitle text</value></data>
   <data name="AboutVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT translation model</value></data><data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusSummary" xml:space="preserve"><value>Licensed under the VoxNexus MT Community License 1.0 and subject to the Gemma Terms of Use. License texts are in the licenses/VoxNexus-MT folder.</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
+  <data name="TitleBarAuthor.Text" xml:space="preserve"><value>by 略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>Auto</value></data>
 </root>

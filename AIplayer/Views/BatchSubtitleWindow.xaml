@@ -11,7 +11,7 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Spacing="14">
             <TextBlock x:Uid="BatchHeading" Text="Batch subtitles" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock x:Uid="BatchDescription" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+            <TextBlock x:Uid="BatchDescription" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
                        ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                        Text="Add video or audio files, or drop them here. SRT files are saved beside each media file. Existing files are kept with numbered names." />
             <Grid ColumnSpacing="12">

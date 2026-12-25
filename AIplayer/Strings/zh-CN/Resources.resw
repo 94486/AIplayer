@@ -760,4 +760,6 @@ SHA-256：{3}
   <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data>
   <data name="AboutVoxNexusSummary" xml:space="preserve"><value>依据 VoxNexus MT Community License 1.0 授权，并受 Gemma Terms of Use 约束；许可原文见 licenses/VoxNexus-MT 目录。</value></data>
   <data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
+  <data name="TitleBarAuthor.Text" xml:space="preserve"><value>作者：略懂的大龙猫</value></data>
+  <data name="CameraLanguageAuto.Content" xml:space="preserve"><value>自动</value></data>
 </root>

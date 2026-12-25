@@ -477,4 +477,5 @@ SHA-256: {3}
   <data name="TooltipTimelineZoomSlider" xml:space="preserve"><value>タイムラインのズーム：左でより多くの字幕、右でより少ない字幕を表示</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>字幕テキストを編集</value></data>
   <data name="AboutVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 翻訳モデル</value></data><data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusSummary" xml:space="preserve"><value>VoxNexus MT Community License 1.0 に基づいてライセンスされ、Gemma Terms of Use にも従います。ライセンス全文は licenses/VoxNexus-MT フォルダーにあります。</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
+  <data name="TitleBarAuthor.Text" xml:space="preserve"><value>制作者：略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>自動</value></data>
 </root>

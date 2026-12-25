@@ -7,14 +7,13 @@ namespace AIplayer.Asr;
 
 public sealed record AsrInstallationProgress(string Stage, string Message, double? Progress = null, long DownloadedBytes = 0, long TotalBytes = 0);
 
+/// <summary>
+/// Provisions the CrispASR runtime, FFmpeg and all bundled models in one pass:
+/// Qwen3-ASR 1.7B / 0.6B (Q4_K_M), Qwen3 ForcedAligner 0.6B (Q8_0),
+/// Parakeet TDT 0.6B v3 (Q4_K_M) and VoxNexus-MT 0.6B (Q4_0).
+/// </summary>
 public sealed class AsrInstallationService
 {
-    // The installer provisions the supported CrispASR speech models in Q4:
-    // Qwen3-ASR 1.7B Q4_K_M (multilingual + Chinese dialects), Qwen3-ASR
-    // 0.6B Q4_K_M (8 GB GPU / CPU preset), and Parakeet TDT 0.6B v3 Q4_K_M
-    // (25 European languages), plus the Qwen3 forced aligner. The VoxNexus
-    // translation model is installed alongside them so the dedicated
-    // translation engine works after a single install pass.
     private const string AlignerModelUrl = "https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF/resolve/main/qwen3-forced-aligner-0.6b-q8_0.gguf?download=true";
 
     // Keep the native runtime version aligned with the prebuilt runtime already
@@ -22,8 +21,11 @@ public sealed class AsrInstallationService
     // including the CUDA and ggml DLLs required by crispasr.dll.
     private const string CrispAsrArchiveUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz";
 
-    // Gyan's Windows build is linked from ffmpeg.org's Windows download page.
-    // The ZIP is used so extraction does not require a third-party 7-Zip install.
+    // Mismatch to resolve: this URL points to Gyan.dev's 9.0.1 essentials build,
+    // whereas dependencies.json pins 2024-04-04-git-478d97f303 full_build (GPLv3).
+    // VerifyRuntimeFiles rejects the 9.0.1 ZIP, so in-app FFmpeg setup currently
+    // requires the pinned build (for example via the v1.1.0 offline resource pack).
+    // See docs/COMPLIANCE_AUDIT.md §4.
     private const string FfmpegArchiveUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.1-essentials_build.zip";
 
     private static readonly HttpClient SharedHttp = AIplayer.Network.SharedHttpClient.Create(Timeout.InfiniteTimeSpan);

@@ -299,8 +299,10 @@ public static class RuntimeResourceGovernor
         gpu is null ? "VRAM unknown" : $"{gpu.FreeMegabytes} MiB free";
 
     /// <summary>
-    /// Queries nvidia-smi with a short timeout, caching for a few seconds so status paints
-    /// do not spawn a process repeatedly. Returns null when no NVIDIA tool is available.
+    /// Queries nvidia-smi with a short timeout and caches the result for four seconds.
+    /// Callers must be background threads: the throttled status refresh, the Diagnostics
+    /// page and ASR VRAM planning. Returns null when no NVIDIA tool is available or the
+    /// query times out.
     /// </summary>
     public static GpuMemorySnapshot? QueryGpuMemory(bool forceRefresh = false)
     {

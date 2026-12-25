@@ -290,9 +290,8 @@ public sealed partial class MpvPlaybackEngine : IPlaybackEngine, AIplayer.Asr.IA
         // Clear the previous file's video selection before replacement. Pass vid=auto
         // and sid=auto as file-local load options so the new video and hidden subtitle
         // tracks are selected during initial track selection. Restoring them from
-        // FileLoaded is too late:
-        // loadfile completes asynchronously and can leave a one-frame cover-art track
-        // displaying the previous file's already-presented frame.
+        // FileLoaded is too late: loadfile completes asynchronously and can leave a
+        // one-frame cover-art track displaying the previous file's already-presented frame.
         TrySetProperty("vid", "no");
         _loadfileIssued = true;
         StartupProfiler.Mark("loadfile-command");

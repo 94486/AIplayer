@@ -22,7 +22,14 @@ internal sealed class AboutDialogService
     {
         try
         {
-            var root = new StackPanel { Spacing = 14, Width = 480 };
+            // Cap the width for comfortable reading while allowing the dialog to
+            // shrink on narrow windows instead of clipping its text.
+            var root = new StackPanel
+            {
+                Spacing = 14,
+                MaxWidth = 480,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
 
             // Brand header with icon badge.
             var header = new Grid { ColumnSpacing = 16 };
@@ -153,7 +160,7 @@ internal sealed class AboutDialogService
         }
         catch
         {
-            return System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "2.0.0.0";
+            return System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0.0";
         }
     }
 
