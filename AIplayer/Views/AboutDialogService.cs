@@ -71,9 +71,10 @@ internal sealed class AboutDialogService
             };
             root.Children.Add(creditCard);
 
-            // VoxNexus-MT model license card: the VoxNexus MT Community License 1.0
-            // requires "Powered by VoxNexus" attribution for commercial use and passing
-            // on the license, NOTICE and Gemma Terms with every copy of the model.
+            // VoxNexus-MT model attribution: the VoxNexus MT Community License 1.0
+            // requires "Powered by VoxNexus" for commercial use, and the Gemma Terms
+            // require passing on the notice below. Full obligations live in
+            // THIRD_PARTY_NOTICES.md, not in the UI.
             var voxNexusCard = new Border
             {
                 Padding = new Thickness(14, 12, 14, 12),
@@ -83,46 +84,17 @@ internal sealed class AboutDialogService
                 BorderThickness = new Thickness(1),
                 Child = new StackPanel
                 {
-                    Spacing = 6,
+                    Spacing = 5,
                     Children =
                     {
                         new TextBlock { Text = L("AboutVoxNexusTitle"), FontSize = 13, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
                         new TextBlock { Text = L("AboutVoxNexusAttribution"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Opacity = 0.9, TextWrapping = TextWrapping.Wrap },
-                        new TextBlock { Text = L("AboutVoxNexusSummary"), Opacity = 0.72, FontSize = 11.5, TextWrapping = TextWrapping.Wrap }
+                        new TextBlock { Text = L("AboutVoxNexusSummary"), Opacity = 0.72, FontSize = 11.5, TextWrapping = TextWrapping.Wrap },
+                        new TextBlock { Text = L("AboutVoxNexusGemmaNotice"), Opacity = 0.62, FontSize = 10.5, TextWrapping = TextWrapping.Wrap }
                     }
                 }
             };
             root.Children.Add(voxNexusCard);
-
-            var voxNexusRequirements = new Expander
-            {
-                Header = L("AboutVoxNexusRequirements"),
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Content = new StackPanel
-                {
-                    Spacing = 8,
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = L("AboutVoxNexusTerms"),
-                            TextWrapping = TextWrapping.Wrap,
-                            FontSize = 11.5,
-                            Opacity = 0.82
-                        },
-                        new TextBlock
-                        {
-                            Text = L("AboutVoxNexusGemmaNotice"),
-                            TextWrapping = TextWrapping.Wrap,
-                            FontFamily = new FontFamily("Consolas"),
-                            FontSize = 11,
-                            Opacity = 0.82
-                        }
-                    }
-                }
-            };
-            root.Children.Add(voxNexusRequirements);
 
             root.Children.Add(new TextBlock
             {
@@ -193,9 +165,7 @@ internal sealed class AboutDialogService
         "AIplayer — GNU General Public License v2.0 or later\n" +
         "Derived from AIMediaWorker (Copyright (C) 2026 kirinonakar)\n\n" +
         "VoxNexus-MT 0.6B — VoxNexus MT Community License 1.0 + Gemma Terms of Use\n" +
-        "Powered by VoxNexus · https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF\n" +
-        "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.\n" +
-        "License texts: licenses/VoxNexus-MT/ (LICENSE, NOTICE, GEMMA_TERMS)\n\n" +
+        "Powered by VoxNexus · https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF\n\n" +
         "CrispASR native runtime — MIT License (ggml authors)\nhttps://github.com/CrispStrobe/CrispASR\n\n" +
         "Qwen3-ASR 1.7B / 0.6B, Qwen3-ForcedAligner 0.6B — Apache License 2.0\nhttps://huggingface.co/cstr/qwen3-asr-1.7b-GGUF\n\n" +
         "Parakeet TDT 0.6B v3 — CC-BY-4.0 (NVIDIA)\nhttps://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF\n\n" +

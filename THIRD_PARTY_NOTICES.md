@@ -1,7 +1,7 @@
 # AIplayer — 第三方组件与模型声明 / Third-Party Notices
 
 AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWorker** 移植并改造（GNU GPL v2.0-or-later）。
-本文件汇总绿色版随附或可选下载的第三方运行时、模型权重与依赖；各组件仍受其自身许可证约束。许可原文与声明副本见 [`licenses/`](licenses/README.md) 目录，应用内「关于」对话框同样展示署名、许可要点与 VoxNexus-MT / Gemma 声明。
+本文件汇总绿色版随附或可选下载的第三方运行时、模型权重与依赖；各组件仍受其自身许可证约束。许可原文与声明副本见 [`licenses/`](licenses/README.md) 目录。应用内「关于」对话框只展示许可要求的最低限度内容：作者与上游署名、“Powered by VoxNexus” 署名、Gemma 必需声明、第三方组件许可清单与 `licenses/` 位置；完整许可义务、商业使用门槛与注册要求以本文件及 `licenses/` 原文为准，不在界面中展开。
 
 ## 随绿色版分发的运行时与二进制
 

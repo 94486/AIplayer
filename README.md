@@ -88,7 +88,7 @@ AIplayer/
 
 ## 隐私与数据
 - 纯本地模式不会上传媒体、音频或字幕；网络访问仅发生在用户主动打开的媒体/WebDAV 地址，以及设置页「安装」按钮下载运行时与模型时。
-- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md`、`licenses/` 目录与「关于」对话框（含 VoxNexus-MT 许可要求与 Gemma 声明）。
+- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录；应用内「关于」对话框仅展示署名、Gemma 必需声明与第三方组件许可清单。
 
 ## 从源码构建
 
