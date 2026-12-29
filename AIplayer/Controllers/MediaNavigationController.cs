@@ -455,9 +455,23 @@ internal sealed class MediaNavigationController : IDisposable
         try
         {
             var sidecar = await Task.Run(() => SubtitleSidecar.FindPath(mediaPath), cancellationToken);
-            if (sidecar is null || cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return;
             if (!string.Equals(_host.GetPlaybackSource(), expectedSource, StringComparison.OrdinalIgnoreCase)) return;
-            await _host.LoadLocalSubtitleAsync(sidecar);
+            if (sidecar is not null)
+            {
+                SubtitleRecoveryStore.Delete(mediaPath);
+                await _host.LoadLocalSubtitleAsync(sidecar);
+                return;
+            }
+            var recovered = await Task.Run(() => SubtitleRecoveryStore.TryLoad(mediaPath), cancellationToken);
+            if (recovered is null || cancellationToken.IsCancellationRequested) return;
+            if (!string.Equals(_host.GetPlaybackSource(), expectedSource, StringComparison.OrdinalIgnoreCase)) return;
+            if (_host.LoadRecoveredSubtitle(recovered))
+            {
+                await AppLog.WriteAsync("info", "subtitle", "SUBTITLE_RECOVERY_LOADED",
+                    FormattableString.Invariant($"cues={recovered.ActiveTrack?.Cues.Count ?? 0}"));
+                _host.SetStatus(F("StatusRecoveredSubtitles", recovered.ActiveTrack?.Cues.Count ?? 0));
+            }
         }
         catch (OperationCanceledException swallowed) { AIplayer.Diagnostics.AppLog.Swallow(swallowed); }
         catch (Exception exception)
@@ -617,6 +631,7 @@ internal sealed record MediaNavigationHost(
     Func<long> GetPlaybackPositionMicroseconds,
     Func<MediaOpenRequest, Task> OpenMediaAsync,
     Func<string, Task> LoadLocalSubtitleAsync,
+    Func<SubtitleDocument, bool> LoadRecoveredSubtitle,
     Func<Task<bool>> PrepareSubtitleLoadAsync,
     Func<DownloadedWebDavSubtitle, Task> ApplyDownloadedSubtitleAsync,
     Func<string, Task<bool>> WaitForFirstFrameAsync,

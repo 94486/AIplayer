@@ -101,12 +101,6 @@ public sealed partial class SettingsWindow
         DiagnosticsSection.Visibility = Visibility.Collapsed;
     }
 
-    private void OnAlignerDeviceSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        UpdateAsrAccelerationSummary();
-        UpdateHardwarePresetDisplay();
-    }
-
     private async void OnDiagnosticsRefreshClick(object sender, RoutedEventArgs e) => await RefreshDiagnosticsAsync();
 
     private void RefreshDiagnostics()
@@ -124,7 +118,6 @@ public sealed partial class SettingsWindow
                 : L("DiagnosticsNoGpu");
             DiagnosticsRuntimeText.Text = string.Join(Environment.NewLine,
                 F("DiagnosticsAsrFormat", snapshot.AsrModel ?? "-", snapshot.AsrBackend ?? "-"),
-                F("DiagnosticsAlignerFormat", snapshot.AlignerOnGpu is null ? "-" : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU"),
                 F("DiagnosticsTranslationFormat", snapshot.TranslationProvider ?? "-", snapshot.TranslationBackend ?? "-", snapshot.ActiveTranslationWorkers),
                 gpuText,
                 F("DiagnosticsMemoryFormat", snapshot.WorkingSetMegabytes, snapshot.PrivateMemoryMegabytes),
@@ -155,7 +148,7 @@ public sealed partial class SettingsWindow
                         item.Success == true ? L("DiagnosticsSuccess") : item.Cancelled == true ? L("DiagnosticsCancelled") : L("DiagnosticsFailed"),
                         item.AsrModel ?? "-",
                         item.AsrDevice ?? "-",
-                        item.AlignerDevice ?? "-",
+                        "-",
                         item.AsrRtf?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) ?? "-",
                         item.DurationMs is { } ms ? $"{ms} ms" : "-")));
             }

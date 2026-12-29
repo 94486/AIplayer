@@ -258,7 +258,7 @@ public sealed partial class CameraWindow : Window
             await _asr.StartAsync(runtimeDirectory);
             var acceptingLoadProgress = true;
             var loadProgress = new Progress<AsrEvent>(update => { if (acceptingLoadProgress) UpdateAsrModelProgress(update); });
-            try { await _asr.LoadModelAsync(_settings.Asr.ModelPath ?? AsrSettings.DefaultModelId, _settings.Asr.AlignerPath, _settings.Asr.Device.ToString(), _settings.Asr.Precision.ToString(), loadProgress); }
+            try { await _asr.LoadModelAsync(AsrModels.ResolvePath(_settings.Asr.Model), null, _settings.Asr.Device.ToString(), _settings.Asr.Precision.ToString(), loadProgress); }
             finally { acceptingLoadProgress = false; }
             var language = (LanguageCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "auto";
             await _liveAsr.StartAsync((MicrophoneCombo.SelectedItem as CaptureDevice)?.Id, language);
@@ -274,7 +274,7 @@ public sealed partial class CameraWindow : Window
     {
         if (update.Stage == "download" && update.Progress is { } progress)
         {
-            var model = update.Message ?? "Qwen3-ASR";
+            var model = update.Message ?? "ASR";
             var modelProgress = update.ModelProgress ?? progress;
             var message = update.TotalBytes is > 0 && update.DownloadedBytes is { } downloaded
                 ? F("StatusDownloadingAsrModel", model, modelProgress, FormatDownloadSize(downloaded), FormatDownloadSize(update.TotalBytes.Value))

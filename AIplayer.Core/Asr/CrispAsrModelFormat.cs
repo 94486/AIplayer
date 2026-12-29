@@ -4,9 +4,9 @@ namespace AIplayer.Asr;
 
 /// <summary>
 /// Reads only the GGUF header/metadata needed to distinguish a CrispASR
-/// Qwen3-ASR model from a llama.cpp multimodal Qwen3 model.  CrispASR uses a
-/// single GGUF containing both the audio encoder and decoder; the
-/// ggml-org/llama.cpp release uses a qwen3vl model plus a separate mmproj.
+/// Cohere Transcribe 2.0 model (architecture=cohere_v2), Qwen3-ASR 1.7B
+/// (architecture=qwen3asr) from Parakeet (architecture=parakeet*) and
+/// unrelated GGUF models.
 /// </summary>
 internal static class CrispAsrModelFormat
 {
@@ -30,17 +30,11 @@ internal static class CrispAsrModelFormat
         }
     }
 
-    public static bool IsCrispAsrQwen3Model(string path) => DetectKind(path) == AsrModelKind.Qwen3Asr;
+    public static bool IsCohereTranscribeModel(string path) => DetectKind(path) == AsrModelKind.CohereTranscribe2;
 
     public static bool IsParakeetModel(string path) => DetectKind(path) == AsrModelKind.Parakeet;
 
-    public static bool IsModelFor(string path, AsrModelChoice choice)
-    {
-        var kind = DetectKind(path);
-        return choice == AsrModelChoice.ParakeetTdt06B
-            ? kind == AsrModelKind.Parakeet
-            : kind == AsrModelKind.Qwen3Asr;
-    }
+    public static bool IsModelFor(string path, AsrModelChoice choice) => DetectKind(path) == AsrModels.KindOf(choice);
 
     public static AsrModelKind DetectKind(string path)
     {
@@ -48,7 +42,7 @@ internal static class CrispAsrModelFormat
         catch { return AsrModelKind.Unknown; }
     }
 
-    public static void ValidateCrispAsrQwen3Model(string path) => ValidateModel(path, AsrModelChoice.Qwen3Asr17B);
+    public static void ValidateCrispAsrCohereModel(string path) => ValidateModel(path, AsrModelChoice.CohereTranscribe2B);
 
     /// <summary>
     /// Validates that a GGUF file is supported by CrispASR and matches the
@@ -70,31 +64,28 @@ internal static class CrispAsrModelFormat
         var kind = KindFromArchitecture(architecture);
         if (kind == AsrModelKind.Unknown)
         {
-            if (architecture.Equals("qwen3vl", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    $"The model '{path}' is a llama.cpp multimodal Qwen3-VL GGUF (architecture=qwen3vl). " +
-                    "CrispASR requires its single-file Qwen3-ASR GGUF (architecture=qwen3asr) or Parakeet GGUF (architecture=parakeet); " +
-                    "the separate mmproj file cannot be consumed by the CrispASR C ABI.");
-            }
-
             throw new InvalidOperationException(
                 $"The model '{path}' has unsupported GGUF architecture '{architecture}'. " +
-                "CrispASR supports Qwen3-ASR (architecture=qwen3asr) and Parakeet (architecture=parakeet).");
+                "CrispASR supports Cohere Transcribe 2.0 (architecture=cohere_v2), Qwen3-ASR 1.7B (architecture=qwen3asr) and Parakeet (architecture=parakeet).");
         }
 
         if (expected is { } choice)
         {
-            var expectedKind = choice == AsrModelChoice.ParakeetTdt06B ? AsrModelKind.Parakeet : AsrModelKind.Qwen3Asr;
+            var expectedKind = AsrModels.KindOf(choice);
             if (kind != expectedKind)
             {
                 var expectedName = choice switch
                 {
                     AsrModelChoice.ParakeetTdt06B => "Parakeet TDT 0.6B v3 Q4",
-                    AsrModelChoice.Qwen3Asr06B => "Qwen3-ASR 0.6B Q4",
-                    _ => "Qwen3-ASR 1.7B Q4"
+                    AsrModelChoice.Qwen3Asr17B => "Qwen3-ASR 1.7B Q4",
+                    _ => "Cohere Transcribe 2.0 2B Q4"
                 };
-                var actualName = kind == AsrModelKind.Parakeet ? "Parakeet" : "Qwen3-ASR";
+                var actualName = kind switch
+                {
+                    AsrModelKind.Parakeet => "Parakeet",
+                    AsrModelKind.Qwen3Asr => "Qwen3-ASR",
+                    _ => "Cohere Transcribe 2.0"
+                };
                 throw new InvalidOperationException(
                     $"The selected speech recognition model is {expectedName}, but '{path}' is a {actualName} GGUF. " +
                     "Select the matching model in Settings or run the ASR installer again.");
@@ -106,8 +97,9 @@ internal static class CrispAsrModelFormat
 
     private static AsrModelKind KindFromArchitecture(string architecture)
     {
-        if (architecture.Equals("qwen3asr", StringComparison.OrdinalIgnoreCase) ||
-            architecture.Equals("qwen3_asr", StringComparison.OrdinalIgnoreCase))
+        if (architecture.StartsWith("cohere", StringComparison.OrdinalIgnoreCase))
+            return AsrModelKind.CohereTranscribe2;
+        if (architecture.StartsWith("qwen3", StringComparison.OrdinalIgnoreCase))
             return AsrModelKind.Qwen3Asr;
         if (architecture.StartsWith("parakeet", StringComparison.OrdinalIgnoreCase))
             return AsrModelKind.Parakeet;

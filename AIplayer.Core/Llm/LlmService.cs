@@ -16,8 +16,24 @@ public sealed class LlmService(
     string model,
     Settings.ThinkingLevel thinkingLevel = Settings.ThinkingLevel.Default,
     Settings.TranslationEngine translationEngine = Settings.TranslationEngine.Llm,
-    IReadOnlyList<TranslationGlossaryEntry>? glossary = null)
+    IReadOnlyList<TranslationGlossaryEntry>? glossary = null,
+    Settings.TranslationQualityMode qualityMode = Settings.TranslationQualityMode.Balanced)
 {
+    public Settings.TranslationQualityMode QualityMode => qualityMode;
+
+    private int EffectiveBatchSize(int requested) => qualityMode switch
+    {
+        Settings.TranslationQualityMode.Fast => Math.Min(20, requested + 4),
+        Settings.TranslationQualityMode.Quality => Math.Max(4, requested - 2),
+        _ => requested
+    };
+
+    private int ContextCueCount => qualityMode switch
+    {
+        Settings.TranslationQualityMode.Fast => 2,
+        Settings.TranslationQualityMode.Quality => 8,
+        _ => 5
+    };
     public async Task<VisionTranslation> RecognizeAndTranslateImageAsync(
         ReadOnlyMemory<byte> pngBytes,
         string targetLanguage,
@@ -158,10 +174,11 @@ public sealed class LlmService(
         var timelineIndexes = timeline.Select((cue, index) => (cue.Id, index)).ToDictionary(item => item.Id, item => item.index);
         var result = new Dictionary<Guid, string>();
         const int maximumTranslationAttempts = 3;
+        var effectiveBatchSize = EffectiveBatchSize(batchSize);
         for (var offset = 0; offset < input.Length;)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var batchLength = SelectTranslationBatchLength(input, offset, batchSize);
+            var batchLength = SelectTranslationBatchLength(input, offset, effectiveBatchSize);
             var batchCues = input.Skip(offset).Take(batchLength).ToArray();
             var protectedSources = batchCues.ToDictionary(
                 cue => cue.Id,
@@ -175,13 +192,13 @@ public sealed class LlmService(
             var lastTimelineIndex = timelineIndexes[batchCues[^1].Id];
             var contextBefore = BuildTranslationContext(
                 timeline,
-                Math.Max(0, firstTimelineIndex - TranslationContextCueCount),
+                Math.Max(0, firstTimelineIndex - ContextCueCount),
                 firstTimelineIndex,
                 result);
             var contextAfter = BuildTranslationContext(
                 timeline,
                 lastTimelineIndex + 1,
-                Math.Min(timeline.Length, lastTimelineIndex + 1 + TranslationContextCueCount),
+                Math.Min(timeline.Length, lastTimelineIndex + 1 + ContextCueCount),
                 result,
                 includeTranslation: false);
             var payload = JsonSerializer.Serialize(new
@@ -563,7 +580,6 @@ public sealed class LlmService(
         return false;
     }
 
-    private const int TranslationContextCueCount = 5;
     private const int MaximumTranslationSourceTokens = 1_500;
     private const long SceneBreakMicroseconds = 3_000_000;
 

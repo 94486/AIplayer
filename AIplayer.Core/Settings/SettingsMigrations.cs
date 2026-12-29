@@ -24,6 +24,8 @@ public static class SettingsMigrations
         new(14, MigrateToVersion14WorkspaceMode),
         new(15, MigrateToVersion15AlignerDevice),
         new(16, MigrateToVersion16PerformanceHistory),
+        new(17, MigrateToVersion17TranslationQualityAndSetupGuide),
+        new(18, MigrateToVersion18CohereTranscribe),
     ];
 
     /// <summary>
@@ -95,7 +97,7 @@ public static class SettingsMigrations
         settings.DevicePreset ??= new DevicePresetSettings();
         settings.DevicePreset.Applied = false;
         settings.DevicePreset.AsrManuallySet =
-            settings.Asr.Model != AsrModelChoice.Qwen3Asr17B ||
+            settings.Asr.Model != AsrModelChoice.CohereTranscribe2B ||
             settings.Asr.Device != AsrDevice.Auto ||
             settings.Asr.Precision != AsrPrecision.Auto;
         settings.DevicePreset.TranslationManuallySet =
@@ -138,4 +140,43 @@ public static class SettingsMigrations
         settings.Diagnostics ??= new DiagnosticsSettings();
         settings.Diagnostics.RecordPerformanceHistory = true;
     }
-}
+
+    // Schema 17: balanced translation quality by default; no setup guide dismissed yet.
+    private static void MigrateToVersion17TranslationQualityAndSetupGuide(AppSettings settings)
+    {
+        settings.Llm ??= new LlmSettings();
+        settings.Llm.TranslationQuality = TranslationQualityMode.Balanced;
+        settings.General ??= new GeneralSettings();
+        settings.General.SetupGuideDismissedSignature = null;
+    }
+
+    // Schema 18: speech recognition moves to the two-pack model set: Cohere
+    // Transcribe 2.0 2B + Parakeet or Qwen3-ASR 1.7B + Parakeet. The old
+    // Qwen3-ForcedAligner and Qwen3-ASR 0.6B are retired. A legacy Qwen 1.7B
+    // path/choice stays on Qwen3-ASR 1.7B; 0.6B/Nano or unknown paths become the
+    // Cohere 2B default, and availability resolution picks whichever main
+    // model the imported pack actually contains. Hardware preset re-evaluates
+    // on startup so stale paths or aligner settings never survive a copy.
+    private static void MigrateToVersion18CohereTranscribe(AppSettings settings)
+    {
+        settings.Asr ??= new AsrSettings();
+        settings.Asr.AlignerPath = null;
+        settings.Asr.AlignerDevice = AsrAlignerDevice.Auto;
+        if (settings.Asr.Model == AsrModelChoice.ParakeetTdt06B)
+        {
+            settings.Asr.Model = AsrModelChoice.ParakeetTdt06B;
+            settings.Asr.ModelPath = AsrModels.ParakeetFileName;
+            return;
+        }
+
+        var pathChoice = AsrModels.FromFileName(settings.Asr.ModelPath);
+        var keepQwen17 = pathChoice == AsrModelChoice.Qwen3Asr17B ||
+                         settings.Asr.Model == AsrModelChoice.Qwen3Asr17B;
+        settings.Asr.Model = keepQwen17
+            ? AsrModelChoice.Qwen3Asr17B
+            : AsrModelChoice.CohereTranscribe2B;
+        settings.Asr.ModelPath = AsrModels.FileNameFor(settings.Asr.Model);
+        settings.DevicePreset ??= new DevicePresetSettings();
+        settings.DevicePreset.Applied = false;
+        settings.DevicePreset.AsrManuallySet = false;
+    }}

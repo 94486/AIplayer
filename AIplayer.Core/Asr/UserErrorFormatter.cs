@@ -13,7 +13,8 @@ public static class UserErrorFormatter
     {
         "MODEL_NOT_FOUND" => "ErrorAsrModelMissing",
         "MODEL_FORMAT_ERROR" => "ErrorAsrModelFormat",
-        "MODEL_LOAD_ERROR" => "ErrorAsrLoad",
+        "MODEL_LOAD_ERROR" or "MODEL_LOAD_OOM" => "ErrorAsrLoad",
+        "MODEL_LOAD_BACKEND" => "ErrorAsrLoadBackend",
         "UNSUPPORTED_DEVICE" or "UNSUPPORTED_PRECISION" => "ErrorAsrConfiguration",
         "TRANSCRIBE_ERROR" => "ErrorAsrTranscribe",
         _ => "ErrorAsrGeneric"

@@ -2,6 +2,89 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.5.1（2026-12-28）
+
+- **程序包（lite）**：`dist/AIplayer-3.5.1-portable-win-x64-lite.zip`（140,388,805 字节，约 133.89 MiB）
+  - SHA-256：`80d0de3da6e4cfcc8aeafee082f999753e67795f5228608c73068f24e686dda4`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.5.1.0+2bf546e248e7e1f29dda450c2db5cafdbe6d39c4`；369 个条目，含 `licenses/` 下 9 个文件，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`、`*.aiplayer.partial.json`（用户数据命中 0 条）
+- **本机便携目录（覆盖升级）**：由 `AIplayer-3.5.0-portable-win-x64-lite` 原地升级为 `dist/AIplayer-3.5.1-portable-win-x64-lite/`，仅覆盖程序/文档，保留 `asr-worker/`（24 个文件：CrispASR v0.8.61 运行时、FFmpeg、Cohere 2B、Qwen3-ASR 1.7B、Parakeet、VoxNexus 及许可证）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；Qwen3-ASR 0.6B 残留 0；`verify-deps.ps1` 全量 25 / 25 通过（lite `-ExcludeAsrWorker` 1 / 1 通过）
+- **离线资源包**：沿用 v2.0.0 两份二选一包，内容未变：Cohere 2B 包 SHA-256 `2c126241532cf5a2176f2dd982bb5a27d3528702d6f753d430d4a041ba2dc096`、Qwen3-ASR 1.7B 包 SHA-256 `297172beca52e7dd841db68d3342f29b566362f6527490bb3c6c24510550285c`（与各自 `.sha256` 一致）
+- **3.5.1 修复内容**：开源鸣谢补列 Qwen3-ASR 1.7B（Apache-2.0）；ASR 加载状态四语言改为通用“语音识别模型”；诊断摘要区分词级/段级时间戳；兜底模型名通用化为 ASR；`LoadModelAsync` 拒绝 0 字节模型（`MODEL_NOT_FOUND`）；新增 0 字节模型与 Qwen 长中文段落切句回归测试。
+
+### 构建与自动化检查
+
+- Debug `dotnet build AIplayer.slnx -c Debug -p:Platform=x64 -warnaserror -p:NuGetAudit=false --no-restore`：0 警告 / 0 错误；`pwsh scripts/test.ps1 -Runner inprocess`：464 / 464 通过（0 跳过）。
+- `pwsh scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.5.1-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`，状态条 `空闲 · Cohere 2.0 2B Q4 · 词级时间戳内置 · VoxNexus`，主程序退出码 0。
+- `settings.json` 保持 schema 18、`Model=CohereTranscribe2B`、`AlignerPath=null`，硬件预设与快捷键等用户配置原样保留。
+
+## 3.5.0（2026-12-28）
+
+- **程序包（lite）**：`dist/AIplayer-3.5.0-portable-win-x64-lite.zip`（140,387,377 字节，约 133.88 MiB）
+  - SHA-256：`930319cdbf724fd0ece2cc13b220e4b003bd6ee189a7da6683e4b7056a26cd48`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.5.0.0+2bf546e248e7e1f29dda450c2db5cafdbe6d39c4`；369 个条目，含 `licenses/` 下 9 个文件，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`、`*.aiplayer.partial.json`（用户数据命中 0 条）
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.5.0-portable-win-x64-lite/` 用 `-SkipWorker` 覆盖程序/文档并保留 `asr-worker/`（25 个文件：CrispASR v0.8.61 运行时、FFmpeg、VoxNexus、Cohere 2B、Qwen3-ASR 1.7B、Parakeet、VoxNexus 模型，已移除 Cohere Nano）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1` 25 / 25 通过，`-ExcludeAsrWorker` 1 / 1 通过
+- **离线资源包 v2.0.0（两份二选一）**：
+  - `dist/AIplayer-resource-pack-cohere-2b-v2.0.0-win-x64.zip`：2,903,180,323 字节（约 2,768.7 MiB），SHA-256 `2c126241532cf5a2176f2dd982bb5a27d3528702d6f753d430d4a041ba2dc096`（与 `.sha256` 一致）；zip 根 `pack.json`（`kind=asr-worker`、`variant=cohere`）+ 23 个 `asr-worker/` 文件（CrispASR v0.8.61 运行时、FFmpeg、Cohere 2B Q4_K、Parakeet、VoxNexus）
+  - `dist/AIplayer-resource-pack-qwen3-1.7b-v2.0.0-win-x64.zip`：3,252,600,013 字节（约 3,101.9 MiB），SHA-256 `297172beca52e7dd841db68d3342f29b566362f6527490bb3c6c24510550285c`（与 `.sha256` 一致）；zip 根 `pack.json`（`kind=asr-worker`、`variant=qwen3`）+ 23 个 `asr-worker/` 文件（同运行时与 Parakeet/VoxNexus，主 ASR 为 Qwen3-ASR 1.7B Q4_K_M）
+  - 两份解压后按 `dependencies.json` 逐文件校验：worker 文件各 23 / 23 字节数与 SHA-256 匹配（`verify-deps.ps1 -PackVariant cohere|qwen3` 仅提示包内不含程序侧的 `Libs/mpv-2.dll`，属预期）
+  - 旧 `AIplayer-resource-pack-v2.0.0-win-x64.zip`（Cohere-only）已移除，避免与最终双包混淆；旧 v1.2.0 与旧可选模型包保留为历史产物
+- **包含的内容**：Cohere 2B / Qwen3-ASR 1.7B / Parakeet 三种模型支持与双主模型互备回退、两份可自由选择导入的完整离线资源包、Qwen 段级时间戳的 CJK/拉丁词均匀切分、状态条区分“词级时间戳内置 / 段级时间戳 · 自动切句”、四语言文字同步；详见 `CHANGELOG.md` 的 3.5.0 条目与 `docs/ARCHITECTURE.md`。
+
+### 构建与自动化检查
+
+- Debug `dotnet build AIplayer.slnx -p:Platform=x64 -warnaserror`：0 警告 / 0 错误；全量单元测试 463 / 463 通过（含旧枚举 JSON 兼容、schema 18 迁移、Cohere/Qwen/Parakeet GGUF 识别、双主模型回退、Qwen 段级时间戳 CJK 切分测试）。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.5.0-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`，状态条 `空闲 · Cohere 2.0 2B Q4 · 词级时间戳内置 · VoxNexus`。
+- 将 Cohere 2B 临时隐藏模拟“仅导入 Qwen 包”后再次运行 UI 冒烟：`UI_SMOKE=PASS`，自动切换到 `Qwen3-ASR 1.7B Q4 · 段级时间戳 · 自动切句 · VoxNexus`，随后恢复 Cohere 模型。
+- Tesla T10 16 GB 原生探针实测：Cohere 2B CUDA 0.749 s、Qwen3-ASR 1.7B CUDA 1.239 s（段级时间戳）、Parakeet CUDA 0.343 s（29.3 s 英文样本）。
+
+## 3.4.0（2026-12-28）
+
+- **程序包（lite）**：`dist/AIplayer-3.4.0-portable-win-x64-lite.zip`（140,397,453 字节，约 133.89 MiB）
+  - SHA-256：`964dbeb8d1ddeab76618ed577f456e5cbe49f17aa40e53a2170b9661c6b6b25e`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.4.0.0+2bf546e248e7e1f29dda450c2db5cafdbe6d39c4`；369 个条目，含 `licenses/`，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`、`*.aiplayer.partial.json`
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.4.0-portable-win-x64-lite/` 由 `3.3.1` 覆盖升级，保留 `asr-worker/`（25 个文件）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
+- **完整包**：按本轮要求未重新打包完整 7z；离线资源包沿用 `v1.2.0`
+- **包含的内容**：首次使用离线资源缺失引导、自动字幕触发幂等修复、识别过程恢复快照与断点续跑、翻译质量 `快速/均衡/高质量`、字幕质量检查、脱敏诊断包、CER/时间戳固定评测基线；详见 `CHANGELOG.md` 的 3.4.0 条目与 `docs/ARCHITECTURE.md`。
+
+### 构建与自动化检查
+
+- Debug `dotnet build AIplayer.slnx -p:Platform=x64 -warnaserror`：0 警告 / 0 错误；全量单元测试 461 / 461 通过（新增恢复快照、字幕质检、翻译质量上下文、评测基线与诊断脱敏测试）。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.4.0-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过；zip 条目 369，用户数据与恢复快照均为 0 条。
+
+## 3.3.1（2026-12-27）
+
+- **程序包（lite）**：`dist/AIplayer-3.3.1-portable-win-x64-lite.zip`（140,344,452 字节，约 133.84 MiB）
+  - SHA-256：`6adb916e94fa53f5fd8000e4b7777c8b40b4d603d2fbc71684160c24459d1117`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.3.1.0+2bf546e248e7e1f29dda450c2db5cafdbe6d39c4`；369 个条目，含 `licenses/` 下 9 个许可/声明文件，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.3.1-portable-win-x64-lite/` 由 `3.3.0` 便携目录重命名后就地覆盖程序/文档文件，保留 `asr-worker/`（25 个文件）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
+- **完整包**：按本轮要求未重新打包完整 7z；`dist/AIplayer-3.3.0 完整包.7z` 仍为上一版本产物，3.3.1 仅提供 lite 程序包，离线资源包沿用 `v1.2.0`
+- **包含的内容**：可移植配置（程序目录路径存相对路径、`CrispAsrRuntimeDirectory` 不落盘）、硬件指纹变化自动重套预设、缺失所选模型/对齐器自动回退已安装可用模型、启动 `PORTABLE_PREFLIGHT` 自检、区分显存不足与 GPU/运行库加载错误（新增 `ErrorAsrLoadBackend` 四语言资源）、打包脚本拒绝用户数据与临时文件；详见 `CHANGELOG.md` 的 3.3.1 条目与 `docs/ARCHITECTURE.md`。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：0 警告 / 0 错误；全量单元测试 455 / 455 通过（新增 6 项便携/回退/错误分类测试）。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.3.1-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过；zip 条目校验无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`。
+
+## 3.3.0（2026-12-25，2026-12-26 重新打包）
+
+- **程序包（lite）**：`dist/AIplayer-3.3.0-portable-win-x64-lite.zip`（140,325,517 字节，约 133.82 MiB）
+  - SHA-256：`bec41040e8d0638ed1915b898298e74feec472efc822ce5ffd2a0418de375fa9`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.3.0.0+2bf546e248e7e1f29dda450c2db5cafdbe6d39c4`；369 个条目，含 `licenses/` 下 9 个许可/声明文件，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`
+- **完整包（7z，干净暂存目录全新打包）**：`dist/AIplayer-3.3.0 完整包.7z`（5,666,443,959 字节）
+  - SHA-256：`82638512521d295708d99f61cecf8226905259a6807852902ecd985a9c49a2b4`（与 `.sha256` 文件一致）
+  - 414 个条目，含全部五个模型（Qwen3-ASR 0.6B / 1.7B、对齐器、Parakeet、VoxNexus）；包内无 `settings.json`、`recent.json`、`Logs/`、`Cache/`；修正此前从本机便携目录手工压包混入用户 `settings.json`、`recent.json`、`Logs/` 的问题
+- **本机便携目录（覆盖升级）**：`dist/AIplayer-3.3.0-portable-win-x64-lite/` 由 `3.2.0` 便携目录就地覆盖全部程序/文档文件并同步 `settings.json` 中的旧目录路径，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
+- **离线资源包**：沿用 `dist/AIplayer-resource-pack-v1.2.0-win-x64.zip` 与可选 `dist/AIplayer-model-pack-qwen3-asr-1.7b-v1.0.0-win-x64.zip`（已拆分出 Qwen3-ASR 1.7B 可选模型包，离线资源包与模型包未改动）
+- **包含的内容**：播放控制栏翻译开关旁新增翻译语种下拉框（与设置窗口双向同步并持久化）；已生成或已加载的字幕支持批量翻译，切换语种后自动全量重译，转写菜单新增「翻译现有字幕」；加载已有字幕时按翻译开关自动翻译且不替换文档；`SettingsService` 加载/保存时自动清空指向不存在目录/文件的旧绝对路径（`Asr.WorkerDirectory`、`Llm.VoxNexusRuntimeDirectory`、`Llm.VoxNexusModelPath`），回退到 exe 同级 `asr-worker` 默认路径，详见 `CHANGELOG.md` 的 3.3.0 条目与 `docs/ARCHITECTURE.md`。
+
+### 构建与自动化检查
+
+- Debug / Release `dotnet build AIplayer.slnx -warnaserror`：均 0 警告 / 0 错误；全量单元测试 449 / 449 通过（新增 3 项翻译流水线测试与 2 项设置路径回退测试）。
+- `scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.3.0-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`（含播放界面「翻译语种下拉框紧邻翻译开关」校验）。
+- `verify-deps.ps1 -ExcludeAsrWorker`：1 / 1 通过（`mpv-2.dll` 字节数与 SHA-256 与 `dependencies.json` 一致）；完整包暂存目录 `verify-deps.ps1` 26 / 26 通过。
+
 ## 3.2.0（2026-12-25）
 
 - **程序包（lite）**：`dist/AIplayer-3.2.0-portable-win-x64-lite.zip`（140,310,714 字节，约 133.80 MiB）
@@ -11,6 +94,13 @@
 - **本机便携目录（覆盖升级）**：`dist/AIplayer-3.2.0-portable-win-x64-lite/` 由 `3.1.1` 便携目录就地覆盖全部程序/文档文件，保留 `asr-worker/`（25 个文件，5,304,351,499 字节）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过
 - **离线资源包**：`AIplayer-resource-pack-v1.1.0-win-x64.zip`（未改动；`dependencies.json` 与 `asr-worker` 运行时未变化，无需重新下载）
 - **包含的内容**：关于对话框拆为「关于」（软件名称、作者、开源地址、MITNC-1.0）与「开源鸣谢」（其它开源模块名称与许可协议，附必需的 VoxNexus 署名与 Gemma 声明）两页；许可全面切换为 MITNC-1.0 并同步文档，详见 `CHANGELOG.md` 的 3.2.0 条目、`docs/COMPLIANCE_AUDIT.md` 与 `docs/UPSTREAM_AUDIT.md`。
+
+### 离线包拆分 Qwen3-ASR 1.7B（2026-12-25 重建）
+
+- **程序包（lite，重建）**：`dist/AIplayer-3.2.0-portable-win-x64-lite.zip`（140,315,898 字节，约 133.82 MiB），SHA-256 `7dc5867c514f8eed7e3a64ad528528e6a16303a6f2950e48461b91a994e1e470`；便携目录覆盖升级保留 `asr-worker/`（25 个文件）与用户数据，`verify-deps.ps1 -ExcludeAsrWorker` 1 / 1 通过。
+- **离线资源包 v1.2.0**：`dist/AIplayer-resource-pack-v1.2.0-win-x64.zip`（3,162,739,878 字节，约 3016.2 MB），SHA-256 `c0ec2d62c9f637959294f28ca1c52921283e86ec550722003cc77d7ce20ba94b`；`pack.json` 为 `kind="asr-worker"`、`version="1.2.0"`，共 24 个文件（完整运行时 + 4 个模型），不含 `Qwen3-ASR-1.7B-Q4_K_M.gguf`，逐文件字节数与 SHA-256 均由 `package-resource-pack.ps1` 对照 `dependencies.json` 校验通过。
+- **可选模型包 Qwen3-ASR 1.7B v1.0.0**：`dist/AIplayer-model-pack-qwen3-asr-1.7b-v1.0.0-win-x64.zip`（1,558,518,403 字节，约 1486.3 MB），SHA-256 `d7dff8b0168640d9b76cb37ca3190967cd9bdfa7c4f5cfa9246318dc6b07d5c1`；`pack.json` 为 `kind="asr-model"`、`packId="qwen3-asr-1.7b"`、`version="1.0.0"`，仅含 `asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf` 1 个文件。
+- **自动化检查**：Debug `dotnet build AIplayer.slnx -warnaserror` 0 警告 / 0 错误；全量单元测试 444 / 444 通过（新增 4 项模型包导入测试）；Release 发布由 `package-portable.ps1 -SkipWorker -NoRestore` 完成。未执行 `scripts/ui-smoke.ps1`。
 
 ### 构建与自动化检查
 

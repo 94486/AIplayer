@@ -61,9 +61,13 @@ elseif (-not $WorkerDirectory) {
     else { throw "Specify -WorkerDirectory pointing at a prepared asr-worker folder (crispasr, ffmpeg, voxnexus, models), or pass -SkipWorker for an app-only (lite) package." }
 }
 if (-not $SkipWorker) {
-    foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf", "models\Qwen3-ASR-0.6B-Q4_K_M.gguf", "models\qwen3-forced-aligner-0.6b-q8_0.gguf", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
+    foreach ($required in @("crispasr\crispasr.dll", "ffmpeg\ffmpeg.exe", "voxnexus\voxnexus-mt-cli.exe", "models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf", "models\VoxNexus-MT-0.6B-Q4_0.gguf")) {
         $p = Join-Path $WorkerDirectory $required
         if (-not (Test-Path $p)) { throw "Missing runtime asset: $p" }
+    }
+    $mainModels = @("models\cohere-transcribe-2-q4_k.gguf", "models\Qwen3-ASR-1.7B-Q4_K_M.gguf")
+    if (-not ($mainModels | Where-Object { Test-Path -LiteralPath (Join-Path $WorkerDirectory $_) })) {
+        throw "Missing primary ASR model: include either models\cohere-transcribe-2-q4_k.gguf (Cohere pack) or models\Qwen3-ASR-1.7B-Q4_K_M.gguf (Qwen pack)."
     }
 }
 
@@ -188,6 +192,14 @@ try {
         & (Join-Path $PSScriptRoot "verify-deps.ps1") -RootDirectory $StagingDirectory
     }
     if ($LASTEXITCODE -ne 0) { throw "Dependency verification failed for $StagingDirectory" }
+
+    # Distributable packages must never contain per-machine/user data from the build PC.
+    foreach ($forbidden in @("settings.json", "recent.json", "Logs", "Cache")) {
+        $leak = Join-Path $StagingDirectory $forbidden
+        if (Test-Path -LiteralPath $leak) { throw "Refusing to package user-specific data: $leak" }
+    }
+    $strayTemp = @(Get-ChildItem -LiteralPath $StagingDirectory -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*.tmp" -or $_.Name -like "settings.json.*" })
+    if ($strayTemp.Count -gt 0) { throw "Refusing to package temporary settings files: $($strayTemp[0].FullName)" }
 
     # The distributable zip is always built from the clean staging folder.
     if (-not $SkipZip) {

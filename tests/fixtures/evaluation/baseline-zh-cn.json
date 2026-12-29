@@ -1,0 +1,16 @@
+{
+  "name": "baseline-zh-cn-synthetic",
+  "description": "Fixed regression fixture: one missing comma and 100-150 ms timestamp jitter.",
+  "maximumCharacterErrorRate": 0.15,
+  "maximumTimestampMaeMs": 250,
+  "reference": [
+    { "startMicroseconds": 0, "endMicroseconds": 1500000, "text": "大家好，欢迎使用离线字幕播放器。" },
+    { "startMicroseconds": 1800000, "endMicroseconds": 3600000, "text": "所有识别和翻译都在本机完成。" },
+    { "startMicroseconds": 4000000, "endMicroseconds": 5200000, "text": "换一台电脑也可以继续使用。" }
+  ],
+  "hypothesis": [
+    { "startMicroseconds": 100000, "endMicroseconds": 1400000, "text": "大家好欢迎使用离线字幕播放器" },
+    { "startMicroseconds": 1900000, "endMicroseconds": 3500000, "text": "所有识别和翻译都在本机完成" },
+    { "startMicroseconds": 4100000, "endMicroseconds": 5100000, "text": "换一台电脑也可以继续使用" }
+  ]
+}

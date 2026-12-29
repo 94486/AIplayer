@@ -41,9 +41,11 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     private bool _autoFillScheduled;
     private bool _autoFillCancelledByUser;
     private long? _lastAutoFillStartMicroseconds;
+    private DateTimeOffset _lastRecoverySaveAt = DateTimeOffset.MinValue;
     private bool _completeSubtitleReady;
     private bool _generationRunning;
     private bool _translationRunning;
+    private bool _pendingRetranslateAll;
     private readonly HashSet<Guid> _pendingRetranslationIds = [];
 
     public AiWorkflowController(IAiWorkflowHost host, IAiPlayback playback, bool generateEnabled, bool translateEnabled)
@@ -72,9 +74,12 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
 
     private bool NeedsSubtitleWorkAt(long positionMicroseconds)
     {
-        if (_host.IsSubtitleDiscoveryPending || _host.Document.HasCompletedFileSubtitles) return false;
-        if (GenerateEnabled && !IsGenerationCoveredAt(positionMicroseconds)) return true;
-        return TranslateEnabled && !_translationCompleted;
+        if (_host.IsSubtitleDiscoveryPending) return false;
+        if (TranslateEnabled && !_translationCompleted) return true;
+        if (_host.Document.HasCompletedFileSubtitles) return false;
+        // Recovered cues were interrupted mid-run: always resume to fill the rest.
+        if (_host.Document.IsRecovered && GenerateEnabled) return true;
+        return GenerateEnabled && !IsGenerationCoveredAt(positionMicroseconds);
     }
 
     public void UpdateModes(bool generateEnabled, bool translateEnabled)
@@ -91,6 +96,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     public void OnDocumentChanged()
     {
         _pendingRetranslationIds.Clear();
+        _pendingRetranslateAll = false;
         _subtitleCoverage.Clear();
         _translationCompleted = false;
         _lastAutoFillStartMicroseconds = null;
@@ -102,12 +108,14 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     public void ResetForMedia()
     {
         _pendingRetranslationIds.Clear();
+        _pendingRetranslateAll = false;
         _subtitleCoverage.Clear();
         _translationCompleted = false;
         _autoFillScheduled = false;
         _autoFillCancelledByUser = false;
         _lastAutoFillStartMicroseconds = null;
         _completeSubtitleReady = false;
+        _lastRecoverySaveAt = DateTimeOffset.MinValue;
         _host.SetCompleteSubtitleExportState(false);
     }
 
@@ -129,22 +137,43 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         StartPipeline();
     }
 
+    /// <summary>
+    /// Single idempotent entry point for automatic captions after discovery/first
+    /// playback. Enables generation in Auto mode and safely resumes recovered cues.
+    /// </summary>
+    public bool TryStartAutomaticSubtitles()
+    {
+        if (_host.IsSubtitleDiscoveryPending) return false;
+        if (!GenerateEnabled) RequestSubtitleGeneration(true);
+        else StartPipeline(waitForMediaReady: true);
+        return true;
+    }
+
     public void RequestTranslation(bool enabled)
     {
         TranslateEnabled = enabled;
         _host.Settings.Llm.TranslateSubtitles = enabled;
         PublishFeatureState();
-        if (!enabled || _host.Document.HasCompletedFileSubtitles) return;
+        if (!enabled) return;
         _host.SetSubtitleDisplayMode(SubtitleDisplayMode.Translation, refreshOverlay: false);
         _translationCompleted = false;
+        if (_host.Document.ActiveTrack is { Cues.Count: > 0 })
+        {
+            // Existing cues (ASR output, imported files or edits) are translated in place.
+            // Never start ASR generation or replace the document just to translate them.
+            StartPipeline(translateExistingOnly: true);
+            return;
+        }
+        if (_host.Document.HasCompletedFileSubtitles) return;
         StartPipeline();
     }
 
     public void StartPipeline(long? requestedStartMicroseconds = null, bool waitForMediaReady = false,
-        bool continueExistingResults = false, long? endMicroseconds = null, bool isAutoFill = false)
+        bool continueExistingResults = false, long? endMicroseconds = null, bool isAutoFill = false,
+        bool translateExistingOnly = false)
     {
         var startMicroseconds = waitForMediaReady ? 0 : requestedStartMicroseconds ?? _host.CurrentPlaybackPositionMicroseconds;
-        if (!NeedsSubtitleWorkAt(startMicroseconds)) return;
+        if (!translateExistingOnly && !NeedsSubtitleWorkAt(startMicroseconds)) return;
         if (_pipelineTask is { IsCompleted: false } || _operationCancellation is not null) return;
         SetRetryableOperation(null);
         if (!isAutoFill)
@@ -152,13 +181,14 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             _lastAutoFillStartMicroseconds = null;
             _autoFillCancelledByUser = false;
         }
-        _pipelineTask = RunPipelineAsync(requestedStartMicroseconds, waitForMediaReady, continueExistingResults, endMicroseconds);
+        _pipelineTask = RunPipelineAsync(requestedStartMicroseconds, waitForMediaReady, continueExistingResults, endMicroseconds, translateExistingOnly);
     }
 
     public async Task CancelAsync()
     {
         CancelPendingSeekRestart();
         _pendingRetranslationIds.Clear();
+        _pendingRetranslateAll = false;
         _autoFillCancelledByUser = true;
         _autoFillScheduled = false;
         var operations = new[] { _pipelineTask, _summaryTask, _retranslationTask };
@@ -208,6 +238,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
     {
         CancelPendingSeekRestart();
         _pendingRetranslationIds.Clear();
+        _pendingRetranslateAll = false;
         if (_operationCancellation is null) return;
         var kind = _summaryTask is { IsCompleted: false } ? AiRetryOperationKind.Summary
             : _activeRetranslationIds is not null ? AiRetryOperationKind.Retranslation
@@ -322,7 +353,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         }
     }
 
-    private async Task RunPipelineAsync(long? requestedStartMicroseconds, bool waitForMediaReady, bool continueExistingResults, long? endMicroseconds)
+    private async Task RunPipelineAsync(long? requestedStartMicroseconds, bool waitForMediaReady, bool continueExistingResults, long? endMicroseconds, bool translateExistingOnly = false)
     {
         if (_operationCancellation is not null) return;
         // Hardware preset detection runs after the window is visible; do not read
@@ -330,19 +361,26 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         try { await _host.StartupPreparation.ConfigureAwait(true); }
         catch (Exception exception) { AppLog.Swallow(exception); }
         var startMicroseconds = waitForMediaReady ? 0 : requestedStartMicroseconds ?? _host.CurrentPlaybackPositionMicroseconds;
-        if (!NeedsSubtitleWorkAt(startMicroseconds)) return;
-        var generate = GenerateEnabled && !IsGenerationCoveredAt(startMicroseconds);
+        if (!translateExistingOnly && !NeedsSubtitleWorkAt(startMicroseconds)) return;
+        var hasCompletedFileSubtitles = _host.Document.HasCompletedFileSubtitles;
+        var generate = !translateExistingOnly && !hasCompletedFileSubtitles &&
+                       GenerateEnabled && (_host.Document.IsRecovered || !IsGenerationCoveredAt(startMicroseconds));
         var translate = TranslateEnabled && !_translationCompleted;
         if (!generate && !translate) return;
         var telemetryStarted = Stopwatch.StartNew();
         var telemetrySessionId = Guid.NewGuid().ToString("N");
         var telemetryErrorCode = (string?)null;
         var telemetryCancelled = false;
-        if (_playback.CurrentSource is not { } source ||
-            !File.Exists(source) && !(Uri.TryCreate(source, UriKind.Absolute, out var remoteUri) && remoteUri.Scheme is "http" or "https"))
+        var source = _playback.CurrentSource;
+        if (generate || waitForMediaReady)
         {
-            _host.SetStatus(L("AutomaticSubtitlesOpenMedia"));
-            return;
+            if (source is not { } currentSource ||
+                !File.Exists(currentSource) && !(Uri.TryCreate(currentSource, UriKind.Absolute, out var remoteUri) && remoteUri.Scheme is "http" or "https"))
+            {
+                _host.SetStatus(L("AutomaticSubtitlesOpenMedia"));
+                return;
+            }
+            source = currentSource;
         }
         if (generate && !File.Exists(Path.Combine(
                 AsrRuntimePaths.GetCrispAsrRuntimeDirectory(_host.Settings.Asr.CrispAsrRuntimeDirectory), "crispasr.dll")))
@@ -351,7 +389,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             return;
         }
         await AppLog.WriteAsync("info", "ai", "AI_PIPELINE_START",
-            FormattableString.Invariant($"start={startMicroseconds}us end={(endMicroseconds.HasValue ? endMicroseconds.Value.ToString() + "us" : "EOF")} generate={generate} translate={translate} preserve={continueExistingResults || requestedStartMicroseconds.HasValue && !waitForMediaReady}"));
+            FormattableString.Invariant($"start={startMicroseconds}us end={(endMicroseconds.HasValue ? endMicroseconds.Value.ToString() + "us" : "EOF")} generate={generate} translate={translate} preserve={continueExistingResults || requestedStartMicroseconds.HasValue && !waitForMediaReady} existingOnly={translateExistingOnly}"));
 
         _operationCancellation = new CancellationTokenSource();
         _generationRunning = generate;
@@ -372,19 +410,24 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 if (!string.Equals(_playback.CurrentSource, source, StringComparison.OrdinalIgnoreCase) ||
                     _playback.State is not (PlaybackState.Playing or PlaybackState.Paused)) return;
             }
-            if (!NeedsSubtitleWorkAt(startMicroseconds)) return;
-            var preserveExisting = continueExistingResults || requestedStartMicroseconds.HasValue && !waitForMediaReady;
+            if (translateExistingOnly)
+            {
+                if (!TranslateEnabled || _translationCompleted) return;
+            }
+            else if (!NeedsSubtitleWorkAt(startMicroseconds)) return;
+            var preserveExisting = continueExistingResults || requestedStartMicroseconds.HasValue && !waitForMediaReady ||
+                               _host.Document.IsRecovered;
             if (generate)
             {
-                if (!File.Exists(source) && _host.CurrentHttpHeaders is { Count: > 0 } headers)
+                if (!File.Exists(source!) && _host.CurrentHttpHeaders is { Count: > 0 } headers)
                 {
                     _host.SetStatus(L("StatusPreparingRemoteAsr"));
                     temporaryInput = await _remoteMediaDownloader.DownloadAsync(
-                        source, headers, _host.Settings.Network.Proxy, _host.Settings.Network.TimeoutSeconds, token,
+                        source!, headers, _host.Settings.Network.Proxy, _host.Settings.Network.TimeoutSeconds, token,
                         _host.CreateRemoteMediaHttpHandler());
                     source = temporaryInput;
                 }
-                _translationCompleted = await GenerateSubtitlesAsync(source, startMicroseconds, token, preserveExisting, endMicroseconds);
+                _translationCompleted = await GenerateSubtitlesAsync(source!, startMicroseconds, token, preserveExisting, endMicroseconds);
                 _generationRunning = false;
                 _translationRunning = false;
                 RefreshOperationMenus();
@@ -395,7 +438,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 _translationRunning = true;
                 RefreshOperationMenus();
                 _translationCompleted = await TranslateSubtitlesAsync(
-                    startMicroseconds, token, includeAllMissing: !generate || preserveExisting && !continueExistingResults);
+                    startMicroseconds, token,
+                    includeAllMissing: translateExistingOnly || !generate || preserveExisting && !continueExistingResults);
             }
             pipelineSucceeded = true;
         }
@@ -427,6 +471,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
             _translationRunning = false;
             _operationCancellation?.Dispose();
             _operationCancellation = null;
+            QueueRecoverySave(_host.Document, force: true);
             RefreshOperationMenus();
             RefreshCompletionState(announceComplete: pipelineSucceeded && GenerateEnabled);
             if (pipelineSucceeded && GenerateEnabled) ScheduleAutoFillIfNeeded();
@@ -441,20 +486,28 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
         var audio = AsrAudioTrackSelection.Resolve(source, audioTracks);
         var document = preserveExisting ? _host.Document : new SubtitleDocument();
         var track = document.EnsureTrack("srt");
-        if (string.IsNullOrWhiteSpace(track.Name)) track.Name = AsrModels.Get(_host.Settings.Asr.Model).DisplayName;
+        var settings = _host.Settings;
+        var runtimeDirectory = AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory);
+        var workerDirectory = AsrRuntimePaths.GetWorkerDirectory(runtimeDirectory);
+        var resolvedModel = AsrModelAvailability.ResolveForSettings(settings, workerDirectory);
+        if (string.IsNullOrWhiteSpace(track.Name)) track.Name = AsrModels.Get(resolvedModel.Effective).DisplayName;
         var generationStart = preserveExisting ? FindGenerationStartMicroseconds(track, startMicroseconds) : Math.Max(0, startMicroseconds);
         var translateGeneratedCues = TranslateEnabled;
 
         _host.SetStatus(L("StatusStartingAsr"));
-        var settings = _host.Settings;
-        var runtimeDirectory = AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory);
+        if (resolvedModel.FellBack)
+        {
+            await AppLog.WriteAsync("warning", "asr", "ASR_MODEL_FALLBACK",
+                $"requested={AsrModels.FileNameFor(resolvedModel.Requested)} effective={resolvedModel.ModelPath} " +
+                $"models={Path.Combine(workerDirectory, "models")}");
+        }
         await _asrEngine.StartAsync(runtimeDirectory, token);
         _host.SetStatus(L("StatusLoadingAsr"));
         var acceptingLoadProgress = true;
         var loadProgress = new Progress<AsrEvent>(update => { if (acceptingLoadProgress) UpdateAsrModelProgress(update); });
         try
         {
-            await _asrEngine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
+            await _asrEngine.LoadModelAsync(resolvedModel.ModelPath, null,
                 settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(),
                 settings.Asr.AlignerDevice, loadProgress, token);
         }
@@ -532,6 +585,7 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                     _subtitleCoverage.Add(generationStart, coveredEnd);
                     if (IsAlreadyGeneratedCue(track, segment)) return;
                     track.Cues.Add(cue);
+                    QueueRecoverySave(document);
                     translationQueue.Writer.TryWrite(cue);
                     _host.ScheduleGeneratedSubtitleUiRefresh();
                 }, document, token);
@@ -572,6 +626,8 @@ internal sealed partial class AiWorkflowController : IAsyncDisposable
                 _ = AppLog.WriteAsync("info", "asr", "SUBTITLE_TRACK_NORMALIZED",
                     FormattableString.Invariant($"input={normalization.InputCues} output={normalization.OutputCues} removed={normalization.RemovedCues} adjusted={normalization.AdjustedCues} reordered={normalization.Reordered}"));
             document.MarkDirty();
+            document.ClearRecovered();
+            QueueRecoverySave(document, force: true);
             _host.DrawTimeline();
             _host.ScheduleSubtitleOverlaySync(force: true);
             translationFinished = !translateGeneratedCues || track.Cues.All(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));

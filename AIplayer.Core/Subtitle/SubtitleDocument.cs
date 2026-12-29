@@ -17,6 +17,9 @@ public sealed class SubtitleDocument : INotifyPropertyChanged
     public ObservableCollection<SubtitleTrack> Tracks { get; } = [];
     public SubtitleTrack? ActiveTrack => Tracks.FirstOrDefault();
     public bool IsLoadedFromFile { get; internal set; }
+    // True when cues were restored from an interrupted ASR run. The first pipeline
+    // start must continue from these cues instead of replacing them.
+    public bool IsRecovered { get; private set; }
     public bool HasCompletedFileSubtitles => IsLoadedFromFile && ActiveTrack is { Cues.Count: > 0 };
     public bool IsDirty { get => _isDirty; private set { if (_isDirty == value) return; _isDirty = value; PropertyChanged?.Invoke(this, new(nameof(IsDirty))); } }
     public string? FilePath { get => _filePath; set { if (_filePath == value) return; _filePath = value; PropertyChanged?.Invoke(this, new(nameof(FilePath))); } }
@@ -77,7 +80,22 @@ public sealed class SubtitleDocument : INotifyPropertyChanged
     public void MarkSaved(string? path = null)
     {
         if (path is not null) FilePath = path;
+        IsRecovered = false;
         IsDirty = false;
+    }
+
+    public void MarkRecovered()
+    {
+        IsRecovered = true;
+        IsDirty = true;
+        PropertyChanged?.Invoke(this, new(nameof(IsRecovered)));
+    }
+
+    public void ClearRecovered()
+    {
+        if (!IsRecovered) return;
+        IsRecovered = false;
+        PropertyChanged?.Invoke(this, new(nameof(IsRecovered)));
     }
 
     public void MarkDirty() => IsDirty = true;

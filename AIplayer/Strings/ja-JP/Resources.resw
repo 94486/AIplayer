@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>ファイル</value></data><data name="PlaybackMenu.Title"><value>再生</value></data><data name="SubtitleMenu.Title"><value>字幕</value></data><data name="TranscriptMenu.Title"><value>文字起こし</value></data><data name="ViewMenu.Title"><value>表示</value></data><data name="ToolsMenu.Title"><value>ツール</value></data><data name="SettingsMenu.Title"><value>設定</value></data>
@@ -17,7 +17,7 @@
 <data name="HardwareDecoderSetting.Text"><value>ハードウェアデコーダー</value></data><data name="HdrOutputSetting.Text"><value>HDR出力</value></data><data name="RtxSetting.Text"><value>RTX Video Super Resolution</value></data><data name="DefaultVolumeSetting.Text"><value>既定の音量</value></data><data name="SeekIntervalSetting.Text"><value>シーク間隔 (秒)</value></data><data name="ToolbarIconSizeSetting.Text"><value>ツールバーアイコンのサイズ</value></data><data name="ToolbarIconSizeDefault"><value>標準</value></data><data name="ToolbarIconSizeLarge"><value>大</value></data>
   <data name="PlaybackAdvancedExpander.Header"><value>再生言語とレンダラー</value></data><data name="RendererSetting.Text"><value>レンダラー</value></data><data name="AudioLanguageSetting.Text"><value>既定の音声言語</value></data><data name="SubtitleLanguageSetting.Text"><value>既定の字幕言語</value></data>
   <data name="FontSetting.Text"><value>フォント</value></data><data name="FontSizeSetting.Text"><value>フォントサイズ</value></data><data name="MaxCueDurationSetting.Text"><value>字幕の最大時間</value></data><data name="SubtitleAdvancedExpander.Header"><value>字幕表示と分割</value></data><data name="TextColorSetting.Text"><value>文字色</value></data><data name="BackgroundColorSetting.Text"><value>背景色</value></data><data name="OutlineSetting.Text"><value>縁取り</value></data><data name="BottomMarginSetting.Text"><value>下余白</value></data><data name="EncodingSetting.Text"><value>文字コード</value></data><data name="MinCueDurationSetting.Text"><value>字幕の最小時間</value></data><data name="MaximumLinesSetting.Text"><value>最大行数</value></data><data name="TargetCharactersSetting.Text"><value>1行の目標文字数</value></data><data name="SilenceSplitSetting.Text"><value>無音分割 (秒)</value></data>
-  <data name="AsrModelSetting.Text"><value>モデルファイル</value></data><data name="AlignerSetting.Text"><value>ForcedAlignerモデル</value></data><data name="CrispAsrRuntimeSetting.Text"><value>CrispASRランタイムのパス</value></data><data name="DeviceSetting.Text"><value>デバイス</value></data><data name="PrecisionSetting.Text"><value>精度</value></data><data name="VadSetting.Content"><value>ネイティブ音声区間検出を使用</value></data><data name="AsrProcessingExpander.Header"><value>ASR処理</value></data><data name="ChunkDurationSetting.Text"><value>チャンク時間 (秒)</value></data>
+  <data name="AsrModelSetting.Text"><value>モデルファイル</value></data><data name="CrispAsrRuntimeSetting.Text"><value>CrispASRランタイムのパス</value></data><data name="DeviceSetting.Text"><value>デバイス</value></data><data name="PrecisionSetting.Text"><value>精度</value></data><data name="VadSetting.Content"><value>ネイティブ音声区間検出を使用</value></data><data name="AsrProcessingExpander.Header"><value>ASR処理</value></data><data name="ChunkDurationSetting.Text"><value>チャンク時間 (秒)</value></data>
   <data name="NetworkExpander.Header"><value>ネットワーク</value></data><data name="TimeoutSetting.Text"><value>タイムアウト (秒)</value></data><data name="ProxySetting.Text"><value>プロキシ</value></data><data name="ProxyInput.PlaceholderText" xml:space="preserve"><value>空欄時はシステム既定を使用</value></data><data name="CaptureExpander.Header"><value>キャプチャ既定値</value></data><data name="CameraIdSetting.Text"><value>カメラデバイスID</value></data><data name="MicrophoneIdSetting.Text"><value>マイクデバイスID</value></data><data name="WidthSetting.Text"><value>幅</value></data><data name="HeightSetting.Text"><value>高さ</value></data><data name="FrameRateSetting.Text"><value>フレームレート</value></data>
   <data name="ProviderSetting.Text"><value>プロバイダー</value></data><data name="ModelIdSetting.Text"><value>モデルID</value></data><data name="SyncModelsButton.Content"><value>モデルを同期</value></data><data name="ThinkingSetting.Text"><value>思考レベル</value></data><data name="ApiKeySetting.Text"><value>APIキー</value></data><data name="ApiKeyInput.PlaceholderText" xml:space="preserve"><value>Windows 資格情報マネージャーに保存</value></data><data name="TranslationLanguageSetting.Text"><value>翻訳先言語</value></data>
 <data name="CaptionSizeSetting.Text"><value>字幕サイズ</value></data><data name="CaptionTextColorSetting.Text"><value>字幕文字色</value></data><data name="CaptionBackgroundSetting.Text"><value>字幕背景色</value></data><data name="CaptionPositionSetting.Text"><value>字幕位置</value></data><data name="CaptionLinesSetting.Text"><value>字幕最大行数</value></data>
@@ -25,7 +25,7 @@
   <data name="StatusLibmpvReady"><value>待機中</value></data><data name="StatusPreparingDroppedMedia"><value>ドロップしたメディアを準備しています…</value></data><data name="StatusPlaybackUnavailable"><value>再生を利用できません — 診断で設定方法を確認してください</value></data><data name="OpenUrlTitle"><value>URLを開く</value></data><data name="OpenButton"><value>開く</value></data><data name="InvalidUrlTitle"><value>無効なURL</value></data><data name="InvalidUrlMessage"><value>完全なHTTPまたはHTTPSメディアURLを入力してください。</value></data><data name="ActionOpenMedia"><value>別のメディアを開く</value></data><data name="ActionLoadSubtitle"><value>別の字幕ファイルを読み込む</value></data><data name="PlaybackErrorTitle"><value>再生エラー</value></data>
   <data name="StatusAPoint"><value>A点: {0}</value></data><data name="StatusBMustFollowA"><value>B点はA点より後に設定してください。</value></data><data name="StatusAbRepeat"><value>A/Bリピート: {0} – {1}</value></data><data name="StatusAbCleared"><value>A/Bリピートを解除しました</value></data><data name="StatusSubtitlesLoaded"><value>字幕を{0}件読み込みました</value></data><data name="SubtitleErrorTitle"><value>字幕エラー</value></data><data name="SubRipFileType"><value>SubRip字幕</value></data><data name="WebVttFileType"><value>WebVTT字幕</value></data><data name="AssFileType"><value>Advanced SubStation Alpha</value></data><data name="StatusSaved"><value>{0} を保存しました</value></data><data name="StatusSavedStyleLoss"><value>{0} を保存しました — 保存先形式では一部のスタイルが失われる場合があります。</value></data><data name="SaveErrorTitle"><value>保存エラー</value></data><data name="StatusInvalidSubtitleTime"><value>字幕の終了時刻は0以上の開始時刻より後である必要があります。</value></data>
   <data name="ShiftSecondsHeader"><value>移動する秒数（負数で前へ）</value></data><data name="ShiftSubtitlesTitle"><value>字幕時刻を移動</value></data><data name="ShiftButton"><value>移動</value></data><data name="InvalidShiftTitle"><value>無効な時刻移動</value></data><data name="SubtitleSyncTitle"><value>字幕同期を調整</value></data><data name="SubtitleSyncOffsetHeader"><value>補正する秒数（正数で後へ）</value></data><data name="SubtitleSyncOffsetHint"><value>すべての字幕に補正値を適用します。負数で前へ、正数で後へ移動します。</value></data><data name="SyncToCurrentPositionButton"><value>選択した字幕を現在の再生位置に合わせる</value></data><data name="ApplySyncButton"><value>同期を適用</value></data><data name="SubtitleSyncInvalidValue"><value>有効な秒数を入力してください。</value></data><data name="PasteErrorTitle"><value>貼り付けエラー</value></data><data name="StatusCollectingDiagnostics"><value>診断情報を収集中…</value></data><data name="DiagnosticsTitle"><value>診断</value></data><data name="CloseButton"><value>閉じる</value></data><data name="ReadyText"><value>準備完了</value></data>
-<data name="AutomaticSubtitlesOpenMedia"><value>先にローカルファイルまたはHTTP/HTTPSメディアを開いてください。</value></data><data name="StatusPreparingRemoteAsr"><value>認証済みリモートメディアをASR用に準備中…</value></data><data name="StatusStartingAsr"><value>ASRワーカーを起動中…</value></data><data name="StatusLoadingAsr"><value>Qwen3-ASRを読み込み中…</value></data><data name="StatusPreparingAsrDownload"><value>{0}のダウンロードを準備中…</value></data><data name="StatusDownloadingAsrModel"><value>{0}をダウンロード中 {1:P0} ({2} / {3})</value></data><data name="StatusGeneratingSubtitles"><value>字幕を生成中 {0:P0}</value></data><data name="StatusGeneratingSubtitlesAndTranslating"><value>字幕を生成中 {0:P0} / 翻訳中 {1}/{2}</value></data><data name="StatusSubtitlesGeneratedAndTranslating"><value>字幕生成完了 / 翻訳中 {0}/{1}</value></data><data name="StatusSubtitlesAndTranslationComplete"><value>字幕生成完了 / 翻訳完了</value></data><data name="StatusGeneratedSubtitles"><value>字幕を{0}件生成しました</value></data><data name="StatusSubtitleGenerationCancelled"><value>字幕生成をキャンセルしました</value></data>
+<data name="AutomaticSubtitlesOpenMedia"><value>先にローカルファイルまたはHTTP/HTTPSメディアを開いてください。</value></data><data name="StatusPreparingRemoteAsr"><value>認証済みリモートメディアをASR用に準備中…</value></data><data name="StatusStartingAsr"><value>ASRワーカーを起動中…</value></data><data name="StatusLoadingAsr"><value>音声認識モデルを読み込み中…</value></data><data name="StatusPreparingAsrDownload"><value>{0}のダウンロードを準備中…</value></data><data name="StatusDownloadingAsrModel"><value>{0}をダウンロード中 {1:P0} ({2} / {3})</value></data><data name="StatusGeneratingSubtitles"><value>字幕を生成中 {0:P0}</value></data><data name="StatusGeneratingSubtitlesAndTranslating"><value>字幕を生成中 {0:P0} / 翻訳中 {1}/{2}</value></data><data name="StatusSubtitlesGeneratedAndTranslating"><value>字幕生成完了 / 翻訳中 {0}/{1}</value></data><data name="StatusSubtitlesAndTranslationComplete"><value>字幕生成完了 / 翻訳完了</value></data><data name="StatusGeneratedSubtitles"><value>字幕を{0}件生成しました</value></data><data name="StatusSubtitleGenerationCancelled"><value>字幕生成をキャンセルしました</value></data>
   <data name="TranslationTitle"><value>翻訳</value></data><data name="SummaryTitle"><value>要約</value></data><data name="LoadSubtitlesFirst"><value>先に字幕を読み込むか生成してください。</value></data><data name="LlmModelMissingTitle"><value>LLMモデルが未設定です</value></data><data name="LlmModelMissingMessage"><value>環境設定でプロバイダーとモデルIDを設定してください。</value></data><data name="TranslateButton"><value>翻訳</value></data><data name="StatusTranslating"><value>翻訳中 {0}/{1}</value></data><data name="StatusTranslated"><value>字幕を{0}件翻訳しました</value></data><data name="StatusTranslationCancelled"><value>翻訳をキャンセルしました</value></data><data name="SummaryStyleHeader"><value>要約形式</value></data><data name="SummarizeTranscriptTitle"><value>文字起こしを要約</value></data><data name="SummarizeButton"><value>要約</value></data><data name="StatusSummarizing"><value>要約中 {0:P0}</value></data><data name="TranscriptSummaryTitle"><value>文字起こしの要約</value></data><data name="StatusSummaryComplete"><value>要約完了</value></data><data name="StatusSummaryCancelled"><value>要約をキャンセルしました</value></data>
   <data name="StatusAddedFavorite"><value>お気に入りに追加しました</value></data><data name="StatusAddedFavoriteFolder"><value>フォルダーをお気に入りに追加しました: {0}</value></data><data name="RemoveFavoriteButton"><value>お気に入りから削除</value></data><data name="WebDavServerMissingTitle"><value>WebDAVサーバーがありません</value></data><data name="FavoriteServerMissingMessage"><value>このお気に入りで使用したサーバーは設定されていません。</value></data><data name="RecentServerMissingMessage"><value>この最近の項目で使用したサーバーは設定されていません。</value></data><data name="FolderUnavailableTitle"><value>フォルダーを利用できません</value></data><data name="NoRecentMediaText"><value>最近のメディアはありません</value></data><data name="ClearRecentHistoryText"><value>再生履歴を消去</value></data><data name="StatusRecentHistoryCleared"><value>再生履歴を消去しました</value></data><data name="RecentHistoryClearedMessage"><value>最近の項目と再生位置を削除しました。</value></data><data name="RecentHistoryClearFailedMessage"><value>再生履歴を消去できませんでした: {0}</value></data><data name="UnsavedChangesTitle"><value>未保存の字幕変更</value></data><data name="UnsavedChangesCloseMessage"><value>閉じる前に字幕の変更を保存しますか？</value></data><data name="UnsavedChangesActionMessage"><value>{0}前に字幕の変更を保存しますか？</value></data><data name="SaveButtonText"><value>保存</value></data><data name="DiscardButton"><value>破棄</value></data><data name="CancelButtonText"><value>キャンセル</value></data><data name="OkButton"><value>OK</value></data>
   <data name="CameraDevicesFound"><value>カメラ{0}台、マイク{1}台が見つかりました。</value></data><data name="DeviceErrorTitle"><value>デバイスエラー</value></data><data name="StartPreviewText"><value>プレビュー開始</value></data><data name="StopPreviewText"><value>プレビュー停止</value></data><data name="CameraPreviewTitle"><value>カメラプレビュー</value></data><data name="DefaultCameraText"><value>既定のカメラ</value></data><data name="CameraPermissionTitle"><value>カメラのアクセスが拒否されました</value></data><data name="CameraPermissionMessage"><value>Windowsのプライバシーとセキュリティ設定でカメラへのアクセスを許可してください。</value></data><data name="CameraErrorTitle"><value>カメラエラー</value></data><data name="StartRecordingText"><value>録画開始</value></data><data name="StopRecordingText"><value>録画停止</value></data><data name="CaptureSavedTitle"><value>キャプチャを保存しました</value></data><data name="CaptureSavedMessage"><value>カメラ録画を停止してファイルを確定しました。</value></data><data name="RecordingTitle"><value>録画中</value></data><data name="RecordingIndicatorText"><value>REC</value></data><data name="CaptureErrorTitle"><value>キャプチャエラー</value></data><data name="CameraFormatTitle"><value>カメラ形式</value></data><data name="CameraFormatErrorTitle"><value>カメラ形式エラー</value></data><data name="StartCaptionsText"><value>リアルタイム字幕開始</value></data><data name="StopCaptionsText"><value>リアルタイム字幕停止</value></data><data name="LiveCaptionsTitle"><value>リアルタイム字幕</value></data><data name="ListeningMessage"><value>聞き取り中…</value></data><data name="MicrophonePermissionTitle"><value>マイクのアクセスが拒否されました</value></data><data name="MicrophonePermissionMessage"><value>Windowsのプライバシーとセキュリティ設定でマイクへのアクセスを許可してください。</value></data><data name="LiveAsrErrorTitle"><value>リアルタイムASRエラー</value></data>
@@ -127,7 +127,7 @@
   <data name="FileAssociationsSelectionRequiredMessage"><value>拡張子を1つ以上選択してください。</value></data>
   <data name="DefaultAppsOpenFailedMessage"><value>Windowsの既定のアプリ設定を開けませんでした。</value></data>
   <data name="AsrInstallationHeading.Text"><value>音声認識のインストール</value></data>
-  <data name="AsrInstallationDescription.Text"><value>CrispASR ランタイム、FFmpeg、Q4 音声認識モデル（Qwen3-ASR 1.7B Q4_K_M と Parakeet TDT 0.6B v3 Q4_K_M）、Qwen3 強制アライナー、VoxNexus 翻訳モデルを下の asr-worker フォルダーにインストールします。既存のコンポーネントはスキップされます。</value></data>
+  <data name="AsrInstallationDescription.Text"><value>CrispASR ランタイム、FFmpeg、Cohere Transcribe 2.0 2B Q4_K と Qwen3-ASR 1.7B Q4_K_M の音声認識モデル、Parakeet TDT 0.6B v3 Q4_K_M、VoxNexus 翻訳モデルを下の asr-worker フォルダーにインストールします。既存のコンポーネントはスキップされます。</value></data>
   <data name="AsrWorkerFolderSetting.Text"><value>asr-worker フォルダー</value></data>
   <data name="AsrWorkerFolderInput.PlaceholderText" xml:space="preserve"><value>空欄時は実行ファイル横の asr-worker フォルダーを使用</value></data>
   <data name="BrowseAsrWorkerFolderButton.Content"><value>参照…</value></data>
@@ -192,7 +192,7 @@
 <data name="DictationReady"><value>準備完了：別のアプリの入力欄をクリックしてから話してください。</value></data>
 <data name="DictationStopped"><value>音声入力を停止しました。</value></data>
 <data name="DictationInputFailed"><value>対象アプリに認識したテキストを入力できませんでした。</value></data>
-  <data name="AsrRuntimeSelectionDescription.Text"><value>Auto は利用可能な GPU を使用し、Cpu は音声認識を CPU で実行します。精度は GGUF モデルで決まります。強制アラインメントのデバイスは自動選択されます。</value></data>
+  <data name="AsrRuntimeSelectionDescription.Text"><value>Auto は利用可能な GPU を使用し、Cpu は音声認識を CPU で実行します。精度は GGUF モデルで決まり、単語タイムスタンプはモデルに内蔵されています。</value></data>
   <data name="BatchSubtitles.Text" xml:space="preserve"><value>字幕を一括生成…</value></data>
   <data name="BatchWindowTitle" xml:space="preserve"><value>字幕のバッチ処理</value></data>
   <data name="BatchHeading.Text" xml:space="preserve"><value>字幕のバッチ処理</value></data>
@@ -268,7 +268,7 @@ SHA-256: {3}
   <data name="OsdSeekTarget" xml:space="preserve"><value>シーク: {0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕オフセット: {0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>バッファリング中…</value></data>
-  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>オフラインパックをインポート…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>オフラインパック / モデルパックをインポート…</value></data>
   <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>オフラインリソースパックを確認中…</value></data>
   <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>既存ファイルを検証中…</value></data>
   <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>既存ファイルを検証中：{0}</value></data>
@@ -277,6 +277,7 @@ SHA-256: {3}
   <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>インポートを完了中…</value></data>
   <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>オフラインリソースパックの準備完了</value></data>
   <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>ランタイムとモデルが {0} に準備されました。</value></data>
+  <data name="OfflinePackModelPackCompleteDetail" xml:space="preserve"><value>選択したモデルが {0} に準備されました。</value></data>
   <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>オフラインリソースパックのインポートをキャンセルしました</value></data>
   <data name="OfflinePackFailedTitle" xml:space="preserve"><value>オフラインリソースパックのインポートエラー</value></data>
   <data name="OfflinePackFailedMessage" xml:space="preserve"><value>オフラインリソースパックのインポートに失敗しました</value></data>
@@ -298,29 +299,28 @@ SHA-256: {3}
   <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>ランタイムは常にインストールされます。音声認識エンジンを選ぶと、対応する補助モデルも自動で選択されます。</value></data>
   <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>パック版 {0} · アーカイブ内 {1} ファイル · 展開後 {2}&#10;保存先: {3}</value></data>
   <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>コアランタイム（CrispASR、FFmpeg、VoxNexus）: {0} ファイル（{1}）、常に検証してインストールします。</value></data>
+  <data name="OfflinePackModelPackSubtitle" xml:space="preserve"><value>任意モデルパックはモデルファイルのみを含み、ランタイムは変更しません。追加するモデルを選択してください。</value></data>
+  <data name="OfflinePackModelPackSummary" xml:space="preserve"><value>モデルパック版 {0} · アーカイブ内 {1} ファイル · 展開後 {2}&#10;保存先: {3}</value></data>
+  <data name="OfflinePackModelPackDetail" xml:space="preserve"><value>任意モデルパック: 選択したモデルのみをインストールし、ランタイムには触れません。SHA-256 検証に合格した既存ファイルはスキップされます。</value></data>
   <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>音声認識エンジン</value></data>
-  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>補助モデル</value></data>
   <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>翻訳エンジン</value></data>
-  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>多言語と中国語方言の精度を優先。12 GB 以上の VRAM を推奨します。</value></data>
-  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>軽量な既定モデル。8 GB GPU と CPU のみの環境に推奨します。</value></data>
+  <data name="OfflinePackModelQwen17Title"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelCohere2BTitle"><value>Cohere Transcribe 2.0 2B · Q4_K</value></data>
+  <data name="OfflinePackModelCohere2BDescription"><value>14 言語対応で中国語標準語と多言語の精度を優先。8 GB 以上の VRAM に推奨します。</value></data>
+  <data name="OfflinePackModelQwen17Description"><value>30 言語と中国語方言に対応する多言語 ASR。Cohere 2B の代わりにインポートできます。</value></data>
+  <data name="OfflinePackModelParakeetDescription"><value>25 の欧州言語に対応し、TDT が単語タイムスタンプを生成。追加のアライナー不要でメモリ使用量も最小です。</value></data>
   <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
-  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 の欧州言語に対応し、TDT が単語タイムスタンプを生成。アライナー不要でメモリ使用量も最小です。</value></data>
-  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 ForcedAligner 0.6B · Q8_0</value></data>
-  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Qwen3-ASR の単語時刻補助モデル。Qwen3-ASR を選ぶと自動でインポートされます。</value></data>
   <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
   <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>既定のオフライン翻訳モデル。文脈を考慮して文単位で翻訳します。</value></data>
   <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>このパックには含まれません（後でオンラインインストール可能）</value></data>
-  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>このパックには Qwen3 アライナーがありません</value></data>
   <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>インストール済み（検証後にスキップ）</value></data>
   <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>インストール予定</value></data>
   <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>この PC の推奨</value></data>
-  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>Qwen3-ASR に合わせて自動選択</value></data>
   <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>この PC の推奨を選択</value></data>
   <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>利用可能なものをすべて選択</value></data>
   <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>{0} モデルを選択（補助 {1} を含む）· {2} ファイル · {3}</value></data>
   <data name="OfflinePackSelectionHint" xml:space="preserve"><value>常にインストールされる {0} のランタイムを含みます。SHA-256 検証に合格した既存ファイルはスキップされます。</value></data>
+  <data name="OfflinePackModelPackSelectionHint" xml:space="preserve"><value>選択したモデルのみをインストールします。SHA-256 検証に合格した既存ファイルはスキップされます。</value></data>
   <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>インポートするモデルを 1 つ以上選択してください。</value></data>
   <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>選択項目をインポート（{0} ファイル）</value></data>
   <data name="OfflinePackErrorSelection" xml:space="preserve"><value>選択したモデルが無効です: {0}</value></data>
@@ -362,9 +362,9 @@ SHA-256: {3}
   <data name="SettingsOptionPositionTop" xml:space="preserve"><value>上部</value></data>
   <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>中央</value></data>
   <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>下部</value></data>
-  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>30 言語と 22 の中国語方言に対応。強制アラインメントで単語単位のタイムスタンプを生成します。</value></data>
-  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>8 GB の GPU と CPU フォールバック向けの軽量多言語 Qwen3-ASR。Qwen3 強制アライナーを使用します。</value></data>
-  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>25 の欧州言語に対応し、言語を自動判別。単語単位のタイムスタンプを内蔵し、アライナー不要です。</value></data>
+  <data name="AsrModelDescriptionCohere2B"><value>14 言語（中国語標準語・英語・日本語・韓国語を含む）に対応し、単語タイムスタンプを内蔵。追加のアライナーは不要です。</value></data>
+  <data name="AsrModelDescriptionQwen17B"><value>Qwen3-ASR 1.7B は 30 言語と中国語方言に対応し、セグメント単位のタイムスタンプと自動文分割を出力します。独立したアライナーは不要です。</value></data>
+  <data name="AsrModelDescriptionParakeet"><value>25 の欧州言語に対応し、言語を自動判別。単語タイムスタンプを内蔵し、追加のアライナーは不要です。</value></data>
   <data name="AbRepeatMenu.Text" xml:space="preserve"><value>A-B リピート</value></data>
   <data name="PlayerModeLabel.Content" xml:space="preserve"><value>プレーヤー</value></data>
   <data name="SubtitleEditModeLabel.Content" xml:space="preserve"><value>字幕編集</value></data>
@@ -391,8 +391,7 @@ SHA-256: {3}
   <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>基本</value></data>
   <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>詳細</value></data>
   <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>診断</value></data>
-  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>アライナー デバイス</value></data>
-  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>音声認識に合わせる</value></data>
+  
   <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>実行状態と診断</value></data>
   <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>実際に使用中のバックエンド、メモリ使用量、最近のパフォーマンス記録を表示します。</value></data>
   <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>更新</value></data>
@@ -402,7 +401,6 @@ SHA-256: {3}
   <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU メモリ：{0} MiB（使用中 {1} MiB、空き {2} MiB）</value></data>
   <data name="DiagnosticsNoGpu" xml:space="preserve"><value>NVIDIA GPU のメモリ情報は取得できません</value></data>
   <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>音声認識：{0}（{1}）</value></data>
-  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>アライナー：{0}</value></data>
   <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>翻訳：{0}（{1}、{2} ワーカー）</value></data>
   <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>プロセス メモリ：ワーキング セット {0} MiB、プライベート {1} MiB</value></data>
   <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>フォールバック理由：{0}</value></data>
@@ -427,7 +425,6 @@ SHA-256: {3}
   <data name="AiRuntimeWorking" xml:space="preserve"><value>実行中</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>準備完了</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>待機中</value></data>
-  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>アライナー</value></data>
   <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>未読み込み</value></data>
   <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI 実行状態</value></data>
   <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU メモリ：{0} MiB（使用中 {1}、空き {2}）</value></data>
@@ -438,6 +435,7 @@ SHA-256: {3}
   <data name="ErrorAsrModelMissing" xml:space="preserve"><value>音声認識モデルが見つかりません。設定でオフライン リソース パックをインポートするか、モデル パスを確認してください。</value></data>
   <data name="ErrorAsrModelFormat" xml:space="preserve"><value>音声認識モデルの形式が未対応か破損しています。オフライン リソース パックを再インポートしてください。</value></data>
   <data name="ErrorAsrLoad" xml:space="preserve"><value>音声認識モデルを読み込めません。GPU またはメモリの空き容量を確認して再試行してください。</value></data>
+  <data name="ErrorAsrLoadBackend" xml:space="preserve"><value>音声認識ランタイムの読み込みに失敗しました。GPU ドライバー、CUDA ランタイム、または実行ファイルが不完全な可能性があります。Logs\app.jsonl の詳細を確認してください。</value></data>
   <data name="ErrorAsrConfiguration" xml:space="preserve"><value>選択した音声認識デバイスまたは精度は使用できません。デバイス設定を変更するか自動選択を使用してください。</value></data>
   <data name="ErrorAsrTranscribe" xml:space="preserve"><value>音声認識の処理に失敗しました。音声ファイルを確認して再試行してください。</value></data>
   <data name="ErrorAsrGeneric" xml:space="preserve"><value>音声認識に失敗しました。再試行するか診断情報を確認してください。</value></data>
@@ -482,4 +480,32 @@ SHA-256: {3}
   <data name="TimelineMenuEdit" xml:space="preserve"><value>字幕テキストを編集</value></data>
   <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
   <data name="TitleBarAuthor.Text" xml:space="preserve"><value>制作者：略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>自動</value></data>
+  <data name="TranslateExistingSubtitles.Text" xml:space="preserve"><value>既存の字幕を翻訳</value></data>
+  <data name="SetupGuideTitle" xml:space="preserve"><value>初回起動：オフラインリソースが未準備です</value></data>
+  <data name="SetupGuideMessage" xml:space="preserve"><value>次のオフラインコンポーネントが見つかりません。動画の再生はできますが、字幕生成やオフライン翻訳の前にリソースが必要です：
+
+{0}
+
+「設定 → 音声 → オフラインパックをインポート」から追加し、保存先は AIplayer.exe と同じフォルダの asr-worker にしてください。</value></data>
+  <data name="SetupGuideOpenSettings" xml:space="preserve"><value>設定を開いてインポート</value></data>
+  <data name="SetupGuideContinue" xml:space="preserve"><value>プレーヤーとして使う</value></data>
+  <data name="TranslationQualitySetting.Text" xml:space="preserve"><value>翻訳品質</value></data>
+  <data name="TranslationQualityFast" xml:space="preserve"><value>高速（文脈少なめ・長尺向け）</value></data>
+  <data name="TranslationQualityBalanced" xml:space="preserve"><value>バランス（既定）</value></data>
+  <data name="TranslationQualityQuality" xml:space="preserve"><value>高品質（文脈多め）</value></data>
+  <data name="CheckSubtitleQuality.Text" xml:space="preserve"><value>字幕品質を確認…</value></data>
+  <data name="SubtitleQualityTitle" xml:space="preserve"><value>字幕品質チェック</value></data>
+  <data name="SubtitleQualityClean" xml:space="preserve"><value>明らかな問題は見つかりませんでした。タイミング・訳文・行長の検査に合格しています。</value></data>
+  <data name="SubtitleQualitySummary" xml:space="preserve"><value>{0} 件の問題が見つかりました：訳文なし {1}、タイミング {2}、重複 {3}、テキスト {4}。</value></data>
+  <data name="SubtitleQualityIssueFormat" xml:space="preserve"><value>#{0} {1} · {2}（{3}）</value></data>
+  <data name="SubtitleQualityIssueEmptyOriginal" xml:space="preserve"><value>原文が空です</value></data>
+  <data name="SubtitleQualityIssueMissingTranslation" xml:space="preserve"><value>訳文なし</value></data>
+  <data name="SubtitleQualityIssueInvalidTiming" xml:space="preserve"><value>タイミング無効</value></data>
+  <data name="SubtitleQualityIssueOverlap" xml:space="preserve"><value>前の字幕と重複</value></data>
+  <data name="SubtitleQualityIssueTooFast" xml:space="preserve"><value>表示が速すぎる</value></data>
+  <data name="SubtitleQualityIssueTooLong" xml:space="preserve"><value>1 行が長すぎる</value></data>
+  <data name="SubtitleQualityMore" xml:space="preserve"><value>…他 {0} 件は省略</value></data>
+  <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>前回中断した字幕を復元しました（{0} 件）。認識を自動で続行します</value></data>
+  <data name="AiRuntimeTimestampsNative"><value>単語タイムスタンプ内蔵</value></data>
+  <data name="AiRuntimeTimestampsSegment"><value>セグメントタイムスタンプ内蔵</value></data>
 </root>

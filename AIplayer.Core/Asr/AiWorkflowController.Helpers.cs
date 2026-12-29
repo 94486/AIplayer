@@ -18,7 +18,7 @@ internal sealed partial class AiWorkflowController
     {
         if (update.Stage == "download" && update.Progress is { } progress)
         {
-            var model = update.Message ?? "Qwen3-ASR";
+            var model = update.Message ?? "ASR";
             var modelProgress = update.ModelProgress ?? progress;
             _host.SetStatus(update.TotalBytes is > 0 && update.DownloadedBytes is { } downloaded
                 ? F("StatusDownloadingAsrModel", model, modelProgress, FormatDownloadSize(downloaded), FormatDownloadSize(update.TotalBytes.Value))
@@ -171,6 +171,37 @@ internal sealed partial class AiWorkflowController
         finally
         {
             if (!handedOff) _autoFillScheduled = false;
+        }
+    }
+
+    private void QueueRecoverySave(SubtitleDocument document, bool force = false)
+    {
+        void Apply()
+        {
+            if (!ReferenceEquals(_host.Document, document) || document.IsLoadedFromFile ||
+                document.ActiveTrack is not { Cues.Count: > 0 }) return;
+            var source = _playback.CurrentSource;
+            if (!SubtitleRecoveryStore.IsLocalMediaPath(source)) return;
+            var now = DateTimeOffset.UtcNow;
+            if (!force && now - _lastRecoverySaveAt < TimeSpan.FromSeconds(2)) return;
+            _lastRecoverySaveAt = now;
+            var snapshot = SubtitleRecoveryStore.CreateSnapshot(source!, document.ActiveTrack);
+            if (snapshot is not null) _ = SaveRecoverySnapshotAsync(source!, snapshot);
+        }
+        if (_host.IsOnUiThread) Apply();
+        else _host.PostToUi(Apply, AiUiPriority.Low);
+    }
+
+    private static async Task SaveRecoverySnapshotAsync(string source, SubtitleRecoverySnapshot snapshot)
+    {
+        try
+        {
+            await SubtitleRecoveryStore.SaveSnapshotAsync(source, snapshot).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException swallowed) { AppLog.Swallow(swallowed); }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("warning", "subtitle", "SUBTITLE_RECOVERY_SAVE_ERROR", exception.Message, exception);
         }
     }
 

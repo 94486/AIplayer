@@ -84,7 +84,7 @@ public sealed class ServicesTests : IDisposable
         Assert.NotNull(loaded.Window);
         Assert.Equal(1280, loaded.Window.Width);
         Assert.Equal(AsrSettings.DefaultModelId, loaded.Asr.ModelPath);
-        Assert.Equal(AsrSettings.DefaultAlignerId, loaded.Asr.AlignerPath);
+        Assert.Null(loaded.Asr.AlignerPath);
         Assert.Equal("Ctrl+Shift+S", loaded.General.Shortcuts[ShortcutActions.SaveSubtitleAs]);
         Assert.Equal("Enter", loaded.General.Shortcuts[ShortcutActions.Fullscreen]);
         Assert.Equal("V", loaded.General.Shortcuts[ShortcutActions.ToggleSubtitles]);

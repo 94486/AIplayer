@@ -132,8 +132,14 @@ namespace AIplayer
                 var hardware = await Task.Run(HardwareCapabilityService.Detect).ConfigureAwait(false);
                 var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
                 bool Installed(AsrModelChoice choice) =>
-                    File.Exists(System.IO.Path.Combine(workerDirectory, "models", AsrModels.FileNameFor(choice)));
+                    AsrModelAvailability.IsModelFilePresent(
+                        System.IO.Path.Combine(workerDirectory, "models"),
+                        AsrModels.FileNameFor(choice));
                 var voxGpuBackend = VoxNexusRuntimePaths.HasGpuBackend(settings.Llm.VoxNexusRuntimeDirectory);
+                var hardwareChanged = DevicePresetService.IsHardwareChanged(settings.DevicePreset, hardware);
+                var previousGpu = settings.DevicePreset.GpuName;
+                var previousVram = settings.DevicePreset.VramMegabytes;
+                var previousCuda = settings.DevicePreset.CudaAvailable;
                 var changed = DevicePresetService.ApplyRecommended(
                     settings,
                     hardware,
@@ -141,10 +147,11 @@ namespace AIplayer
                     voxNexusGpuBackendAvailable: voxGpuBackend);
                 if (!changed) return;
                 await settingsService.SaveAsync(settings).ConfigureAwait(false);
-                await AppLog.WriteAsync("info", "hardware", "DEVICE_PRESET_APPLIED",
+                await AppLog.WriteAsync("info", "hardware",
+                    hardwareChanged ? "DEVICE_PRESET_REAPPLIED_ON_HARDWARE_CHANGE" : "DEVICE_PRESET_APPLIED",
                     $"gpu={hardware.GpuName ?? "none"} vram={hardware.VramLabel} cuda={hardware.CudaAvailable} tier={settings.DevicePreset.Tier} " +
                     $"asr={settings.Asr.Model} device={settings.Asr.Device} vox={settings.Llm.VoxNexusAcceleration} " +
-                    $"voxGpuBackend={voxGpuBackend}").ConfigureAwait(false);
+                    $"voxGpuBackend={voxGpuBackend} previousGpu={previousGpu ?? "none"} previousVramMb={previousVram} previousCuda={previousCuda}").ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
             {
@@ -218,6 +225,17 @@ namespace AIplayer
                 var launchSource = GetLaunchSource();
                 var settings = _startupSettings;
                 AsrRuntimePaths.SetWorkerDirectory(settings.Asr.WorkerDirectory);
+                var preflight = PortablePreflight.Check(settings);
+                if (preflight.IsHealthy)
+                {
+                    _ = AppLog.WriteAsync("info", "portable", "PORTABLE_PREFLIGHT_OK",
+                        $"worker={AsrRuntimePaths.WorkerDirectory} model={settings.Asr.Model}");
+                }
+                else
+                {
+                    _ = AppLog.WriteAsync("warning", "portable", "PORTABLE_PREFLIGHT_WARNING",
+                        preflight.Summary);
+                }
                 UiFontService.Apply(settings.General.UiFontFamily);
                 StartupProfiler.Mark("localization-apply-start");
                 LocalizationService.Apply(settings.General.Language);

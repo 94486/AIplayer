@@ -18,9 +18,9 @@ public static class ThreadBudget
     public static int Cores => Math.Max(2, Environment.ProcessorCount);
 
     /// <summary>
-    /// ASR worker threads. Qwen3-ASR and Parakeet both create native ggml worker
-    /// threads. On GPU only a few host threads are used; on CPU leave headroom
-    /// for mpv and for a CPU translation worker running next to ASR.
+    /// ASR worker threads. Cohere Transcribe 2.0, Qwen3-ASR 1.7B and Parakeet create native
+    /// ggml worker threads. On GPU only a few host threads are used; on CPU leave
+    /// headroom for mpv and for a CPU translation worker running next to ASR.
     /// </summary>
     public static int AsrThreads(AsrModelKind kind, bool asrOnGpu, bool translationActive, bool translationOnGpu) =>
         AsrThreads(Cores, kind, asrOnGpu, translationActive, translationOnGpu);
@@ -33,8 +33,8 @@ public static class ThreadBudget
         var cpuTranslation = translationActive && !translationOnGpu;
         var raw = kind == AsrModelKind.Parakeet
             ? cpuTranslation ? 4 : cores >= 8 ? 6 : cores >= 6 ? 4 : Math.Clamp(cores - 1, 1, 4)
-            // Qwen3-ASR 1.7B has a heavier encoder; give it half of an 8+ core
-            // desktop CPU even next to a CPU translator (still leaving headroom).
+            // Cohere Transcribe 2.0 has a heavier audio encoder; give it (and Qwen3-ASR) half of an
+            // 8+ core desktop CPU even next to a CPU translator (still leaving headroom).
             : cpuTranslation ? Math.Clamp(cores / 2, 2, 4) : cores >= 6 ? 4 : Math.Clamp(cores - 1, 1, 4);
         // Leave at least one core for the player/UI while CPU translation runs.
         var maximum = cpuTranslation ? Math.Max(1, cores - 1) : cores;

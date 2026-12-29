@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using AIplayer.Settings;
 
 namespace AIplayer.Diagnostics;
 
@@ -199,8 +202,60 @@ public static class PerformanceTelemetry
                 lock (Gate)
                 {
                     if (File.Exists(LogPath)) File.Copy(LogPath, Path.Combine(target, "performance.jsonl"), true);
-                    if (File.Exists(AppLog.CurrentPath)) File.Copy(AppLog.CurrentPath, Path.Combine(target, "app.jsonl"), true);
+                    if (File.Exists(AppLog.CurrentPath))
+                    {
+                        // Keep diagnostic codes and errors, but never ship local media paths.
+                        var lines = File.ReadLines(AppLog.CurrentPath).Select(RedactLogLine);
+                        File.WriteAllLines(Path.Combine(target, "app.jsonl"), lines);
+                    }
                 }
+                var settings = SettingsService.CreateDefault().Load();
+                var preflight = PortablePreflight.Check(settings);
+                var summary = new
+                {
+                    GeneratedAtUtc = DateTimeOffset.UtcNow,
+                    AppVersion = typeof(PerformanceTelemetry).Assembly.GetName().Version?.ToString() ?? "unknown",
+                    OperatingSystem = RuntimeInformation.OSDescription,
+                    Framework = RuntimeInformation.FrameworkDescription,
+                    Hardware = new
+                    {
+                        settings.DevicePreset.GpuName,
+                        settings.DevicePreset.VramMegabytes,
+                        settings.DevicePreset.CudaAvailable,
+                        settings.DevicePreset.Tier
+                    },
+                    Asr = new
+                    {
+                        Model = settings.Asr.Model.ToString(),
+                        settings.Asr.Device,
+                        settings.Asr.AlignerDevice,
+                        settings.Asr.Language,
+                        PlaybackCaptions = settings.Asr.PlaybackCaptions.ToString()
+                    },
+                    Translation = new
+                    {
+                        settings.Llm.Provider,
+                        settings.Llm.Model,
+                        Engine = settings.Llm.TranslationEngine.ToString(),
+                        Quality = settings.Llm.TranslationQuality.ToString(),
+                        TargetLanguage = settings.Llm.TranslationLanguage,
+                        settings.Llm.VoxNexusAcceleration
+                    },
+                    Preflight = new
+                    {
+                        Healthy = preflight.IsHealthy,
+                        Issues = preflight.Issues.Select(issue => new { issue.Component, issue.Path }).ToArray()
+                    },
+                    Privacy = "Settings are summarized, not copied. API keys are omitted and local paths in app.jsonl are redacted."
+                };
+                File.WriteAllText(Path.Combine(target, "summary.json"),
+                    JsonSerializer.Serialize(summary, SummaryJsonOptions));
+                File.WriteAllText(Path.Combine(target, "README.txt"),
+                    "AIplayer diagnostics bundle\n" +
+                    "summary.json: app version, hardware/model/runtime summary and preflight issues.\n" +
+                    "performance.jsonl: RTF/memory/session metrics (no media names).\n" +
+                    "app.jsonl: diagnostic log with absolute paths redacted.\n" +
+                    "No media files, settings.json or API keys are included.\n");
                 return target;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
@@ -209,6 +264,14 @@ public static class PerformanceTelemetry
             }
         });
     }
+
+    private static readonly JsonSerializerOptions SummaryJsonOptions = new() { WriteIndented = true };
+
+    private static readonly Regex AbsolutePathPattern = new(
+        @"(?:[A-Za-z]:\\[^\s""']+|file:///[^\s""']+)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static string RedactLogLine(string line) => AbsolutePathPattern.Replace(line, "<path>");
 
     private static bool ShouldSample(ref long lastTick)
     {

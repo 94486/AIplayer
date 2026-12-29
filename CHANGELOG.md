@@ -2,7 +2,80 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格记录重要变更；版本号与 `AIplayer/Package.appxmanifest` 保持一致。
 
-## [Unreleased]
+## [3.5.1] - 2026-12-28
+
+### 修复
+
+- 整体梳理测试中的一致性修正：关于页“开源鸣谢”补列 Qwen3-ASR 1.7B（Apache-2.0）；ASR 加载状态四语言文案改为通用“语音识别模型”，不再固定显示 Cohere；诊断摘要区分 Cohere/Parakeet 词级时间戳与 Qwen3-ASR 1.7B 段级时间戳；在线下载与实时字幕的兜底模型名改为通用 ASR；`AsrWorkerClient.LoadModelAsync` 将 0 字节模型文件按缺失处理（`MODEL_NOT_FOUND`）而不是进入格式校验。
+- 新增回归测试：0 字节模型被可用性检查拒绝；Qwen 风格单字时间戳下长中文段落可按标点/长度拆成多条字幕（测试总数 464）。
+- 3.5.1 重新打包 lite 程序包并覆盖升级本机便携目录；离线资源包 v2.0.0（Cohere 2B / Qwen3-ASR 1.7B）内容不变，继续配套使用。
+
+## [3.5.0] - 2026-12-28
+
+### 变更
+
+- **语音识别改为两种可自由选择导入的离线方案**：
+  - 最终组合为 **Cohere Transcribe 2.0 2B Q4_K + Parakeet TDT 0.6B v3** 或 **Qwen3-ASR 1.7B Q4_K_M + Parakeet TDT 0.6B v3**；彻底停用 Qwen3-ASR 0.6B 与 Cohere Nano，并继续移除 Qwen3 ForcedAligner 模型、设置项与资源包依赖。CrispASR 运行时升级到 **v0.8.61**（同时支持 `cohere_v2` 与 `qwen3` 后端）。
+  - 默认预设：≥8 GB NVIDIA 使用 Cohere 2B CUDA，小显存/CPU 也默认 Cohere 2B（CPU 或由显存治理器降级）；仅导入 Qwen 包时启动时自动切换到 Qwen3-ASR 1.7B，无需手动更改配置。
+  - 显存治理更新：Cohere 2B 估算 3800 MiB、Qwen3-ASR 1.7B 估算 5200 MiB、Parakeet 1500 MiB（另加 512 MiB 余量）；可用显存不足时自动把 ASR 降到 CPU 并记录原因。
+  - 缺失所选模型时的回退顺序：Cohere 2B ↔ Qwen3-ASR 1.7B 两个多语言主模型优先互备，Parakeet 作为第三级回退；不再因缺模型直接 `MODEL_NOT_FOUND` 无字幕。
+  - Qwen3-ASR 1.7B 在 CrispASR 中只提供段级时间戳，字幕分段对无词级时间的段按 CJK 单字 / 拉丁词均匀分配时间并保持标点切句与长度折行，避免整段 30 秒变成一条超长字幕。
+  - 旧配置兼容：`AsrModelChoiceJsonConverter` 可读取旧 `Qwen3Asr17B` / `Qwen3Asr06B` 与数字 0/1/2；旧 1.7B 保留为 Qwen3-ASR 1.7B，旧 0.6B 与 Cohere Nano 迁移到 Cohere 2B。schema 仍为 18，迁移时清空对齐器字段、按路径保留 Qwen 1.7B / 重置旧硬件预设标记。
+- **两份二选一的离线资源包 v2.0.0（开箱即用）**：
+  - `AIplayer-resource-pack-cohere-2b-v2.0.0-win-x64.zip`：CrispASR v0.8.61 CUDA 运行时、FFmpeg、Cohere 2B、Parakeet、VoxNexus。
+  - `AIplayer-resource-pack-qwen3-1.7b-v2.0.0-win-x64.zip`：同一运行时与 FFmpeg、Qwen3-ASR 1.7B、Parakeet、VoxNexus。
+  - 两份资源包均包含 `pack.json`（含 `variant` 标记）、完整运行时与翻译模型，用户可按需任选其一导入；之后也可再导入另一份并切换主模型。模型选择对话框同步改为 Cohere 2B / Qwen3-ASR 1.7B / Parakeet / VoxNexus，包内没有的主模型标为“缺失”，默认勾选包内可用模型。
+  - `dependencies.json`（models 3.1.0）、`ModelIntegrity`、便携预检、在线安装下载流程、打包校验脚本与文档统一更新；旧 v1.x 资源包与旧 Qwen 模型包不适用于 3.5.0。
+- **界面与本地化**：
+  - 设置页移除对齐器设备/路径/状态项，模型说明与加速摘要改为 Cohere 2B / Qwen3-ASR 1.7B / Parakeet；四语言资源同步（中/英/日/韩），Nano 文案替换为 Qwen3-ASR 1.7B。
+  - 「关于 → 开源鸣谢」Cohere Transcribe 2.0 与 Qwen3-ASR 1.7B 条目均为 Apache-2.0。
+- **验证**：Debug 全量构建 0 警告 0 错误；全量单元测试 463 项全部通过（含旧枚举 JSON 兼容、schema 18 迁移、Cohere/Qwen/Parakeet GGUF 识别、双主模型回退、VRAM 预算与 Qwen 段级时间戳 CJK 切分测试）。Tesla T10 16 GB 实测：Cohere 2B Q4_K CUDA 对 29.3 s 英文样本 0.749 s（RTF ≈ 0.026，词级时间戳）；Qwen3-ASR 1.7B Q4_K_M CUDA 1.239 s（RTF ≈ 0.042，段级时间戳，50 词文本）；Parakeet CUDA 0.343 s 兼容正常。lite 程序包 UI 冒烟与资源包导入验证见 `docs/PACKAGE_VERIFICATION.md`。
+
+## [3.4.0] - 2026-12-28
+
+### 新增与改进
+
+- **首次使用与自动识别稳定性（P0）**：
+  - 启动时若便携预检发现缺失 ASR 模型、对齐器、CrispASR、FFmpeg 或 VoxNexus 资源，显示“首次使用：离线资源未就绪”引导对话框，可直接打开“设置 → 语音 → 导入离线资源包”；选择“仅用播放器”会记住本次缺失组合签名，只有缺失项变化时才再次提醒。
+  - 自动字幕触发统一为幂等入口：`Auto` 模式或已打开转写开关时，字幕发现完成（包括暂停状态）与进入播放都会检查并启动；静音/暂停后恢复、同一文件重新打开不再漏触发，重复事件不会重复启动流水线。新增 `TryStartAutomaticSubtitles` 作为 `AiWorkflowController` 唯一自动入口。
+  - 新增 `SubtitleRecoveryStore`：识别过程中每 2 秒节流写入媒体旁边的 `<文件名>.aiplayer.partial.json`（原子写入，记录原文/译文/时间轴与媒体指纹）；异常退出或取消后重新打开同一媒体会自动恢复字幕并继续补齐剩余片段，正常保存/导出后自动清理恢复文件。
+- **翻译质量与校对（P1）**：
+  - 设置页“翻译质量”新增 `快速 / 均衡（默认）/ 高质量` 三档：`快速` 减少上下文（2 句）并增大批次，`高质量` 增加上下文（8 句）并缩小批次，`均衡` 保持 5 句；播放、批量、实时字幕与系统字幕窗口统一读取该设置。
+  - 「字幕」菜单新增「检查字幕质量…」，运行 `SubtitleQualityService` 并列出缺译文、无效时间、重叠、语速过快、单行过长与空原文的子句编号、时间与详情（最多显示 12 条并汇总其余数量）。
+  - 双语字幕显示/导出沿用现有第一等能力：`原文 / 译文 / 双语` 三模式、双语 SRT/ASS 完整导出与批量翻译保持可用，本次补充文档与回归测试说明。
+- **诊断与评测（P2）**：
+  - 诊断导出升级为脱敏诊断包：`summary.json` 汇总版本、系统、硬件、ASR/翻译/预检状态；`performance.jsonl` 保留 RTF/内存指标；`app.jsonl` 对盘符绝对路径与 `file:///` 路径做 `<path>` 脱敏；不复制 `settings.json`、API Key 或媒体文件。
+  - 新增 `SubtitleEvaluationMetrics`（字符错误率 CER + 时间戳 MAE）与固定回归样本 `tests/fixtures/evaluation/baseline-zh-cn.json`；`scripts/evaluate-quality.ps1` 可运行基线校验，作为后续真实语料评测的固定入口。
+  - 保持播放器边界：不引入网盘、在线影视、账号体系或云端翻译。
+
+## [3.3.1] - 2026-12-27
+
+### 变更
+
+- **便携自愈与跨设备适配**：
+  - `settings.json` 中的程序目录路径一律存为相对可执行文件的路径；`CrispAsrRuntimeDirectory` 改为运行时派生并停止写入配置，`WorkerDirectory`、`VoxNexusRuntimeDirectory`、`VoxNexusModelPath`、`DefaultFolder`、`CaptureFolder` 的失效绝对路径自动清空并记录 `SETTINGS_STALE_*_FALLBACK`，相对路径统一按 exe 所在目录解析。
+  - `DevicePresetService` 检测 GPU 名称/显存/CUDA 可用性快照变化时自动重套新硬件推荐预设并清除旧机器的手动标记（记录 `DEVICE_PRESET_REAPPLIED_ON_HARDWARE_CHANGE`），避免从 12 GB 机器拷贝的 `1.7B + CUDA` 配置在 8 GB 机器上触发显存不足；同一硬件仍保留用户手动选择。
+  - 语音识别加载前通过 `AsrModelAvailability` 检查文件与 Qwen3 强制对齐器，缺少所选模型时按显存档位自动回退到已安装且可用的模型（8 GB/CPU 优先 0.6B → Parakeet → 1.7B，12 GB+ 优先 1.7B → 0.6B → Parakeet），记录 `ASR_MODEL_FALLBACK`，避免 `MODEL_NOT_FOUND` 导致无字幕。
+  - 启动时运行 `PortablePreflight` 检查 CrispASR、FFmpeg、ASR 模型/对齐器、VoxNexus 运行时与模型，写入 `PORTABLE_PREFLIGHT_OK` / `PORTABLE_PREFLIGHT_WARNING` 日志。
+- **错误提示与打包校验**：
+  - 新增 `ModelLoadErrorClassifier`，区分显存/内存不足（`MODEL_LOAD_OOM` → `ErrorAsrLoad`）与 GPU/驱动/运行库加载失败（`MODEL_LOAD_BACKEND` → 新增四语言 `ErrorAsrLoadBackend`），不再把所有模型加载失败都提示成“显存或内存不足”。
+  - `package-portable.ps1` 在压缩前强制拒绝 `settings.json`、`recent.json`、`Logs/`、`Cache/` 与临时文件，防止个人配置再次混入分发包。
+  - 新增 6 项单元测试（设置相对路径与派生字段不落盘、相对 worker 解析、硬件变化重套预设、模型/对齐器回退、错误分类、便携自检），全量单元测试 455/455 通过。
+
+## [3.3.0] - 2026-12-25
+
+### 变更
+
+- **离线资源包拆分 Qwen3-ASR 1.7B 为可选模型包**：
+  - `dependencies.json` 为 `Qwen3-ASR-1.7B-Q4_K_M.gguf` 增加 `modelPack: "qwen3-asr-1.7b"` 标记；`scripts/package-resource-pack.ps1` 跳过带标记的条目，默认包版本升至 `1.2.0`（24 个文件：完整运行时 + 4 个模型）。
+  - 新增 `scripts/package-model-pack.ps1`，按 `modelPack` 标记单独生成只含模型文件的 `kind="asr-model"` 模型包（`AIplayer-model-pack-qwen3-asr-1.7b-v1.0.0-win-x64.zip`），同样按 `dependencies.json` 校验字节数与 SHA-256 并生成 `.sha256`。
+  - `OfflinePackService` 支持导入 `kind="asr-model"` 可选模型包：只允许 `asr-worker/models/` 下的钉定模型文件，只写模型、不触碰运行时；主资源包继续支持缺少模型的旧包，`ImportAsync` 选择导入逻辑不变。
+  - 设置页「语音识别」导入入口改为「导入离线资源包 / 模型包…」，模型选择对话框对模型包只列出包内模型并默认全选，四语言文案同步；新增模型包导入/校验单元测试。
+- **播放界面翻译语种与已有字幕批量翻译**：
+  - 播放控制栏翻译开关右侧新增紧凑的翻译目标语言下拉框，选择后立即生效并持久化，同时与已打开的设置窗口保持同步。
+  - 翻译开关会对已有字幕（ASR 生成结果、已加载的字幕文件）直接批量翻译缺失译文，不再被“已加载字幕文件”状态拦截，也不会为翻译而重新识别或替换字幕文档；加载字幕时若翻译开关已开启则自动翻译。
+  - 切换翻译目标语言时自动批量重译全部已有字幕（翻译开关开启时同步切换为译文显示），无需逐条手动编辑；「转写」菜单新增「翻译现有字幕」批量入口，补齐缺失译文或已全部翻译时整体重译。四语言文案同步，新增 3 项单元测试。
+- **便携目录迁移路径自动回退**：`SettingsService` 加载/保存设置时检查运行时绝对路径，`Asr.WorkerDirectory`、`Llm.VoxNexusRuntimeDirectory` 指向的目录不存在或 `Llm.VoxNexusModelPath` 的绝对模型文件不存在时自动清空并记录警告日志，回退到 exe 同级 `asr-worker` 默认路径，避免绿色目录拷贝到其他目录/设备后仍查找旧机器路径而找不到识别模型；新增 2 项单元测试，全量单元测试 449/449 通过。
 
 ## [3.2.0] - 2026-12-25
 

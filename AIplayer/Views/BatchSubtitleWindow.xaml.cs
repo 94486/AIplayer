@@ -38,7 +38,8 @@ public sealed partial class BatchSubtitleWindow : Window
             AppTheme.Light => ElementTheme.Light, AppTheme.Dark => ElementTheme.Dark, _ => ElementTheme.Default
         };
         UiFontService.Apply(settings.General.UiFontFamily, Root);
-        TranslationText.Text = F("BatchTranslationSettings", settings.Llm.Provider, settings.Llm.Model ?? "—", settings.Llm.TranslationLanguage);
+        TranslationText.Text = F("BatchTranslationSettings", settings.Llm.Provider, settings.Llm.Model ?? "—",
+            $"{settings.Llm.TranslationLanguage} · {L("TranslationQuality" + settings.Llm.TranslationQuality)}");
         FileList.ItemsSource = _files;
         _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(WindowNative.GetWindowHandle(this)));
         _appWindow.Resize(new SizeInt32(1200, 960));
@@ -153,12 +154,13 @@ public sealed partial class BatchSubtitleWindow : Window
         {
             var settings = await SettingsService.CreateDefault().LoadAsync(token);
             // Batch jobs always use the configured local ASR model and text LLM.
-            TranslationText.Text = F("BatchTranslationSettings", settings.Llm.Provider, settings.Llm.Model ?? "—", settings.Llm.TranslationLanguage);
+            TranslationText.Text = F("BatchTranslationSettings", settings.Llm.Provider, settings.Llm.Model ?? "—",
+                $"{settings.Llm.TranslationLanguage} · {L("TranslationQuality" + settings.Llm.TranslationQuality)}");
             if (translate && string.IsNullOrWhiteSpace(settings.Llm.Model)) throw new InvalidOperationException(L("LlmModelMissingMessage"));
             var provider = translate ? new LlmProviderFactory(new WindowsCredentialService()).Create(settings.Llm) : null;
             using var disposable = provider as IDisposable;
             var translator = provider is null ? null : new LlmService(provider, settings.Llm.Model!, settings.Llm.ThinkingLevel, settings.Llm.TranslationEngine,
-                AIplayer.Llm.TranslationGlossary.Parse(settings.Llm.Glossary));
+                AIplayer.Llm.TranslationGlossary.Parse(settings.Llm.Glossary), settings.Llm.TranslationQuality);
             await using var engine = new AsrWorkerClient();
             var progress = new InlineProgress<BatchSubtitleUpdate>(update => DispatcherQueue.TryEnqueue(() =>
             {

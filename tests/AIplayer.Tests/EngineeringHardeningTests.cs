@@ -9,8 +9,8 @@ namespace AIplayer.Tests;
 public sealed class ModelIntegrityTests
 {
     [Theory]
+    [InlineData("cohere-transcribe-2-q4_k.gguf", 1_251_917_792L, "1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960")]
     [InlineData("Qwen3-ASR-1.7B-Q4_K_M.gguf", 1_607_208_832L, "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626")]
-    [InlineData("qwen3-forced-aligner-0.6b-q8_0.gguf", 985_594_624L, "539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636")]
     [InlineData("parakeet-tdt-0.6b-v3-Q4_K_M.gguf", 417_894_912L, "addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1")]
     [InlineData("VoxNexus-MT-0.6B-Q4_0.gguf", 362_850_848L, "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97")]
     public void FindReturnsPinnedIdentity(string fileName, long bytes, string sha256)
@@ -24,7 +24,7 @@ public sealed class ModelIntegrityTests
     [Fact]
     public void FindAcceptsFullPathsAndRejectsUnknownOrNull()
     {
-        Assert.Equal(ModelIntegrity.Find(AsrModels.Qwen3FileName), ModelIntegrity.Find(@"D:\asr-worker\models\" + AsrModels.Qwen3FileName));
+        Assert.Equal(ModelIntegrity.Find(AsrModels.Cohere2BFileName), ModelIntegrity.Find(@"D:\asr-worker\models\" + AsrModels.Cohere2BFileName));
         Assert.Equal(ModelIntegrity.Find(VoxNexusRuntimePaths.ModelFileName), ModelIntegrity.Find("/models/" + VoxNexusRuntimePaths.ModelFileName));
         Assert.Null(ModelIntegrity.Find("not-a-pinned-model.gguf"));
         Assert.Null(ModelIntegrity.Find(""));

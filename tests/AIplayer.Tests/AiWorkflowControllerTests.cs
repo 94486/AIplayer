@@ -199,6 +199,102 @@ public sealed class AiWorkflowControllerTests
     }
 
     [Fact]
+    public async Task RequestTranslationTranslatesLoadedSubtitleFileWithoutReplacingIt()
+    {
+        using var media = new TempMedia();
+        await using var server = new MockChatServer((_, prompt) => Task.FromResult(BuildTranslationReply(prompt, "译文:")));
+        var host = CreateHost();
+        host.Settings.Llm.Provider = "Ollama";
+        host.Settings.Llm.Model = "mock-model";
+        host.Settings.Llm.TranslationLanguage = "Chinese";
+        host.Settings.Llm.BaseUrl = server.BaseUri.ToString();
+        host.Document.IsLoadedFromFile = true;
+        var document = host.Document;
+        var track = document.EnsureTrack("srt");
+        var cueA = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 1_000_000, Text = "Hello" };
+        var cueB = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 2_000_000, Text = "World" };
+        track.Cues.Add(cueA);
+        track.Cues.Add(cueB);
+        var playback = new FakePlayback { CurrentSource = media.FilePath, Duration = TimeSpan.FromSeconds(2), State = PlaybackState.Paused };
+        var controller = new AiWorkflowController(host, playback, generateEnabled: false, translateEnabled: false);
+
+        controller.RequestTranslation(true);
+
+        await WaitUntilAsync(() => cueA.TranslatedText == "译文:Hello" && cueB.TranslatedText == "译文:World", 15_000);
+        await WaitUntilAsync(() => host.LastOperationRunning == false, 10_000);
+        Assert.Same(document, host.Document);
+        Assert.Equal(2, document.ActiveTrack!.Cues.Count);
+        Assert.Equal(SubtitleDisplayMode.Translation, host.DisplayModes[^1]);
+        Assert.Equal(1, server.RequestCount);
+        await DrainTelemetryAsync();
+    }
+
+    [Fact]
+    public async Task ChangingTranslationLanguageRetranslatesAllExistingCues()
+    {
+        using var media = new TempMedia();
+        await using var server = new MockChatServer((_, prompt) =>
+        {
+            var prefix = prompt.Contains("Japanese", StringComparison.Ordinal) ? "日本語:" : "中文:";
+            return Task.FromResult(BuildTranslationReply(prompt, prefix));
+        });
+        var host = CreateHost();
+        host.Settings.Llm.Provider = "Ollama";
+        host.Settings.Llm.Model = "mock-model";
+        host.Settings.Llm.TranslationLanguage = "Chinese";
+        host.Settings.Llm.BaseUrl = server.BaseUri.ToString();
+        var track = host.Document.EnsureTrack("srt");
+        var cueA = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 1_000_000, Text = "Hello" };
+        var cueB = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 2_000_000, Text = "World" };
+        track.Cues.Add(cueA);
+        track.Cues.Add(cueB);
+        var playback = new FakePlayback { CurrentSource = media.FilePath, Duration = TimeSpan.FromSeconds(2), State = PlaybackState.Paused };
+        var controller = new AiWorkflowController(host, playback, generateEnabled: false, translateEnabled: false);
+        controller.RequestTranslation(true);
+        await WaitUntilAsync(() => cueA.TranslatedText == "中文:Hello" && cueB.TranslatedText == "中文:World", 15_000);
+        await WaitUntilAsync(() => host.LastOperationRunning == false, 10_000);
+
+        host.Settings.Llm.TranslationLanguage = "Japanese";
+        controller.OnTranslationLanguageChanged();
+
+        await WaitUntilAsync(() => cueA.TranslatedText == "日本語:Hello" && cueB.TranslatedText == "日本語:World", 15_000);
+        await WaitUntilAsync(() => host.LastOperationRunning == false, 10_000);
+        Assert.Equal(2, server.RequestCount);
+        Assert.All(track.Cues, cue => Assert.StartsWith("日本語:", cue.TranslatedText));
+        await DrainTelemetryAsync();
+    }
+
+    [Fact]
+    public async Task TranslateAllCuesTranslatesLoadedSubtitlesWhenToggleIsOff()
+    {
+        using var media = new TempMedia();
+        await using var server = new MockChatServer((_, prompt) => Task.FromResult(BuildTranslationReply(prompt, "译:")));
+        var host = CreateHost();
+        host.Settings.Llm.Provider = "Ollama";
+        host.Settings.Llm.Model = "mock-model";
+        host.Settings.Llm.TranslationLanguage = "Chinese";
+        host.Settings.Llm.BaseUrl = server.BaseUri.ToString();
+        host.Document.IsLoadedFromFile = true;
+        var track = host.Document.EnsureTrack("srt");
+        var cueA = new SubtitleCue { StartMicroseconds = 0, EndMicroseconds = 1_000_000, Text = "Alpha" };
+        var cueB = new SubtitleCue { StartMicroseconds = 1_000_000, EndMicroseconds = 2_000_000, Text = "Beta" };
+        track.Cues.Add(cueA);
+        track.Cues.Add(cueB);
+        var playback = new FakePlayback { CurrentSource = media.FilePath, Duration = TimeSpan.FromSeconds(2), State = PlaybackState.Paused };
+        var controller = new AiWorkflowController(host, playback, generateEnabled: false, translateEnabled: false);
+
+        await controller.TranslateAllCuesAsync();
+
+        await WaitUntilAsync(() => host.LastOperationRunning == false, 10_000);
+        Assert.Equal("译:Alpha", cueA.TranslatedText);
+        Assert.Equal("译:Beta", cueB.TranslatedText);
+        Assert.False(controller.TranslateEnabled);
+        Assert.Equal(SubtitleDisplayMode.Translation, host.DisplayModes[^1]);
+        Assert.Equal(1, server.RequestCount);
+        await DrainTelemetryAsync();
+    }
+
+    [Fact]
     public async Task RetranslationSkipsStaleSourceWritesAndDrainsQueuedCuesOnce()
     {
         using var media = new TempMedia();

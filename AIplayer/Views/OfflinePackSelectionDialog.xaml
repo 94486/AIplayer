@@ -55,7 +55,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="6" Margin="0,0,0,4">
-            <TextBlock x:Uid="OfflinePackSelectSubtitle" Text="Runtime files are always installed. Selecting an engine also selects its companion model." Style="{StaticResource PackOptionDescriptionStyle}" />
+            <TextBlock x:Name="SubtitleText" x:Uid="OfflinePackSelectSubtitle" Text="Runtime files are always installed. Choose one or more speech recognition and translation models." Style="{StaticResource PackOptionDescriptionStyle}" />
             <Border Padding="12,9" CornerRadius="10" Background="{ThemeResource RightPanelSubtleFillBrush}">
                 <StackPanel Spacing="3">
                     <TextBlock x:Name="PackSummaryText" FontSize="12" TextWrapping="Wrap" />
@@ -66,7 +66,7 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,2,8,0">
             <StackPanel>
-                <TextBlock x:Uid="OfflinePackSectionAsr" Text="Speech recognition engines" Style="{StaticResource PackSectionTitleStyle}" />
+                <TextBlock x:Name="AsrSectionTitle" x:Uid="OfflinePackSectionAsr" Text="Speech recognition engines" Style="{StaticResource PackSectionTitleStyle}" />
                 <ItemsControl x:Name="AsrOptionsList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -90,31 +90,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock x:Uid="OfflinePackSectionCompanion" Text="Companion models" Style="{StaticResource PackSectionTitleStyle}" />
-                <ItemsControl x:Name="CompanionOptionsList">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource PackOptionCardStyle}" Background="{ThemeResource RightPanelSubtleFillBrush}">
-                                <Grid ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <CheckBox IsChecked="{Binding IsSelected, Mode=OneWay}" IsEnabled="False" MinWidth="0" Padding="0" VerticalAlignment="Top" AutomationProperties.Name="{Binding Title}" />
-                                    <StackPanel Grid.Column="1" Spacing="3">
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource PackOptionTitleStyle}" />
-                                        <TextBlock Text="{Binding Description}" Style="{StaticResource PackOptionDescriptionStyle}" />
-                                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource PackOptionMetaStyle}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource PackOptionSizeStyle}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock x:Uid="OfflinePackSectionTranslation" Text="Translation engine" Style="{StaticResource PackSectionTitleStyle}" />
+                <TextBlock x:Name="TranslationSectionTitle" x:Uid="OfflinePackSectionTranslation" Text="Translation engine" Style="{StaticResource PackSectionTitleStyle}" />
                 <ItemsControl x:Name="TranslationOptionsList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

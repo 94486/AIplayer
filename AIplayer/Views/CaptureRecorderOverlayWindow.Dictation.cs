@@ -54,8 +54,8 @@ public sealed partial class CaptureRecorderOverlayWindow
             try
             {
                 await _dictationAsr.LoadModelAsync(
-                    _settings.Asr.ModelPath ?? AsrSettings.DefaultModelId,
-                    _settings.Asr.AlignerPath,
+                    AsrModels.ResolvePath(_settings.Asr.Model),
+                    null,
                     _settings.Asr.Device.ToString(),
                     _settings.Asr.Precision.ToString(),
                     progress);

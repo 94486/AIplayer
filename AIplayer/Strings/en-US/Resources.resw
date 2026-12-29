@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>File</value></data><data name="PlaybackMenu.Title"><value>Playback</value></data><data name="SubtitleMenu.Title"><value>Subtitle</value></data><data name="TranscriptMenu.Title"><value>Transcript</value></data><data name="ViewMenu.Title"><value>View</value></data><data name="ToolsMenu.Title"><value>Tools</value></data><data name="SettingsMenu.Title"><value>Settings</value></data>
@@ -17,7 +17,7 @@
 <data name="HardwareDecoderSetting.Text"><value>Hardware decoder</value></data><data name="HdrOutputSetting.Text"><value>HDR output</value></data><data name="RtxSetting.Text"><value>RTX Video Super Resolution</value></data><data name="DefaultVolumeSetting.Text"><value>Default volume</value></data><data name="SeekIntervalSetting.Text"><value>Seek interval (seconds)</value></data><data name="ToolbarIconSizeSetting.Text"><value>Toolbar icon size</value></data><data name="ToolbarIconSizeDefault"><value>Default</value></data><data name="ToolbarIconSizeLarge"><value>Large</value></data>
   <data name="PlaybackAdvancedExpander.Header"><value>Playback languages and renderer</value></data><data name="RendererSetting.Text"><value>Renderer</value></data><data name="AudioLanguageSetting.Text"><value>Default audio language</value></data><data name="SubtitleLanguageSetting.Text"><value>Default subtitle language</value></data>
   <data name="FontSetting.Text"><value>Font</value></data><data name="FontSizeSetting.Text"><value>Font size</value></data><data name="MaxCueDurationSetting.Text"><value>Maximum cue duration</value></data><data name="SubtitleAdvancedExpander.Header"><value>Subtitle appearance and segmentation</value></data><data name="TextColorSetting.Text"><value>Text color</value></data><data name="BackgroundColorSetting.Text"><value>Background color</value></data><data name="OutlineSetting.Text"><value>Outline</value></data><data name="BottomMarginSetting.Text"><value>Bottom margin</value></data><data name="EncodingSetting.Text"><value>Encoding</value></data><data name="MinCueDurationSetting.Text"><value>Minimum cue duration</value></data><data name="MaximumLinesSetting.Text"><value>Maximum lines</value></data><data name="TargetCharactersSetting.Text"><value>Target characters/line</value></data><data name="SilenceSplitSetting.Text"><value>Silence split (seconds)</value></data>
-  <data name="AsrModelSetting.Text"><value>Model file</value></data><data name="AlignerSetting.Text"><value>ForcedAligner model</value></data><data name="CrispAsrRuntimeSetting.Text"><value>CrispASR runtime directory</value></data><data name="DeviceSetting.Text"><value>Device</value></data><data name="PrecisionSetting.Text"><value>Precision</value></data><data name="VadSetting.Content"><value>Use native speech gate</value></data><data name="AsrProcessingExpander.Header"><value>ASR processing</value></data><data name="ChunkDurationSetting.Text"><value>Chunk duration (seconds)</value></data>
+  <data name="AsrModelSetting.Text"><value>Model file</value></data><data name="CrispAsrRuntimeSetting.Text"><value>CrispASR runtime directory</value></data><data name="DeviceSetting.Text"><value>Device</value></data><data name="PrecisionSetting.Text"><value>Precision</value></data><data name="VadSetting.Content"><value>Use native speech gate</value></data><data name="AsrProcessingExpander.Header"><value>ASR processing</value></data><data name="ChunkDurationSetting.Text"><value>Chunk duration (seconds)</value></data>
   <data name="NetworkExpander.Header"><value>Network</value></data><data name="TimeoutSetting.Text"><value>Timeout (seconds)</value></data><data name="ProxySetting.Text"><value>Proxy</value></data><data name="ProxyInput.PlaceholderText" xml:space="preserve"><value>System default when empty</value></data><data name="CaptureExpander.Header"><value>Capture defaults</value></data><data name="CameraIdSetting.Text"><value>Camera device id</value></data><data name="MicrophoneIdSetting.Text"><value>Microphone device id</value></data><data name="WidthSetting.Text"><value>Width</value></data><data name="HeightSetting.Text"><value>Height</value></data><data name="FrameRateSetting.Text"><value>Frame rate</value></data>
   <data name="ProviderSetting.Text"><value>Provider</value></data><data name="ModelIdSetting.Text"><value>Model id</value></data><data name="SyncModelsButton.Content"><value>Sync models</value></data><data name="ThinkingSetting.Text"><value>Thinking level</value></data><data name="ApiKeySetting.Text"><value>API key</value></data><data name="ApiKeyInput.PlaceholderText" xml:space="preserve"><value>Stored in Windows Credential Manager</value></data><data name="TranslationLanguageSetting.Text"><value>Translation language</value></data>
 <data name="CaptionSizeSetting.Text"><value>Caption size</value></data><data name="CaptionTextColorSetting.Text"><value>Caption text color</value></data><data name="CaptionBackgroundSetting.Text"><value>Caption background</value></data><data name="CaptionPositionSetting.Text"><value>Caption position</value></data><data name="CaptionLinesSetting.Text"><value>Caption maximum lines</value></data>
@@ -25,7 +25,7 @@
   <data name="StatusLibmpvReady"><value>Ready</value></data><data name="StatusPreparingDroppedMedia"><value>Preparing dropped media…</value></data><data name="StatusPlaybackUnavailable"><value>Playback unavailable — open Diagnostics for setup help</value></data><data name="OpenUrlTitle"><value>Open URL</value></data><data name="OpenButton"><value>Open</value></data><data name="InvalidUrlTitle"><value>Invalid URL</value></data><data name="InvalidUrlMessage"><value>Enter an absolute HTTP or HTTPS media URL.</value></data><data name="ActionOpenMedia"><value>opening another media item</value></data><data name="ActionLoadSubtitle"><value>loading another subtitle file</value></data><data name="PlaybackErrorTitle"><value>Playback error</value></data>
   <data name="StatusAPoint"><value>A point: {0}</value></data><data name="StatusBMustFollowA"><value>B point must be after A.</value></data><data name="StatusAbRepeat"><value>A/B repeat: {0} – {1}</value></data><data name="StatusAbCleared"><value>A/B repeat cleared</value></data><data name="StatusSubtitlesLoaded"><value>Loaded {0} subtitles</value></data><data name="SubtitleErrorTitle"><value>Subtitle error</value></data><data name="SubRipFileType"><value>SubRip subtitle</value></data><data name="WebVttFileType"><value>WebVTT subtitle</value></data><data name="AssFileType"><value>Advanced SubStation Alpha</value></data><data name="StatusSaved"><value>Saved {0}</value></data><data name="StatusSavedStyleLoss"><value>Saved {0} — the target format may not preserve all styling.</value></data><data name="SaveErrorTitle"><value>Save error</value></data><data name="StatusInvalidSubtitleTime"><value>Subtitle end time must be after its non-negative start time.</value></data>
   <data name="ShiftSecondsHeader"><value>Shift in seconds (negative moves earlier)</value></data><data name="ShiftSubtitlesTitle"><value>Shift subtitles</value></data><data name="ShiftButton"><value>Shift</value></data><data name="InvalidShiftTitle"><value>Invalid shift</value></data><data name="SubtitleSyncTitle"><value>Adjust subtitle sync</value></data><data name="SubtitleSyncOffsetHeader"><value>Offset in seconds (positive moves later)</value></data><data name="SubtitleSyncOffsetHint"><value>Applies the offset to every subtitle. Use a negative value to move subtitles earlier and a positive value to move them later.</value></data><data name="SyncToCurrentPositionButton"><value>Align selected subtitle to current position</value></data><data name="ApplySyncButton"><value>Apply sync</value></data><data name="SubtitleSyncInvalidValue"><value>Enter a finite number of seconds.</value></data><data name="PasteErrorTitle"><value>Paste error</value></data><data name="StatusCollectingDiagnostics"><value>Collecting diagnostics…</value></data><data name="DiagnosticsTitle"><value>Diagnostics</value></data><data name="CloseButton"><value>Close</value></data><data name="ReadyText"><value>Ready</value></data>
-<data name="AutomaticSubtitlesOpenMedia"><value>Open a local file or HTTP/HTTPS media source first.</value></data><data name="StatusPreparingRemoteAsr"><value>Preparing authenticated remote media for ASR…</value></data><data name="StatusStartingAsr"><value>Starting ASR worker…</value></data><data name="StatusLoadingAsr"><value>Loading Qwen3-ASR…</value></data><data name="StatusPreparingAsrDownload"><value>Preparing {0} download…</value></data><data name="StatusDownloadingAsrModel"><value>Downloading {0} {1:P0} ({2} / {3})</value></data><data name="StatusGeneratingSubtitles"><value>Generating subtitles {0:P0}</value></data><data name="StatusGeneratingSubtitlesAndTranslating"><value>Generating subtitles {0:P0} / Translating {1}/{2}</value></data><data name="StatusSubtitlesGeneratedAndTranslating"><value>Subtitle generation complete / Translating {0}/{1}</value></data><data name="StatusSubtitlesAndTranslationComplete"><value>Subtitle generation complete / Translation complete</value></data><data name="StatusGeneratedSubtitles"><value>Generated {0} subtitles</value></data><data name="StatusSubtitleGenerationCancelled"><value>Subtitle generation cancelled</value></data>
+<data name="AutomaticSubtitlesOpenMedia"><value>Open a local file or HTTP/HTTPS media source first.</value></data><data name="StatusPreparingRemoteAsr"><value>Preparing authenticated remote media for ASR…</value></data><data name="StatusStartingAsr"><value>Starting ASR worker…</value></data><data name="StatusLoadingAsr"><value>Loading speech recognition model…</value></data><data name="StatusPreparingAsrDownload"><value>Preparing {0} download…</value></data><data name="StatusDownloadingAsrModel"><value>Downloading {0} {1:P0} ({2} / {3})</value></data><data name="StatusGeneratingSubtitles"><value>Generating subtitles {0:P0}</value></data><data name="StatusGeneratingSubtitlesAndTranslating"><value>Generating subtitles {0:P0} / Translating {1}/{2}</value></data><data name="StatusSubtitlesGeneratedAndTranslating"><value>Subtitle generation complete / Translating {0}/{1}</value></data><data name="StatusSubtitlesAndTranslationComplete"><value>Subtitle generation complete / Translation complete</value></data><data name="StatusGeneratedSubtitles"><value>Generated {0} subtitles</value></data><data name="StatusSubtitleGenerationCancelled"><value>Subtitle generation cancelled</value></data>
   <data name="TranslationTitle"><value>Translation</value></data><data name="SummaryTitle"><value>Summary</value></data><data name="LoadSubtitlesFirst"><value>Load or generate subtitles first.</value></data><data name="LlmModelMissingTitle"><value>LLM model not configured</value></data><data name="LlmModelMissingMessage"><value>Set a provider and model id in Preferences.</value></data><data name="TranslateButton"><value>Translate</value></data><data name="StatusTranslating"><value>Translating {0}/{1}</value></data><data name="StatusTranslated"><value>Translated {0} subtitles</value></data><data name="StatusTranslationCancelled"><value>Translation cancelled</value></data><data name="SummaryStyleHeader"><value>Summary style</value></data><data name="SummarizeTranscriptTitle"><value>Summarize transcript</value></data><data name="SummarizeButton"><value>Summarize</value></data><data name="StatusSummarizing"><value>Summarizing {0:P0}</value></data><data name="TranscriptSummaryTitle"><value>Transcript summary</value></data><data name="StatusSummaryComplete"><value>Summary complete</value></data><data name="StatusSummaryCancelled"><value>Summary cancelled</value></data>
   <data name="StatusAddedFavorite"><value>Added to favorites</value></data><data name="StatusAddedFavoriteFolder"><value>Added folder to favorites: {0}</value></data><data name="RemoveFavoriteButton"><value>Remove from favorites</value></data><data name="WebDavServerMissingTitle"><value>WebDAV server missing</value></data><data name="FavoriteServerMissingMessage"><value>The server used by this favorite is no longer configured.</value></data><data name="RecentServerMissingMessage"><value>The server used by this recent item is no longer configured.</value></data><data name="FolderUnavailableTitle"><value>Folder unavailable</value></data><data name="NoRecentMediaText"><value>No recent media</value></data><data name="ClearRecentHistoryText"><value>Clear playback history</value></data><data name="StatusRecentHistoryCleared"><value>Playback history cleared</value></data><data name="RecentHistoryClearedMessage"><value>Recent items and resume positions were removed.</value></data><data name="RecentHistoryClearFailedMessage"><value>Could not clear playback history: {0}</value></data><data name="UnsavedChangesTitle"><value>Unsaved subtitle changes</value></data><data name="UnsavedChangesCloseMessage"><value>Save your subtitle changes before closing?</value></data><data name="UnsavedChangesActionMessage"><value>Save your subtitle changes before {0}?</value></data><data name="SaveButtonText"><value>Save</value></data><data name="DiscardButton"><value>Discard</value></data><data name="CancelButtonText"><value>Cancel</value></data><data name="OkButton"><value>OK</value></data>
   <data name="CameraDevicesFound"><value>Found {0} camera(s) and {1} microphone(s).</value></data><data name="DeviceErrorTitle"><value>Device error</value></data><data name="StartPreviewText"><value>Start preview</value></data><data name="StopPreviewText"><value>Stop preview</value></data><data name="CameraPreviewTitle"><value>Camera preview</value></data><data name="DefaultCameraText"><value>Default camera</value></data><data name="CameraPermissionTitle"><value>Camera permission denied</value></data><data name="CameraPermissionMessage"><value>Allow camera access in Windows Privacy &amp; security settings.</value></data><data name="CameraErrorTitle"><value>Camera error</value></data><data name="StartRecordingText"><value>Start recording</value></data><data name="StopRecordingText"><value>Stop recording</value></data><data name="CaptureSavedTitle"><value>Capture saved</value></data><data name="CaptureSavedMessage"><value>Camera recording stopped and finalized.</value></data><data name="RecordingTitle"><value>Recording</value></data><data name="RecordingIndicatorText"><value>REC</value></data><data name="CaptureErrorTitle"><value>Capture error</value></data><data name="CameraFormatTitle"><value>Camera format</value></data><data name="CameraFormatErrorTitle"><value>Camera format error</value></data><data name="StartCaptionsText"><value>Start live captions</value></data><data name="StopCaptionsText"><value>Stop live captions</value></data><data name="LiveCaptionsTitle"><value>Live captions</value></data><data name="ListeningMessage"><value>Listening…</value></data><data name="MicrophonePermissionTitle"><value>Microphone permission denied</value></data><data name="MicrophonePermissionMessage"><value>Allow microphone access in Windows Privacy &amp; security settings.</value></data><data name="LiveAsrErrorTitle"><value>Live ASR error</value></data>
@@ -127,7 +127,7 @@
   <data name="FileAssociationsSelectionRequiredMessage"><value>Select at least one extension.</value></data>
   <data name="DefaultAppsOpenFailedMessage"><value>Windows Default apps settings could not be opened.</value></data>
   <data name="AsrInstallationHeading.Text"><value>ASR installation</value></data>
-  <data name="AsrInstallationDescription.Text"><value>Installs the CrispASR native runtime, FFmpeg, and the Q4 speech recognition models (Qwen3-ASR 1.7B Q4_K_M and Parakeet TDT 0.6B v3 Q4_K_M), the Qwen3 forced aligner, and the VoxNexus translation model into the asr-worker folder below. Existing components are skipped.</value></data>
+  <data name="AsrInstallationDescription.Text"><value>Installs the CrispASR native runtime, FFmpeg, the Cohere Transcribe 2.0 2B Q4_K and Qwen3-ASR 1.7B Q4_K_M speech recognition models, Parakeet TDT 0.6B v3 Q4_K_M, and the VoxNexus translation model into the asr-worker folder below. Existing components are skipped.</value></data>
   <data name="AsrWorkerFolderSetting.Text"><value>asr-worker folder</value></data>
   <data name="AsrWorkerFolderInput.PlaceholderText" xml:space="preserve"><value>Empty uses the asr-worker folder beside the executable</value></data>
   <data name="BrowseAsrWorkerFolderButton.Content"><value>Browse…</value></data>
@@ -192,7 +192,7 @@
 <data name="DictationReady"><value>Ready. Click an input field in another app, then start speaking.</value></data>
 <data name="DictationStopped"><value>Voice typing stopped.</value></data>
 <data name="DictationInputFailed"><value>Text could not be inserted into the target app.</value></data>
-  <data name="AsrRuntimeSelectionDescription.Text"><value>Auto uses a GPU when available; CPU forces recognition on the CPU. Precision is determined by the GGUF model. Forced alignment selects its device automatically.</value></data>
+  <data name="AsrRuntimeSelectionDescription.Text"><value>Auto uses a GPU when available; CPU forces recognition on the CPU. Precision is determined by the GGUF model, and word timestamps are built into each model.</value></data>
   <data name="BatchSubtitles.Text" xml:space="preserve"><value>Batch subtitles…</value></data>
   <data name="BatchWindowTitle" xml:space="preserve"><value>Batch subtitles</value></data>
   <data name="BatchHeading.Text" xml:space="preserve"><value>Batch subtitles</value></data>
@@ -268,7 +268,7 @@ Trust this certificate and connect?</value></data>
   <data name="OsdSeekTarget" xml:space="preserve"><value>Seek: {0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>Subtitle offset: {0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>Buffering…</value></data>
-  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>Import offline pack…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>Import offline or model pack…</value></data>
   <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>Checking offline resource pack…</value></data>
   <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>Verifying installed files…</value></data>
   <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>Verifying installed file: {0}</value></data>
@@ -277,6 +277,7 @@ Trust this certificate and connect?</value></data>
   <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>Finishing import…</value></data>
   <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>Offline resource pack ready</value></data>
   <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>The runtime and models are ready in {0}.</value></data>
+  <data name="OfflinePackModelPackCompleteDetail" xml:space="preserve"><value>The selected models are ready in {0}.</value></data>
   <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>Offline resource pack import cancelled</value></data>
   <data name="OfflinePackFailedTitle" xml:space="preserve"><value>Offline resource pack import error</value></data>
   <data name="OfflinePackFailedMessage" xml:space="preserve"><value>Offline resource pack import failed</value></data>
@@ -298,29 +299,28 @@ Trust this certificate and connect?</value></data>
   <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>Runtime files are always installed. Selecting a speech recognition engine also selects its companion model.</value></data>
   <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>Pack version {0} · {1} files in archive · {2} unpacked&#10;Destination: {3}</value></data>
   <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>Core runtime (CrispASR, FFmpeg, VoxNexus): {0} files ({1}), always verified and installed.</value></data>
+  <data name="OfflinePackModelPackSubtitle" xml:space="preserve"><value>Optional model packs contain model files only and never touch runtime components; select the models to add.</value></data>
+  <data name="OfflinePackModelPackSummary" xml:space="preserve"><value>Model pack version {0} · {1} files in archive · {2} unpacked&#10;Destination: {3}</value></data>
+  <data name="OfflinePackModelPackDetail" xml:space="preserve"><value>Optional model pack: installs only the selected model files and leaves runtime components untouched; matching installed files are skipped after SHA-256 verification.</value></data>
   <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>Speech recognition engines</value></data>
-  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>Companion models</value></data>
   <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>Translation engine</value></data>
-  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>Best accuracy for multilingual speech and Chinese dialects; recommended for 12 GB+ VRAM.</value></data>
-  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>Lightweight default; recommended for 8 GB NVIDIA GPUs and CPU-only systems.</value></data>
+  <data name="OfflinePackModelQwen17Title"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelCohere2BTitle"><value>Cohere Transcribe 2.0 2B · Q4_K</value></data>
+  <data name="OfflinePackModelCohere2BDescription"><value>14 languages with best Mandarin and multilingual accuracy; recommended for 8 GB+ VRAM.</value></data>
+  <data name="OfflinePackModelQwen17Description"><value>Multilingual ASR covering 30 languages and Chinese dialects; import as an alternative to Cohere 2B.</value></data>
+  <data name="OfflinePackModelParakeetDescription"><value>25 European languages with native TDT word timestamps; no extra alignment model and lowest memory use.</value></data>
   <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
-  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 European languages with native TDT word timestamps; no forced aligner required and lowest memory use.</value></data>
-  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 ForcedAligner 0.6B · Q8_0</value></data>
-  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Word-level timestamp companion for Qwen3-ASR; imported automatically when any Qwen3-ASR engine is selected.</value></data>
   <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
   <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>Default offline translation model; translates complete sentences with context.</value></data>
   <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>Not included in this pack; install online later</value></data>
-  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>Missing required Qwen3 aligner in this pack</value></data>
   <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>Already installed; skipped after verification</value></data>
   <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>Will be installed</value></data>
   <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>Recommended</value></data>
-  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>Auto-selected with Qwen3-ASR</value></data>
   <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>Use this PC&apos;s recommendation</value></data>
   <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>Select all available</value></data>
   <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>Selected {0} models (including {1} companion) · {2} files · {3}</value></data>
   <data name="OfflinePackSelectionHint" xml:space="preserve"><value>Includes {0} of runtime files that are always installed; matching installed files are skipped after SHA-256 verification.</value></data>
+  <data name="OfflinePackModelPackSelectionHint" xml:space="preserve"><value>Installs only the selected models; matching installed files are skipped after SHA-256 verification.</value></data>
   <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>Select at least one model to import.</value></data>
   <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>Import selected ({0} files)</value></data>
   <data name="OfflinePackErrorSelection" xml:space="preserve"><value>The selected model set is invalid: {0}</value></data>
@@ -362,9 +362,9 @@ Trust this certificate and connect?</value></data>
   <data name="SettingsOptionPositionTop" xml:space="preserve"><value>Top</value></data>
   <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>Center</value></data>
   <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>Bottom</value></data>
-  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>30 languages + 22 Chinese dialects; forced alignment for word timestamps.</value></data>
-  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>Lightweight multilingual Qwen3-ASR for 8 GB GPUs and CPU fallback; uses the Qwen3 forced aligner.</value></data>
-  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>25 European languages with automatic language detection and word timestamps.</value></data>
+  <data name="AsrModelDescriptionCohere2B"><value>14 languages incl. Mandarin, English, Japanese and Korean; native word timestamps with no extra alignment model.</value></data>
+  <data name="AsrModelDescriptionQwen17B"><value>Qwen3-ASR 1.7B covers 30 languages and Chinese dialects; emits segment timestamps with automatic sentence segmentation and needs no separate aligner.</value></data>
+  <data name="AsrModelDescriptionParakeet"><value>25 European languages with automatic language detection and native word timestamps; no extra alignment model.</value></data>
   <data name="AbRepeatMenu.Text" xml:space="preserve"><value>A-B repeat</value></data>
   <data name="PlayerModeLabel.Content" xml:space="preserve"><value>Player</value></data>
   <data name="SubtitleEditModeLabel.Content" xml:space="preserve"><value>Subtitles</value></data>
@@ -391,8 +391,7 @@ Trust this certificate and connect?</value></data>
   <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>Common</value></data>
   <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>Advanced</value></data>
   <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>Forced aligner device</value></data>
-  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>Follow speech device</value></data>
+  
   <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>Runtime and diagnostics</value></data>
   <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>Shows the backend actually in use, memory usage and recent performance sessions.</value></data>
   <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>Refresh</value></data>
@@ -402,7 +401,6 @@ Trust this certificate and connect?</value></data>
   <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU memory: {0} MiB (used {1} MiB, free {2} MiB)</value></data>
   <data name="DiagnosticsNoGpu" xml:space="preserve"><value>NVIDIA GPU memory not available</value></data>
   <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>Speech recognition: {0} ({1})</value></data>
-  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>Forced aligner: {0}</value></data>
   <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>Translation: {0} ({1}, {2} workers)</value></data>
   <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>Process memory: working set {0} MiB, private {1} MiB</value></data>
   <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>Fallback reason: {0}</value></data>
@@ -427,7 +425,6 @@ Trust this certificate and connect?</value></data>
   <data name="AiRuntimeWorking" xml:space="preserve"><value>Running</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>Ready</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>Idle</value></data>
-  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>Aligner</value></data>
   <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>Not loaded</value></data>
   <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI runtime status</value></data>
   <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU memory: {0} MiB (used {1}, free {2})</value></data>
@@ -438,6 +435,7 @@ Trust this certificate and connect?</value></data>
   <data name="ErrorAsrModelMissing" xml:space="preserve"><value>Speech recognition model not found. Import the offline resource pack or check the model path in Settings.</value></data>
   <data name="ErrorAsrModelFormat" xml:space="preserve"><value>The speech recognition model format is unsupported or damaged. Import the offline resource pack again.</value></data>
   <data name="ErrorAsrLoad" xml:space="preserve"><value>Could not load the speech recognition model. Check available GPU/system memory and try again.</value></data>
+  <data name="ErrorAsrLoadBackend" xml:space="preserve"><value>The speech recognition runtime failed to load. The GPU driver, CUDA runtime, or app files may be incomplete. Check Logs\app.jsonl for details.</value></data>
   <data name="ErrorAsrConfiguration" xml:space="preserve"><value>The selected speech recognition device or precision is unavailable. Adjust the device setting or let the app choose automatically.</value></data>
   <data name="ErrorAsrTranscribe" xml:space="preserve"><value>Speech recognition failed while processing the audio. Check the media file and retry.</value></data>
   <data name="ErrorAsrGeneric" xml:space="preserve"><value>Speech recognition failed. Retry or check Diagnostics.</value></data>
@@ -482,4 +480,32 @@ Trust this certificate and connect?</value></data>
   <data name="TimelineMenuEdit" xml:space="preserve"><value>Edit subtitle text</value></data>
   <data name="AboutVoxNexusAttribution" xml:space="preserve"><value>Powered by VoxNexus</value></data><data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
   <data name="TitleBarAuthor.Text" xml:space="preserve"><value>by 略懂的大龙猫</value></data><data name="CameraLanguageAuto.Content" xml:space="preserve"><value>Auto</value></data>
+  <data name="TranslateExistingSubtitles.Text" xml:space="preserve"><value>Translate existing subtitles</value></data>
+  <data name="SetupGuideTitle" xml:space="preserve"><value>First run: offline resources are not ready</value></data>
+  <data name="SetupGuideMessage" xml:space="preserve"><value>Some offline components are missing. Playback still works, but subtitle generation and offline translation need these files first:
+
+{0}
+
+Open Settings → Speech → Import offline pack and keep the target folder at asr-worker beside AIplayer.exe.</value></data>
+  <data name="SetupGuideOpenSettings" xml:space="preserve"><value>Open settings to import</value></data>
+  <data name="SetupGuideContinue" xml:space="preserve"><value>Use player only</value></data>
+  <data name="TranslationQualitySetting.Text" xml:space="preserve"><value>Translation quality</value></data>
+  <data name="TranslationQualityFast" xml:space="preserve"><value>Fast (less context, best for long videos)</value></data>
+  <data name="TranslationQualityBalanced" xml:space="preserve"><value>Balanced (default)</value></data>
+  <data name="TranslationQualityQuality" xml:space="preserve"><value>Quality (more context)</value></data>
+  <data name="CheckSubtitleQuality.Text" xml:space="preserve"><value>Check subtitle quality…</value></data>
+  <data name="SubtitleQualityTitle" xml:space="preserve"><value>Subtitle quality check</value></data>
+  <data name="SubtitleQualityClean" xml:space="preserve"><value>No obvious issues found: timing, translation completeness and line length checks passed.</value></data>
+  <data name="SubtitleQualitySummary" xml:space="preserve"><value>Found {0} issues: missing translation {1}, timing {2}, overlap {3}, text {4}.</value></data>
+  <data name="SubtitleQualityIssueFormat" xml:space="preserve"><value>#{0} {1} · {2} ({3})</value></data>
+  <data name="SubtitleQualityIssueEmptyOriginal" xml:space="preserve"><value>Empty source</value></data>
+  <data name="SubtitleQualityIssueMissingTranslation" xml:space="preserve"><value>Missing translation</value></data>
+  <data name="SubtitleQualityIssueInvalidTiming" xml:space="preserve"><value>Invalid timing</value></data>
+  <data name="SubtitleQualityIssueOverlap" xml:space="preserve"><value>Overlaps previous</value></data>
+  <data name="SubtitleQualityIssueTooFast" xml:space="preserve"><value>Too fast</value></data>
+  <data name="SubtitleQualityIssueTooLong" xml:space="preserve"><value>Line too long</value></data>
+  <data name="SubtitleQualityMore" xml:space="preserve"><value>…and {0} more not shown</value></data>
+  <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>Recovered {0} subtitles from the interrupted run; recognition will continue automatically</value></data>
+  <data name="AiRuntimeTimestampsNative"><value>Native word timestamps</value></data>
+  <data name="AiRuntimeTimestampsSegment"><value>Native segment timestamps</value></data>
 </root>

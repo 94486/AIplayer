@@ -1,9 +1,23 @@
 # 本机性能实测与 VoxNexus Windows 构建
 
-测试日期：2026-12-17（模型与翻译基准），2026-12-22 更新运行时资源治理与性能遥测说明
-适用版本：AIplayer 3.0.0 / 离线资源包 v1.1.0
+测试日期：2026-12-17（模型与翻译基准），2026-12-22 更新运行时资源治理与性能遥测说明，2026-12-28 补充 3.5.0 Cohere / Qwen3-ASR 1.7B 实测
+适用版本：AIplayer 3.5.1 / 离线资源包 v2.0.0（下文第 1–4 节保留旧版历史实测，仅作参考）
 测试设备：Intel Core i7-14650HX（16 核 / 24 线程）、32 GB 内存、NVIDIA Tesla T10 16 GB（CUDA 12.8 运行库可用，无 nvcc）
-系统/运行时：Windows x64、CrispASR v0.8.29 CUDA 构建、FFmpeg 9（本机已安装版本）
+系统/运行时：Windows x64、CrispASR v0.8.61 CUDA 构建（Cohere 实测）；旧节为 v0.8.29
+
+## 0. 3.5.0 Cohere / Qwen3-ASR 1.7B 实测（2026-12-28）
+
+环境：Tesla T10 16 GB，随包 CrispASR v0.8.61 CUDA 运行时，29.3 s 英文 16 kHz 单声道样本，C ABI 原生探针 4 线程：
+
+| 模型 / 设备 | 转写耗时 | RTF | 输出 |
+|---|---:|---:|---|
+| Cohere Transcribe 2.0 2B Q4_K / CUDA | 0.749 s | ≈0.026 | 1 段 50 词，含词级时间戳 |
+| Qwen3-ASR 1.7B Q4_K_M / CUDA | 1.239 s | ≈0.042 | 1 段，49 词文本；原生词级时间为 -1（仅段级时间戳） |
+| Parakeet TDT 0.6B v3 Q4_K_M / CUDA | 0.343 s | ≈0.012 | 1 段，TDT 原生时间戳 |
+
+结论：3.5.0 的两个主模型 CUDA 均可快速完成转写；Cohere 2B 自带词级时间戳，Qwen3-ASR 1.7B 通过应用内 CJK 单字 / 拉丁词均匀分配时间与标点切句生成可读字幕，不依赖独立对齐器。`RuntimeResourceGovernor` 预算为 Cohere 2B 3800 MiB、Qwen3-ASR 1.7B 5200 MiB、Parakeet 1500 MiB（另加 512 MiB 余量）。8 GB 真机与端到端（解码 + ASR + 翻译 + 播放）耗时、Qwen CPU 耗时仍未实测。
+
+> 以下第 1–4 节为 3.0–3.4 历史记录（Qwen3-ASR / v0.8.29），Qwen3 相关数据不再适用于 3.5.0 默认配置。
 
 > 说明：`RTF = 解码耗时 / 音频时长`，越小越好，0.1 表示 10 倍实时。
 

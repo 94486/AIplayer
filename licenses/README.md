@@ -6,7 +6,7 @@
 | 组件 | 许可 | 文件 | 来源 |
 |---|---|---|---|
 | VoxNexus-MT-0.6B（GGUF 模型权重） | VoxNexus MT Community License 1.0 + Gemma Terms of Use | `VoxNexus-MT/LICENSE`、`VoxNexus-MT/NOTICE`、`VoxNexus-MT/GEMMA_TERMS` | <https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF> |
-| Qwen3-ASR 1.7B / 0.6B、Qwen3-ForcedAligner 0.6B（GGUF 模型权重） | Apache License 2.0 | `Apache-2.0.txt` | <https://huggingface.co/cstr> |
+| Cohere Transcribe 2.0 2B、Qwen3-ASR 1.7B（cstr GGUF 量化） | Apache License 2.0 | `Apache-2.0.txt` | <https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF> · <https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF> |
 | Parakeet TDT 0.6B v3（GGUF 模型权重） | CC-BY-4.0（NVIDIA 署名） | `CC-BY-4.0-Parakeet.txt` | <https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF> |
 | FFmpeg / FFprobe（Gyan.dev full_build，GPLv3） | GPL-3.0 | `FFmpeg-BUILD-NOTICE.txt`（许可原文见 <https://www.gnu.org/licenses/gpl-3.0.txt>） | <https://www.gyan.dev/ffmpeg/builds/> |
 | NAudio 3.3.0、System.Security.Cryptography.ProtectedData 11.0.0 | MIT | `MIT-ThirdParty.txt` | NuGet |

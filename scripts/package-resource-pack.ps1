@@ -3,18 +3,27 @@
 Builds a standalone offline "asr-worker" resource pack (runtime + models) split from the app package.
 
 .DESCRIPTION
-Packages the asr-worker folder (crispasr, ffmpeg, voxnexus, models) into a zip with a
-root pack.json manifest (schemaVersion, kind, version, createdAt, files[].path/bytes/sha256).
+Packages one of the two complete asr-worker resource packs into a zip with a root
+pack.json manifest (schemaVersion, kind, version, variant, createdAt, files[]).
 Hashes come from dependencies.json; every source file is verified before it is added.
-The resulting zip can be imported from Settings -> ASR installation -> "Import offline pack…".
+Both packs include the CrispASR 0.8.61 runtime, FFmpeg, Parakeet TDT 0.6B v3 and
+VoxNexus translation. -Variant selects the primary ASR model:
+  cohere -> Cohere Transcribe 2.0 2B Q4_K  (AIplayer-resource-pack-cohere-2b-...)
+  qwen3  -> Qwen3-ASR 1.7B Q4_K_M          (AIplayer-resource-pack-qwen3-1.7b-...)
+Users import exactly one pack; Settings lets them switch between the two later by
+importing the other pack. The resulting zip can be imported from Settings ->
+ASR installation -> "Import offline pack…".
 
 .EXAMPLE
-pwsh scripts\package-resource-pack.ps1 -WorkerDirectory D:\build\asr-worker -PackVersion 1.0.0
+pwsh scripts\package-resource-pack.ps1 -WorkerDirectory D:\build\asr-worker -Variant cohere -PackVersion 2.0.0
+pwsh scripts\package-resource-pack.ps1 -WorkerDirectory D:\build\asr-worker -Variant qwen3 -PackVersion 2.0.0
 #>
 [CmdletBinding()]
 param(
     [string]$WorkerDirectory,
-    [string]$PackVersion = "1.1.0",
+    [ValidateSet("cohere", "qwen3")]
+    [string]$Variant = "cohere",
+    [string]$PackVersion = "2.0.0",
     [string]$OutputPath,
     [string]$DependenciesPath
 )
@@ -31,8 +40,20 @@ if (-not $PackVersion) { throw "PackVersion is required." }
 
 $manifest = Get-Content -LiteralPath $DependenciesPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($manifest.schemaVersion -ne 1) { throw "Unsupported dependencies.json schemaVersion: $($manifest.schemaVersion)" }
-$workerFiles = @($manifest.files | Where-Object { ([string]$_.path).StartsWith("asr-worker/", [StringComparison]::OrdinalIgnoreCase) } | Sort-Object path)
-if ($workerFiles.Count -eq 0) { throw "dependencies.json has no asr-worker entries." }
+$allWorkerFiles = @($manifest.files | Where-Object { ([string]$_.path).StartsWith("asr-worker/", [StringComparison]::OrdinalIgnoreCase) } | Sort-Object path)
+if ($allWorkerFiles.Count -eq 0) { throw "dependencies.json has no asr-worker entries." }
+function Test-IncludedInVariant([object]$entry) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$entry.modelPack)) { return $false }
+    $pack = [string]$entry.pack
+    if ([string]::IsNullOrWhiteSpace($pack) -or $pack -eq "common") { return $true }
+    return $pack -eq $Variant
+}
+$workerFiles = @($allWorkerFiles | Where-Object { Test-IncludedInVariant $_ })
+$skippedFiles = @($allWorkerFiles | Where-Object { -not (Test-IncludedInVariant $_) })
+if ($workerFiles.Count -eq 0) { throw "dependencies.json has no asr-worker entries for variant '$Variant'." }
+foreach ($entry in $skippedFiles) {
+    Write-Host "Skipping $($entry.path) (not part of variant '$Variant')." -ForegroundColor Yellow
+}
 
 Write-Host "Verifying $($workerFiles.Count) source files against dependencies.json..." -ForegroundColor Cyan
 $packFiles = [System.Collections.Generic.List[object]]::new()
@@ -51,12 +72,16 @@ $packManifest = [ordered]@{
     schemaVersion = 1
     kind          = "asr-worker"
     version       = $PackVersion
+    variant       = $Variant
     createdAt     = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
     files         = $packFiles.ToArray()
 }
 $manifestJson = $packManifest | ConvertTo-Json -Depth 6
 
-if (-not $OutputPath) { $OutputPath = Join-Path $root "dist\AIplayer-resource-pack-v$PackVersion-win-x64.zip" }
+if (-not $OutputPath) {
+    $variantLabel = if ($Variant -eq "cohere") { "cohere-2b" } else { "qwen3-1.7b" }
+    $OutputPath = Join-Path $root "dist\AIplayer-resource-pack-$variantLabel-v$PackVersion-win-x64.zip"
+}
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $OutputPath) | Out-Null
 if (Test-Path -LiteralPath $OutputPath) { Remove-Item -LiteralPath $OutputPath -Force }

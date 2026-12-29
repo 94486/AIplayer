@@ -13,14 +13,11 @@ public sealed record ExpectedFile(long Bytes, string Sha256);
 /// </summary>
 public static class ModelIntegrity
 {
-    private const long Qwen3Bytes = 1_607_208_832;
-    private const string Qwen3Sha256 = "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626";
+    private const long Cohere2BBytes = 1_251_917_792;
+    private const string Cohere2BSha256 = "1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960";
 
-    private const long Qwen3LiteBytes = 669_367_968;
-    private const string Qwen3LiteSha256 = "968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91";
-
-    private const long AlignerBytes = 985_594_624;
-    private const string AlignerSha256 = "539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636";
+    private const long Qwen3Asr17BBytes = 1_607_208_832;
+    private const string Qwen3Asr17BSha256 = "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626";
 
     private const long ParakeetBytes = 417_894_912;
     private const string ParakeetSha256 = "addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1";
@@ -31,9 +28,8 @@ public static class ModelIntegrity
     /// <summary>Returns the pinned identity for a model file name, or null when the file is not pinned.</summary>
     public static ExpectedFile? Find(string fileName) => Path.GetFileName(fileName) switch
     {
-        AsrModels.Qwen3FileName => new ExpectedFile(Qwen3Bytes, Qwen3Sha256),
-        AsrModels.Qwen3LiteFileName => new ExpectedFile(Qwen3LiteBytes, Qwen3LiteSha256),
-        AsrModels.AlignerFileName => new ExpectedFile(AlignerBytes, AlignerSha256),
+        AsrModels.Cohere2BFileName => new ExpectedFile(Cohere2BBytes, Cohere2BSha256),
+        AsrModels.Qwen3Asr17BFileName => new ExpectedFile(Qwen3Asr17BBytes, Qwen3Asr17BSha256),
         AsrModels.ParakeetFileName => new ExpectedFile(ParakeetBytes, ParakeetSha256),
         VoxNexusRuntimePaths.ModelFileName => new ExpectedFile(VoxNexusBytes, VoxNexusSha256),
         _ => null

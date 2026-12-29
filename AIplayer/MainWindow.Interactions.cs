@@ -6,6 +6,7 @@ using AIplayer.Views;
 using AIplayer.Settings;
 using AIplayer.Asr;
 using AIplayer.Hardware;
+using AIplayer.Llm;
 using AIplayer.Media;
 using AIplayer.Diagnostics;
 using AIplayer.Localization;
@@ -193,6 +194,14 @@ public sealed partial class MainWindow
 
     private async void OnLoadSubtitleClick(object sender, RoutedEventArgs e) => await _subtitleSession.PickAndLoadAsync();
     private async Task LoadSubtitleFromPathAsync(string path) => await _subtitleSession.LoadAsync(path);
+
+    private bool LoadRecoveredSubtitle(SubtitleDocument document)
+    {
+        _subtitleSession.BindRecovered(document);
+        ShowSubtitlePanelForWorkspace();
+        ScheduleSubtitleOverlaySync(force: true);
+        return true;
+    }
     private async void OnSaveSubtitleClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveCurrentAsync();
     private async void OnSaveSubtitleAsClick(object sender, RoutedEventArgs e) => await _subtitleSession.SaveAsAsync();
     private async void OnExportCompleteSrtClick(object sender, RoutedEventArgs e) => await _subtitleSession.ExportCompleteSrtAsync();
@@ -387,9 +396,54 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
         // Keep the native player and editable document on the same rendered track.
         ScheduleSubtitleOverlaySync();
         StatusText.Text = F("StatusSubtitlesLoaded", document.ActiveTrack?.Cues.Count ?? 0);
+        // An already-enabled translation switch covers newly loaded subtitle files too.
+        if (_aiWorkflow.TranslateEnabled && document.ActiveTrack is { Cues.Count: > 0 })
+            _aiWorkflow.RequestTranslation(true);
     }
 
     private string? _autoCaptionSource;
+    private bool _setupGuideShown;
+
+    private async Task ShowSetupGuideIfNeededAsync()
+    {
+        if (_setupGuideShown) return;
+        _setupGuideShown = true;
+        // Automated UI smoke tests point settings at a temp folder; never cover the
+        // main window with a startup dialog there.
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AIPLAYER_SETTINGS_PATH"))) return;
+        try
+        {
+            var report = PortablePreflight.Check(_settings);
+            if (report.IsHealthy) return;
+            var signature = string.Join("|", report.Issues.Select(issue => $"{issue.Component}:{issue.Path}"));
+            if (string.Equals(_settings.General.SetupGuideDismissedSignature, signature, StringComparison.Ordinal)) return;
+            var details = string.Join(Environment.NewLine, report.Issues.Select(issue => $"• {issue.Component}: {issue.Path}"));
+            var dialog = new ContentDialog
+            {
+                XamlRoot = RootGrid.XamlRoot,
+                RequestedTheme = RootGrid.ActualTheme,
+                Title = L("SetupGuideTitle"),
+                Content = new TextBlock
+                {
+                    Text = F("SetupGuideMessage", details),
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = L("SetupGuideOpenSettings"),
+                CloseButtonText = L("SetupGuideContinue"),
+                DefaultButton = ContentDialogButton.Primary,
+            };
+            var result = await ShowDialogAsync(dialog);
+            _settings.General.SetupGuideDismissedSignature = signature;
+            try { await SettingsService.CreateDefault().SaveAsync(_settings); }
+            catch (Exception exception) { await AppLog.WriteAsync("warning", "settings", "SETUP_GUIDE_SETTINGS_SAVE_ERROR", exception.Message, exception); }
+            if (result == ContentDialogResult.Primary)
+                await _auxiliaryWindows.ShowSettingsAsync(3);
+        }
+        catch (Exception exception)
+        {
+            await AppLog.WriteAsync("warning", "startup", "SETUP_GUIDE_ERROR", exception.Message, exception);
+        }
+    }
 
     private void HandlePlaybackStateChanged(PlaybackState state)
     {
@@ -397,29 +451,45 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
         if (_playback.CurrentSource is null) _autoCaptionSource = null;
         if (state == PlaybackState.Playing)
         {
-            // Auto mode runs the offline caption pipeline once per media so cues are
-            // revealed while the file plays. Manual mode leaves the menu in charge.
-            if (_settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto &&
-                _playback.CurrentSource is { } autoSource &&
-                !string.Equals(_autoCaptionSource, autoSource, StringComparison.Ordinal))
-            {
-                _autoCaptionSource = autoSource;
-                // Auto captions must never take the app down: a failed ASR start has to
-                // surface as a status message, not as an exception inside a XAML event.
-                try
-                {
-                    if (!_settings.Asr.GenerateSubtitles)
-                        _aiWorkflow.RequestSubtitleGeneration(true);
-                }
-                catch (Exception exception)
-                {
-                    _ = AppLog.WriteAsync("error", "captions", "AUTO_CAPTIONS_START_FAILED", exception.Message, exception);
-                }
-            }
+            // Auto mode or an already-enabled Generate subtitles toggle runs the offline
+            // caption pipeline once per media so opening while paused still starts on play.
+            TryStartAutomaticCaptions();
             // Refresh the current generated cue when playback resumes.
             _subtitleOverlay.InvalidateGeneratedCue();
         }
         RefreshGeneratedSubtitleOsd(CurrentPlaybackPositionMicroseconds);
+    }
+
+    private void TryStartAutomaticCaptions()
+    {
+        if (_mediaNavigation.IsSubtitleDiscoveryPending) return;
+        if (_playback.CurrentSource is not { } source) return;
+        var autoMode = _settings.Asr.PlaybackCaptions == PlaybackCaptionMode.Auto;
+        var generateOn = _aiWorkflow.GenerateEnabled || GenerateSubtitlesMenuItem.IsChecked;
+        if (!autoMode && !generateOn) return;
+        if (string.Equals(_autoCaptionSource, source, StringComparison.Ordinal)) return;
+        _autoCaptionSource = source;
+        // Caption start must never take the app down: a failed ASR start has to
+        // surface as a status message, not as an exception inside a XAML event.
+        try
+        {
+            if (autoMode && !_aiWorkflow.GenerateEnabled)
+            {
+                _aiWorkflow.RequestSubtitleGeneration(true);
+                GenerateSubtitlesMenuItem.IsChecked = true;
+                GenerateStatusToggle.IsChecked = true;
+            }
+            else
+            {
+                _aiWorkflow.TryStartAutomaticSubtitles();
+            }
+            _ = AppLog.WriteAsync("info", "captions", "AUTO_CAPTIONS_TRIGGERED",
+                $"auto={autoMode} generate={_aiWorkflow.GenerateEnabled}");
+        }
+        catch (Exception exception)
+        {
+            _ = AppLog.WriteAsync("error", "captions", "AUTO_CAPTIONS_START_FAILED", exception.Message, exception);
+        }
     }
 
     private void OnFirstFrameReady(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(() =>
@@ -536,7 +606,7 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
     private async void OnDiagnosticsClick(object sender, RoutedEventArgs e)
     {
         StatusText.Text = L("StatusCollectingDiagnostics");
-        var snapshot = await new DiagnosticsService().CollectAsync(_playback, _aiWorkflow.AsrState, AsrRuntimePaths.GetCrispAsrRuntimeDirectory(_settings.Asr.CrispAsrRuntimeDirectory), _settings.Asr.ModelPath, _settings.Asr.AlignerPath);
+        var snapshot = await new DiagnosticsService().CollectAsync(_playback, _aiWorkflow.AsrState, AsrRuntimePaths.GetCrispAsrRuntimeDirectory(_settings.Asr.CrispAsrRuntimeDirectory), _settings.Asr.ModelPath, null);
         var output = new TextBox { Text = snapshot.ToString(), IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinWidth = 650, MinHeight = 420, FontFamily = new FontFamily("Consolas") };
         await ShowDialogAsync(new ContentDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = RootGrid.ActualTheme, Title = L("DiagnosticsTitle"), Content = output, CloseButtonText = L("CloseButton") });
         StatusText.Text = L("ReadyText");
@@ -552,6 +622,63 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
 
     private void OnTranslateStatusToggleClick(object sender, RoutedEventArgs e)
         => _aiWorkflow.RequestTranslation(TranslateStatusToggle.IsChecked == true);
+
+    private async void OnTranslateExistingSubtitlesClick(object sender, RoutedEventArgs e)
+        => await _aiWorkflow.TranslateAllCuesAsync();
+
+    private bool _syncingTranslateLanguage;
+
+    private void InitializeTranslateLanguageSelector()
+    {
+        _syncingTranslateLanguage = true;
+        try
+        {
+            TranslateLanguageCombo.ItemsSource = TranslationLanguages.Choices;
+            ApplyTranslateLanguageSelection(_settings.Llm.TranslationLanguage);
+        }
+        finally { _syncingTranslateLanguage = false; }
+        RefreshTranslateLanguageTooltip();
+    }
+
+    private void ApplyTranslateLanguageSelection(string? language)
+    {
+        _syncingTranslateLanguage = true;
+        try
+        {
+            var choice = TranslationLanguages.Find(language);
+            TranslateLanguageCombo.SelectedItem = choice;
+            TranslateLanguageCombo.PlaceholderText = choice is null && !string.IsNullOrWhiteSpace(language)
+                ? language.Trim()
+                : string.Empty;
+        }
+        finally { _syncingTranslateLanguage = false; }
+    }
+
+    private void RefreshTranslateLanguageTooltip()
+    {
+        var tooltip = L("TranslationLanguageSetting.Text");
+        ToolTipService.SetToolTip(TranslateLanguageCombo, tooltip);
+        AutomationProperties.SetName(TranslateLanguageCombo, tooltip);
+    }
+
+    private async void OnTranslateLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingTranslateLanguage || TranslateLanguageCombo.SelectedItem is not TranslationLanguageChoice choice) return;
+        var language = TranslationLanguages.ResolveValue(choice.Value);
+        if (string.IsNullOrWhiteSpace(language) ||
+            string.Equals(_settings.Llm.TranslationLanguage, language, StringComparison.OrdinalIgnoreCase)) return;
+        _settings.Llm.TranslationLanguage = language;
+        TranslateLanguageCombo.PlaceholderText = string.Empty;
+        _aiWorkflow.OnTranslationLanguageChanged();
+        _auxiliaryWindows.SyncTranslationLanguage(language);
+        await SaveTranslationLanguageAsync();
+    }
+
+    private async Task SaveTranslationLanguageAsync()
+    {
+        try { await SettingsService.CreateDefault().SaveAsync(_settings); }
+        catch (Exception exception) { await AppLog.WriteAsync("warning", "settings", "TRANSLATION_LANGUAGE_SAVE_ERROR", exception.Message, exception); }
+    }
 
     private void QueueAutoRetranslation(IReadOnlyList<SubtitleCue> cues, bool hadTranslation)
     {
@@ -629,6 +756,7 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
 
     private void ApplySettings(AppSettings settings)
     {
+        var previousTranslationLanguage = _settings.Llm.TranslationLanguage;
         _settings = settings;
         // The settings dialog is not modal for runtime AI controls; keep the live
         // recognition/translation switches authoritative across a Preferences save.
@@ -645,7 +773,11 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
         _shortcuts.RefreshHints();
         UpdateWorkspaceModeUi();
         RefreshWorkspaceModeTooltips();
+        ApplyTranslateLanguageSelection(settings.Llm.TranslationLanguage);
+        RefreshTranslateLanguageTooltip();
         _aiWorkflow.RefreshFeatureState();
+        if (!string.Equals(previousTranslationLanguage, settings.Llm.TranslationLanguage, StringComparison.OrdinalIgnoreCase))
+            _aiWorkflow.OnTranslationLanguageChanged();
         if (!_playback.IsAvailable) return;
         TryPlayback(() =>
         {
@@ -669,6 +801,64 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
 
     private async void OnAboutClick(object sender, RoutedEventArgs e) =>
         await _aboutDialog.ShowAsync();
+
+    private async void OnCheckSubtitleQualityClick(object sender, RoutedEventArgs e)
+    {
+        var track = _subtitleSession.Document.ActiveTrack;
+        if (track is null || track.Cues.Count == 0)
+        {
+            StatusText.Text = L("LoadSubtitlesFirst");
+            return;
+        }
+        var requireTranslation = _aiWorkflow.TranslateEnabled ||
+            track.Cues.Any(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText));
+        var report = SubtitleQualityService.Check(track, requireTranslation);
+        string content;
+        if (report.IsClean)
+        {
+            content = L("SubtitleQualityClean");
+        }
+        else
+        {
+            var lines = new List<string>
+            {
+                F("SubtitleQualitySummary", report.Issues.Count, report.MissingTranslationCount,
+                    report.TimingCount, report.OverlapCount, report.TextCount)
+            };
+            lines.AddRange(report.Issues.Take(12).Select(issue =>
+                F("SubtitleQualityIssueFormat", issue.CueIndex,
+                    SubtitleTime.FormatCompact(issue.StartMicroseconds),
+                    SubtitleQualityLabel(issue.Kind), issue.Detail)));
+            if (report.Issues.Count > 12) lines.Add(F("SubtitleQualityMore", report.Issues.Count - 12));
+            content = string.Join(Environment.NewLine, lines);
+        }
+        var dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            RequestedTheme = RootGrid.ActualTheme,
+            Title = L("SubtitleQualityTitle"),
+            Content = new TextBlock
+            {
+                Text = content,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+            },
+            CloseButtonText = L("CloseButton"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        await ShowDialogAsync(dialog);
+    }
+
+    private static string SubtitleQualityLabel(SubtitleQualityIssueKind kind) => kind switch
+    {
+        SubtitleQualityIssueKind.EmptyOriginal => L("SubtitleQualityIssueEmptyOriginal"),
+        SubtitleQualityIssueKind.MissingTranslation => L("SubtitleQualityIssueMissingTranslation"),
+        SubtitleQualityIssueKind.InvalidTiming => L("SubtitleQualityIssueInvalidTiming"),
+        SubtitleQualityIssueKind.Overlap => L("SubtitleQualityIssueOverlap"),
+        SubtitleQualityIssueKind.TooFast => L("SubtitleQualityIssueTooFast"),
+        SubtitleQualityIssueKind.TooLong => L("SubtitleQualityIssueTooLong"),
+        _ => kind.ToString(),
+    };
 
     private void UpdatePanelToggleIcons() => _chrome.UpdatePanelToggleIcons();
 
@@ -815,13 +1005,12 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
         var asrModel = string.IsNullOrWhiteSpace(snapshot.AsrModel) ? configuredAsr : snapshot.AsrModel!;
         var translationProvider = snapshot.TranslationProvider ?? _settings.Llm.Provider;
         var asrLabel = string.IsNullOrWhiteSpace(snapshot.AsrBackend) ? asrModel : $"{asrModel} {snapshot.AsrBackend}";
-        var alignerLabel = snapshot.AlignerOnGpu is null
-            ? $"{L("AiRuntimeAlignerShort")} {L("AiRuntimeNotLoaded")}"
-            : $"{L("AiRuntimeAlignerShort")} {(snapshot.AlignerOnGpu == true ? "CUDA" : "CPU")}";
+        var nativeWordTimestamps = !asrLabel.Contains("Qwen", StringComparison.OrdinalIgnoreCase);
+        var timestampLabel = L(nativeWordTimestamps ? "AiRuntimeTimestampsNative" : "AiRuntimeTimestampsSegment");
         var translationLabel = string.IsNullOrWhiteSpace(snapshot.TranslationBackend)
             ? translationProvider
             : $"{translationProvider} {snapshot.TranslationBackend}";
-        var parts = new List<string>(5) { asrLabel, alignerLabel, translationLabel };
+        var parts = new List<string>(5) { asrLabel, timestampLabel, translationLabel };
         var (asrMs, mtMs) = InferenceMetrics.Snapshot();
         if (InferenceMetrics.AsrRtf > 0)
             parts.Add("RTF " + InferenceMetrics.AsrRtf.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
@@ -837,7 +1026,6 @@ private void OnTimelineZoomOutClick(object sender, RoutedEventArgs e) => _subtit
         var tooltip = string.Join(Environment.NewLine,
             $"{L("AiRuntimeTooltipTitle")}: {state}",
             F("DiagnosticsAsrFormat", snapshot.AsrModel ?? L("AiRuntimeNotLoaded"), snapshot.AsrBackend ?? L("AiRuntimeNotLoaded")),
-            F("DiagnosticsAlignerFormat", snapshot.AlignerOnGpu is null ? L("AiRuntimeNotLoaded") : snapshot.AlignerOnGpu == true ? "CUDA" : "CPU"),
             F("DiagnosticsTranslationFormat", snapshot.TranslationProvider ?? L("AiRuntimeNotLoaded"), snapshot.TranslationBackend ?? L("AiRuntimeNotLoaded"), snapshot.ActiveTranslationWorkers),
             gpu,
             F("DiagnosticsMemoryFormat", snapshot.WorkingSetMegabytes, snapshot.PrivateMemoryMegabytes),

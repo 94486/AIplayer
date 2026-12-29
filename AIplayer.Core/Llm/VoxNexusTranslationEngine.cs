@@ -30,7 +30,10 @@ public static class VoxNexusRuntimePaths
     public static string ResolveRuntimeDirectory(string? customDirectory)
     {
         if (string.IsNullOrWhiteSpace(customDirectory)) return DefaultRuntimeDirectory;
-        return Path.GetFullPath(customDirectory.Trim());
+        var trimmed = customDirectory.Trim();
+        return Path.GetFullPath(Path.IsPathRooted(trimmed)
+            ? trimmed
+            : Path.Combine(AppContext.BaseDirectory, trimmed));
     }
 
     public static string? FindExecutable(string runtimeDirectory)
@@ -69,17 +72,18 @@ public static class VoxNexusRuntimePaths
         return false;
     }
 
-    public static string ResolveModelPath(string? customModelPath)
+    public static string ResolveModelPath(string? customModelPath, string? modelsDirectory = null)
     {
+        var resolvedModels = modelsDirectory ?? AsrRuntimePaths.ModelsDirectory;
         if (string.IsNullOrWhiteSpace(customModelPath))
-            return Path.Combine(AsrRuntimePaths.ModelsDirectory, ModelFileName);
+            return Path.Combine(resolvedModels, ModelFileName);
         var trimmed = customModelPath.Trim();
         if (Path.IsPathRooted(trimmed)) return Path.GetFullPath(trimmed);
-        var besideModels = Path.Combine(AsrRuntimePaths.ModelsDirectory, trimmed);
+        var besideModels = Path.Combine(resolvedModels, trimmed);
         if (File.Exists(besideModels)) return besideModels;
         return string.IsNullOrEmpty(Path.GetDirectoryName(trimmed))
-            ? Path.Combine(AsrRuntimePaths.ModelsDirectory, trimmed)
-            : Path.GetFullPath(trimmed);
+            ? Path.Combine(resolvedModels, trimmed)
+            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, trimmed));
     }
 }
 

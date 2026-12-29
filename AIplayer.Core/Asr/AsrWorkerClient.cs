@@ -118,7 +118,8 @@ public sealed class AsrWorkerClient : IAsrEngine
         var runtimeDirectory = _runtimeDirectory ?? throw new InvalidOperationException("StartAsync must be called before loading an ASR model.");
         var resolvedModelPath = ResolveModelPath(modelPath, runtimeDirectory);
 
-        if (!File.Exists(resolvedModelPath))
+        var modelFile = new FileInfo(resolvedModelPath);
+        if (!modelFile.Exists || modelFile.Length <= 0)
         {
             progress?.Report(new AsrEvent
             {
@@ -137,13 +138,15 @@ public sealed class AsrWorkerClient : IAsrEngine
             // If the file name is one of the catalog defaults, enforce that the
             // GGUF metadata matches it so a renamed wrong file is never opened.
             var fileName = Path.GetFileName(resolvedModelPath);
-            AsrModelChoice? expected = fileName.Equals(AsrModels.Qwen3FileName, StringComparison.OrdinalIgnoreCase)
-                ? AsrModelChoice.Qwen3Asr17B
-                : fileName.Equals(AsrModels.Qwen3LiteFileName, StringComparison.OrdinalIgnoreCase)
-                    ? AsrModelChoice.Qwen3Asr06B
-                    : fileName.Equals(AsrModels.ParakeetFileName, StringComparison.OrdinalIgnoreCase)
-                        ? AsrModelChoice.ParakeetTdt06B
-                        : null;
+            AsrModelChoice? expected = null;
+            foreach (var descriptor in AsrModels.All)
+            {
+                if (fileName.Equals(descriptor.FileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    expected = descriptor.Choice;
+                    break;
+                }
+            }
             modelKind = CrispAsrModelFormat.ValidateModel(resolvedModelPath, expected);
         }
         catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException)
@@ -152,26 +155,12 @@ public sealed class AsrWorkerClient : IAsrEngine
             throw new AsrWorkerException("MODEL_FORMAT_ERROR", exception.Message);
         }
 
+        // Cohere Transcribe 2.0 and Parakeet carry native word timestamps; Qwen3-ASR
+        // 1.7B ships without a separate forced aligner and uses segment timestamps.
         string? resolvedAlignerPath = null;
-        if (modelKind == AsrModelKind.Qwen3Asr)
-        {
-            resolvedAlignerPath = ResolveModelPath(alignerPath ?? AsrRuntimePaths.AlignerModelFileName, runtimeDirectory);
-            if (!File.Exists(resolvedAlignerPath))
-            {
-                progress?.Report(new AsrEvent
-                {
-                    Event = "progress",
-                    Stage = "loading",
-                    Progress = 0,
-                    Message = $"Aligner model not found: {resolvedAlignerPath}"
-                });
-                SetState(AsrWorkerState.Ready);
-                throw new AsrWorkerException("MODEL_NOT_FOUND", $"The CrispASR forced aligner model was not found: {resolvedAlignerPath}");
-            }
-        }
 
         var isAutoDevice = string.Equals(device, "auto", StringComparison.OrdinalIgnoreCase);
-        var usesForcedAligner = modelKind == AsrModelKind.Qwen3Asr;
+        var usesForcedAligner = false;
 
         // Fast path: the exact session is already resident. This avoids querying VRAM or
         // reloading a model on every seek/resume within the same playback pipeline.
@@ -179,9 +168,7 @@ public sealed class AsrWorkerClient : IAsrEngine
         {
             lock (_lifecycleLock)
                 return _session != 0 && string.Equals(_modelPath, resolvedModelPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(_alignerPath, resolvedAlignerPath, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(_device, device, StringComparison.OrdinalIgnoreCase)
-                    && _alignerDevice == alignerDevice;
+                    && string.Equals(_device, device, StringComparison.OrdinalIgnoreCase);
         }
 
         if (ExactSessionResident())
@@ -250,12 +237,12 @@ public sealed class AsrWorkerClient : IAsrEngine
                 if (previousSession != 0 || !usesForcedAligner) CrispAsrNative.ReleaseAlignerCache();
 
                 var effectiveRequestedGpu = requestedUseGpu && !(isAutoDevice && _gpuAutoFallback);
-                var needsGpuCheck = effectiveRequestedGpu || (usesForcedAligner && alignerDevice == AsrAlignerDevice.Cuda);
+                var needsGpuCheck = effectiveRequestedGpu;
                 var plan = RuntimeResourceGovernor.PlanAsrLoad(
-                    resolvedModelPath, modelKind, effectiveRequestedGpu, usesForcedAligner, alignerDevice,
+                    resolvedModelPath, modelKind, effectiveRequestedGpu,
                     needsGpuCheck ? RuntimeResourceGovernor.QueryGpuMemory(forceRefresh: true) : null);
                 useGpu = plan.UseGpu;
-                alignerUseGpu = plan.AlignerUseGpu;
+                alignerUseGpu = false;
                 EstimatedVramMegabytes = plan.EstimatedVramMegabytes;
                 gpuFallbackReason = plan.FallbackReason;
                 if (!string.IsNullOrWhiteSpace(gpuFallbackReason))
@@ -338,7 +325,6 @@ public sealed class AsrWorkerClient : IAsrEngine
             RuntimeResourceStatus.ReportAsr(
                 ModelLabel(modelKind),
                 useGpu,
-                alignerUseGpu,
                 gpuFallbackReason,
                 RuntimeResourceGovernor.QueryGpuMemory());
             progress?.Report(new AsrEvent
@@ -348,9 +334,9 @@ public sealed class AsrWorkerClient : IAsrEngine
                 Progress = 1,
                 ElapsedSeconds = (int)Math.Round(stopwatch.Elapsed.TotalSeconds),
                 Message = useGpu
-                    ? (alignerUseGpu
-                        ? $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, GPU; aligner GPU)."
-                        : $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, GPU; aligner CPU{(gpuFallbackReason is null ? "" : " — " + gpuFallbackReason)}).")
+                    ? (useGpu
+                        ? $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, GPU)."
+                        : $"CrispASR {ModelLabel(modelKind)} is ready ({threadCount} threads, CPU{(gpuFallbackReason is null ? "" : " — " + gpuFallbackReason)}).")
                     : $"CrispASR {ModelLabel(modelKind)} is ready on CPU{(gpuFallbackReason is null ? "" : " — " + gpuFallbackReason)} ({threadCount} threads)."
             });
         }
@@ -367,7 +353,7 @@ public sealed class AsrWorkerClient : IAsrEngine
         catch (Exception exception)
         {
             CrispAsrNative.CloseSession(newSession);
-            throw new AsrWorkerException("MODEL_LOAD_ERROR", exception.Message);
+            throw new AsrWorkerException(ModelLoadErrorClassifier.Classify(exception), exception.Message);
         }
         finally
         {
@@ -375,7 +361,12 @@ public sealed class AsrWorkerClient : IAsrEngine
         }
     }
 
-    private static string ModelLabel(AsrModelKind kind) => kind == AsrModelKind.Parakeet ? "Parakeet" : "Qwen3-ASR";
+    private static string ModelLabel(AsrModelKind kind) => kind switch
+    {
+        AsrModelKind.Parakeet => "Parakeet",
+        AsrModelKind.Qwen3Asr => "Qwen3-ASR 1.7B",
+        _ => "Cohere Transcribe 2.0"
+    };
 
     private static string BuildSessionKey(AsrModelKind modelKind, string modelPath, string? alignerPath, bool useGpu, bool alignerUseGpu, int threadCount, string? backendName) =>
         $"{modelKind}|{modelPath}|{alignerPath ?? "-"}|gpu={useGpu}|alignerGpu={alignerUseGpu}|threads={threadCount}|backend={backendName ?? "auto"}";
@@ -644,10 +635,10 @@ public sealed class AsrWorkerClient : IAsrEngine
                 stopwatch.Stop();
                 var audioMs = samples.Length * 1000.0 / SampleRate;
                 InferenceMetrics.RecordAsr(stopwatch.ElapsedMilliseconds, audioMs);
-                // Parakeet's TDT decoder already returns word timestamps; only
-                // the Qwen3 path uses the optional forced-aligner second pass.
-                var aligner = kind == AsrModelKind.Qwen3Asr ? alignerPath : null;
-                return MapSegments(nativeSegments, samples, absoluteSampleOffset, startMicroseconds, aligner, threadCount,
+                // Cohere Transcribe 2.0 and Parakeet return native word timestamps;
+                // Qwen3-ASR 1.7B returns segment timestamps and sentence segmentation
+                // subdivides the segment without a separate alignment model.
+                return MapSegments(nativeSegments, samples, absoluteSampleOffset, startMicroseconds, null, threadCount,
                     exception => WorkerLog?.Invoke(this, $"CrispASR forced alignment fallback: {exception.Message}"),
                     alignerUseGpu: alignerUseGpu);
             }, cancellationToken).ConfigureAwait(false);
@@ -772,16 +763,55 @@ public sealed class AsrWorkerClient : IAsrEngine
         var nativeWords = AsrTimestampMapper.MapWords(nativeSegment.Words, absoluteChunkStart, segmentStart, segmentEnd);
         if (nativeWords is not null) return nativeWords;
 
-        var fallbackWords = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (fallbackWords.Length == 0) return null;
+        // Qwen3-ASR (and any other segment-level model) has no usable word
+        // timestamps. Split CJK text into characters and Latin text into words
+        // so AsrSubtitleSegmenter can still wrap cues and split at punctuation
+        // instead of turning a whole 30 s segment into one oversized cue.
+        var fallbackWords = SplitFallbackWords(text);
+        if (fallbackWords.Count == 0) return null;
         var duration = Math.Max(1, segmentEnd - segmentStart);
         return fallbackWords.Select((word, index) => new AsrWord
         {
             Text = word,
-            StartMicroseconds = segmentStart + duration * index / fallbackWords.Length,
-            EndMicroseconds = segmentStart + duration * (index + 1) / fallbackWords.Length
+            StartMicroseconds = segmentStart + duration * index / fallbackWords.Count,
+            EndMicroseconds = segmentStart + duration * (index + 1) / fallbackWords.Count
         }).ToArray();
     }
+
+    private static List<string> SplitFallbackWords(string text)
+    {
+        var words = new List<string>();
+        var buffer = new System.Text.StringBuilder();
+        void Flush()
+        {
+            if (buffer.Length == 0) return;
+            words.Add(buffer.ToString());
+            buffer.Clear();
+        }
+
+        foreach (var character in text)
+        {
+            if (char.IsWhiteSpace(character))
+            {
+                Flush();
+                continue;
+            }
+            if (IsCjkCharacter(character))
+            {
+                Flush();
+                words.Add(character.ToString());
+                continue;
+            }
+            buffer.Append(character);
+        }
+        Flush();
+        return words;
+    }
+
+    private static bool IsCjkCharacter(char value) =>
+        (value >= '\u2E80' && value <= '\u9FFF') ||
+        (value >= '\uAC00' && value <= '\uD7AF') ||
+        (value >= '\uF900' && value <= '\uFAFF');
 
     private static string ResolveInput(string path)
     {

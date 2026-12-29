@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader><resheader name="version"><value>2.0</value></resheader><resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0</value></resheader><resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0</value></resheader>
   <data name="FileMenu.Title"><value>文件</value></data>
@@ -21,6 +21,10 @@
   <data name="SubtitleOptionTranslation"><value>译文</value></data>
   <data name="SubtitleOptionBoth"><value>原文 + 译文</value></data>
   <data name="CameraWindow.Title"><value>摄像头与实时字幕</value></data>
+  <data name="OfflinePackSelectionSummary"><value>已选 {0} 项模型 · {1} 个文件 · {2}</value></data>
+  <data name="AiRuntimeTimestampsNative"><value>词级时间戳内置</value></data>
+  <data name="AiRuntimeTimestampsSegment"><value>段级时间戳 · 自动切句</value></data>
+  <data name="OfflinePackSelectSubtitle.Text"><value>运行时组件始终安装；请勾选要安装的语音识别与翻译模型。</value></data>
   <data name="SettingsWindow.Title"><value>偏好设置</value></data>
   <data name="CameraLabel.Text"><value>摄像头</value></data>
   <data name="MicrophoneLabel.Text"><value>麦克风</value></data>
@@ -119,7 +123,6 @@
   <data name="TargetCharactersSetting.Text"><value>每行目标字符数</value></data>
   <data name="SilenceSplitSetting.Text"><value>静音切分（秒）</value></data>
   <data name="AsrModelSetting.Text"><value>模型文件</value></data>
-  <data name="AlignerSetting.Text"><value>强制对齐模型</value></data>
   <data name="CrispAsrRuntimeSetting.Text"><value>CrispASR 运行时目录</value></data>
   <data name="DeviceSetting.Text"><value>设备</value></data>
   <data name="PrecisionSetting.Text"><value>精度</value></data>
@@ -190,7 +193,7 @@
   <data name="AutomaticSubtitlesOpenMedia"><value>请先打开本地文件或 HTTP/HTTPS 媒体源。</value></data>
   <data name="StatusPreparingRemoteAsr"><value>正在为语音识别准备需要认证的远程媒体…</value></data>
   <data name="StatusStartingAsr"><value>正在启动语音识别进程…</value></data>
-  <data name="StatusLoadingAsr"><value>正在加载 Qwen3-ASR…</value></data>
+  <data name="StatusLoadingAsr"><value>正在加载语音识别模型…</value></data>
   <data name="StatusPreparingAsrDownload"><value>正在准备下载 {0}…</value></data>
   <data name="StatusDownloadingAsrModel"><value>正在下载 {0} {1:P0}（{2} / {3}）</value></data>
   <data name="StatusGeneratingSubtitles"><value>正在生成字幕 {0:P0}</value></data>
@@ -395,7 +398,7 @@
   <data name="FileAssociationsSelectionRequiredMessage"><value>请至少选择一个扩展名。</value></data>
   <data name="DefaultAppsOpenFailedMessage"><value>无法打开 Windows“默认应用”设置。</value></data>
   <data name="AsrInstallationHeading.Text"><value>语音识别安装</value></data>
-  <data name="AsrInstallationDescription.Text"><value>将 CrispASR 运行时、FFmpeg、Q4 语音识别模型（Qwen3-ASR 1.7B Q4_K_M 与 Parakeet TDT 0.6B v3 Q4_K_M）、Qwen3 强制对齐模型及 VoxNexus 翻译模型安装到下方的 asr-worker 目录；已存在的组件会跳过。</value></data>
+  <data name="AsrInstallationDescription.Text"><value>将 CrispASR 运行时、FFmpeg、Cohere Transcribe 2.0 2B Q4_K、Qwen3-ASR 1.7B Q4_K_M、Parakeet TDT 0.6B v3 Q4_K_M 及 VoxNexus 翻译模型安装到下方的 asr-worker 目录；已存在的组件会跳过。</value></data>
   <data name="AsrWorkerFolderSetting.Text"><value>asr-worker 文件夹</value></data>
   <data name="AsrWorkerFolderInput.PlaceholderText" xml:space="preserve"><value>留空使用可执行文件旁的 asr-worker 文件夹</value></data>
   <data name="BrowseAsrWorkerFolderButton.Content"><value>浏览…</value></data>
@@ -476,7 +479,7 @@
   <data name="DictationReady"><value>已就绪。点击其他应用中的输入框，然后开始说话。</value></data>
   <data name="DictationStopped"><value>语音输入已停止。</value></data>
   <data name="DictationInputFailed"><value>无法将文字插入目标应用。</value></data>
-  <data name="AsrRuntimeSelectionDescription.Text"><value>“自动”会在有 GPU 时使用 GPU；“CPU”强制在 CPU 上识别。精度由 GGUF 模型决定，强制对齐会自动选择设备。</value></data>
+  <data name="AsrRuntimeSelectionDescription.Text"><value>“自动”会在有 GPU 时使用 GPU；“CPU”强制在 CPU 上识别。精度由 GGUF 模型决定，词级时间戳由模型内置提供。</value></data>
   <data name="BatchSubtitles.Text" xml:space="preserve"><value>批量生成字幕…</value></data>
   <data name="BatchWindowTitle" xml:space="preserve"><value>批量字幕</value></data>
   <data name="BatchHeading.Text" xml:space="preserve"><value>批量字幕</value></data>
@@ -552,7 +555,7 @@ SHA-256：{3}
   <data name="OsdSeekTarget" xml:space="preserve"><value>定位：{0} / {1}</value></data>
   <data name="OsdSubtitleOffset" xml:space="preserve"><value>字幕显示偏移：{0} ms</value></data>
   <data name="StatusBuffering" xml:space="preserve"><value>正在缓冲…</value></data>
-  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>导入离线资源包…</value></data>
+  <data name="ImportOfflinePackButton.Content" xml:space="preserve"><value>导入离线资源包 / 模型包…</value></data>
   <data name="OfflinePackCheckingMessage" xml:space="preserve"><value>正在检查离线资源包…</value></data>
   <data name="OfflinePackVerifyingMessage" xml:space="preserve"><value>正在校验已安装文件…</value></data>
   <data name="OfflinePackVerifyingFileMessage" xml:space="preserve"><value>正在校验已安装文件：{0}</value></data>
@@ -561,6 +564,7 @@ SHA-256：{3}
   <data name="OfflinePackCompleteStatusMessage" xml:space="preserve"><value>正在完成导入…</value></data>
   <data name="OfflinePackCompleteTitle" xml:space="preserve"><value>离线资源包已就绪</value></data>
   <data name="OfflinePackCompleteDetail" xml:space="preserve"><value>运行时和模型已在 {0} 中就绪。</value></data>
+  <data name="OfflinePackModelPackCompleteDetail" xml:space="preserve"><value>所选模型已在 {0} 中就绪。</value></data>
   <data name="OfflinePackCancelledMessage" xml:space="preserve"><value>离线资源包导入已取消</value></data>
   <data name="OfflinePackFailedTitle" xml:space="preserve"><value>离线资源包导入错误</value></data>
   <data name="OfflinePackFailedMessage" xml:space="preserve"><value>离线资源包导入失败</value></data>
@@ -579,32 +583,29 @@ SHA-256：{3}
 <data name="StatusIncompleteSubtitleRanges"><value>仍有 {0} 处字幕区间未补齐，可在“转写”菜单中重试补齐</value></data>
 <data name="StatusExportedCompleteSrt"><value>已导出完整 SRT（{0} 条）：{1}</value></data>
   <data name="OfflinePackSelectTitle" xml:space="preserve"><value>选择要导入的模型</value></data>
-  <data name="OfflinePackSelectSubtitle.Text" xml:space="preserve"><value>运行时组件始终安装；勾选语音识别引擎会自动带上配套模型。</value></data>
   <data name="OfflinePackSelectPackSummary" xml:space="preserve"><value>资源包版本 {0} · 包内 {1} 个文件 · 解压后 {2}&#10;目标目录：{3}</value></data>
   <data name="OfflinePackRuntimeDetail" xml:space="preserve"><value>核心运行时（CrispASR、FFmpeg、VoxNexus）：{0} 个文件（{1}），始终校验并安装。</value></data>
+  <data name="OfflinePackModelPackSubtitle" xml:space="preserve"><value>可选模型包只包含模型文件，不改动运行时组件；请勾选要补充安装的模型。</value></data>
+  <data name="OfflinePackModelPackSummary" xml:space="preserve"><value>模型包版本 {0} · 包内 {1} 个文件 · 解压后 {2}&#10;目标目录：{3}</value></data>
+  <data name="OfflinePackModelPackDetail" xml:space="preserve"><value>可选模型包：只安装所选模型文件，不改动运行时组件；已存在且 SHA-256 校验通过的文件会自动跳过。</value></data>
   <data name="OfflinePackSectionAsr.Text" xml:space="preserve"><value>语音识别引擎</value></data>
-  <data name="OfflinePackSectionCompanion.Text" xml:space="preserve"><value>配套模型</value></data>
   <data name="OfflinePackSectionTranslation.Text" xml:space="preserve"><value>翻译引擎</value></data>
-  <data name="OfflinePackModelQwen17Title" xml:space="preserve"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen17Description" xml:space="preserve"><value>多语言与中文方言准确率优先；建议 12 GB 以上显存。</value></data>
-  <data name="OfflinePackModelQwen06Title" xml:space="preserve"><value>Qwen3-ASR 0.6B · Q4_K_M</value></data>
-  <data name="OfflinePackModelQwen06Description" xml:space="preserve"><value>轻量默认；8 GB 显卡与纯 CPU 推荐。</value></data>
+  <data name="OfflinePackModelQwen17Title"><value>Qwen3-ASR 1.7B · Q4_K_M</value></data>
+  <data name="OfflinePackModelCohere2BTitle"><value>Cohere Transcribe 2.0 2B · Q4_K</value></data>
+  <data name="OfflinePackModelCohere2BDescription"><value>14 种语言，中文普通话与多语种准确率优先；8 GB 及以上显存推荐。</value></data>
+  <data name="OfflinePackModelQwen17Description"><value>多语言高精度 ASR，支持 30 种语言与中文方言；可与 Cohere 2B 二选一导入。</value></data>
+  <data name="OfflinePackModelParakeetDescription"><value>25 种欧洲语言，TDT 自带词级时间戳；无需额外对齐模型，内存占用最低。</value></data>
   <data name="OfflinePackModelParakeetTitle" xml:space="preserve"><value>Parakeet TDT 0.6B v3 · Q4_K_M</value></data>
-  <data name="OfflinePackModelParakeetDescription" xml:space="preserve"><value>25 种欧洲语言，TDT 自带词级时间戳；无需对齐器，内存占用最低。</value></data>
-  <data name="OfflinePackModelAlignerTitle" xml:space="preserve"><value>Qwen3 强制对齐器 0.6B · Q8_0</value></data>
-  <data name="OfflinePackModelAlignerDescription" xml:space="preserve"><value>Qwen3-ASR 的词级时间戳配套模型；勾选任一 Qwen3-ASR 时自动导入。</value></data>
   <data name="OfflinePackModelVoxNexusTitle" xml:space="preserve"><value>VoxNexus-MT 0.6B · Q4_0</value></data>
   <data name="OfflinePackModelVoxNexusDescription" xml:space="preserve"><value>默认离线翻译模型；按完整句并结合上下文翻译。</value></data>
   <data name="OfflinePackModelMissingBadge" xml:space="preserve"><value>本包未包含，可稍后在线安装</value></data>
-  <data name="OfflinePackModelMissingAlignerBadge" xml:space="preserve"><value>本包缺少 Qwen3 对齐器</value></data>
   <data name="OfflinePackModelInstalledBadge" xml:space="preserve"><value>已安装，校验通过将跳过</value></data>
   <data name="OfflinePackModelWillInstallBadge" xml:space="preserve"><value>将安装</value></data>
   <data name="OfflinePackModelRecommendedBadge" xml:space="preserve"><value>本机推荐</value></data>
-  <data name="OfflinePackModelCompanionOfQwen" xml:space="preserve"><value>随 Qwen3-ASR 自动勾选</value></data>
   <data name="OfflinePackRecommendedButton.Content" xml:space="preserve"><value>按本机推荐</value></data>
   <data name="OfflinePackSelectAllButton.Content" xml:space="preserve"><value>全选可用</value></data>
-  <data name="OfflinePackSelectionSummary" xml:space="preserve"><value>已选 {0} 项模型（含配套 {1} 项）· {2} 个文件 · {3}</value></data>
   <data name="OfflinePackSelectionHint" xml:space="preserve"><value>包含始终安装的 {0} 运行时文件；已存在且 SHA-256 校验通过的文件会自动跳过。</value></data>
+  <data name="OfflinePackModelPackSelectionHint" xml:space="preserve"><value>仅安装所选模型；已存在且 SHA-256 校验通过的文件会自动跳过。</value></data>
   <data name="OfflinePackNoSelectionHint" xml:space="preserve"><value>请至少勾选一个模型。</value></data>
   <data name="OfflinePackImportSelectedButton" xml:space="preserve"><value>导入所选（{0} 个文件）</value></data>
   <data name="OfflinePackErrorSelection" xml:space="preserve"><value>所选模型无效：{0}</value></data>
@@ -646,9 +647,9 @@ SHA-256：{3}
   <data name="SettingsOptionPositionTop" xml:space="preserve"><value>顶部</value></data>
   <data name="SettingsOptionPositionCenter" xml:space="preserve"><value>居中</value></data>
   <data name="SettingsOptionPositionBottom" xml:space="preserve"><value>底部</value></data>
-  <data name="AsrModelDescriptionQwen3" xml:space="preserve"><value>支持 30 种语言与 22 种中文方言，强制对齐提供词级时间戳。</value></data>
-  <data name="AsrModelDescriptionQwen3Lite" xml:space="preserve"><value>轻量多语 Qwen3-ASR，适合 8 GB 显卡与 CPU 回退，同样使用 Qwen3 强制对齐器。</value></data>
-  <data name="AsrModelDescriptionParakeet" xml:space="preserve"><value>支持 25 种欧洲语言，自动识别语言并自带词级时间戳，无需对齐器。</value></data>
+  <data name="AsrModelDescriptionCohere2B"><value>支持 14 种语言（含中文普通话、英语、日语、韩语），内置词级时间戳，无需额外对齐模型。</value></data>
+  <data name="AsrModelDescriptionQwen17B"><value>Qwen3-ASR 1.7B，支持 30 种语言与中文方言；输出段级时间戳并自动切句，不依赖独立对齐器。</value></data>
+  <data name="AsrModelDescriptionParakeet"><value>支持 25 种欧洲语言，自动识别语言并自带词级时间戳，无需额外对齐模型。</value></data>
   <data name="RetranslateCueButton.Content"><value>重新翻译</value></data>
   <data name="StatusAiBusy"><value>另一个 AI 任务正在运行，请稍候或先取消。</value></data>
   <data name="MergeCueButton.Label"><value>合并</value></data>
@@ -668,8 +669,7 @@ SHA-256：{3}
   <data name="SettingsLayerCommon.Content" xml:space="preserve"><value>常用</value></data>
   <data name="SettingsLayerAdvanced.Content" xml:space="preserve"><value>高级</value></data>
   <data name="SettingsLayerDiagnostics.Content" xml:space="preserve"><value>诊断</value></data>
-  <data name="AlignerDeviceSetting.Text" xml:space="preserve"><value>对齐器设备</value></data>
-  <data name="SettingsOptionFollowAsr" xml:space="preserve"><value>跟随识别设备</value></data>
+  
   <data name="SettingsDiagnosticsTitle.Text" xml:space="preserve"><value>运行状态与诊断</value></data>
   <data name="SettingsDiagnosticsDescription.Text" xml:space="preserve"><value>展示实际生效的后端、内存占用和最近性能记录。</value></data>
   <data name="DiagnosticsRefreshButton.Content" xml:space="preserve"><value>刷新</value></data>
@@ -679,7 +679,6 @@ SHA-256：{3}
   <data name="DiagnosticsGpuFormat" xml:space="preserve"><value>GPU 显存：{0} MiB（已用 {1} MiB，空闲 {2} MiB）</value></data>
   <data name="DiagnosticsNoGpu" xml:space="preserve"><value>未检测到 NVIDIA GPU 显存信息</value></data>
   <data name="DiagnosticsAsrFormat" xml:space="preserve"><value>语音识别：{0}（{1}）</value></data>
-  <data name="DiagnosticsAlignerFormat" xml:space="preserve"><value>对齐器：{0}</value></data>
   <data name="DiagnosticsTranslationFormat" xml:space="preserve"><value>翻译：{0}（{1}，{2} 个线程）</value></data>
   <data name="DiagnosticsMemoryFormat" xml:space="preserve"><value>进程内存：工作集 {0} MiB，专用 {1} MiB</value></data>
   <data name="DiagnosticsFallbackFormat" xml:space="preserve"><value>回退原因：{0}</value></data>
@@ -704,7 +703,6 @@ SHA-256：{3}
   <data name="AiRuntimeWorking" xml:space="preserve"><value>运行中</value></data>
   <data name="AiRuntimeReady" xml:space="preserve"><value>已就绪</value></data>
   <data name="AiRuntimeIdle" xml:space="preserve"><value>空闲</value></data>
-  <data name="AiRuntimeAlignerShort" xml:space="preserve"><value>对齐器</value></data>
   <data name="AiRuntimeNotLoaded" xml:space="preserve"><value>未加载</value></data>
   <data name="AiRuntimeTooltipTitle" xml:space="preserve"><value>AI 运行状态</value></data>
   <data name="AiRuntimeTooltipGpu" xml:space="preserve"><value>GPU 显存：{0} MiB（已用 {1}，空闲 {2}）</value></data>
@@ -715,6 +713,7 @@ SHA-256：{3}
   <data name="ErrorAsrModelMissing" xml:space="preserve"><value>未找到语音识别模型，请在设置中导入离线资源包或检查模型路径。</value></data>
   <data name="ErrorAsrModelFormat" xml:space="preserve"><value>语音识别模型文件格式不受支持或已损坏，请重新导入离线资源包。</value></data>
   <data name="ErrorAsrLoad" xml:space="preserve"><value>无法加载语音识别模型，请确认显存或内存充足后重试。</value></data>
+  <data name="ErrorAsrLoadBackend" xml:space="preserve"><value>语音识别运行时加载失败，可能是显卡驱动、CUDA 运行库或运行文件不完整；请查看 Logs\app.jsonl 中的详细错误。</value></data>
   <data name="ErrorAsrConfiguration" xml:space="preserve"><value>当前语音识别设备或精度配置不可用，请调整设备设置或让程序自动选择。</value></data>
   <data name="ErrorAsrTranscribe" xml:space="preserve"><value>语音识别处理失败，请检查音频文件后重试。</value></data>
   <data name="ErrorAsrGeneric" xml:space="preserve"><value>语音识别失败，请重试或查看诊断信息。</value></data>
@@ -766,4 +765,30 @@ SHA-256：{3}
   <data name="AboutVoxNexusGemmaNotice" xml:space="preserve"><value>Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms.</value></data>
   <data name="TitleBarAuthor.Text" xml:space="preserve"><value>作者：略懂的大龙猫</value></data>
   <data name="CameraLanguageAuto.Content" xml:space="preserve"><value>自动</value></data>
+  <data name="TranslateExistingSubtitles.Text" xml:space="preserve"><value>翻译现有字幕</value></data>
+  <data name="SetupGuideTitle" xml:space="preserve"><value>首次使用：离线资源未就绪</value></data>
+  <data name="SetupGuideMessage" xml:space="preserve"><value>缺少以下离线组件。播放器仍可正常播放视频，但生成字幕或离线翻译前需要先补齐资源：
+
+{0}
+
+请在“设置 → 语音 → 导入离线资源包”中导入，目标目录保持为当前程序目录下的 asr-worker。</value></data>
+  <data name="SetupGuideOpenSettings" xml:space="preserve"><value>打开设置导入资源包</value></data>
+  <data name="SetupGuideContinue" xml:space="preserve"><value>仅用播放器</value></data>
+  <data name="TranslationQualitySetting.Text" xml:space="preserve"><value>翻译质量</value></data>
+  <data name="TranslationQualityFast" xml:space="preserve"><value>快速（更少上下文，适合长片）</value></data>
+  <data name="TranslationQualityBalanced" xml:space="preserve"><value>均衡（默认）</value></data>
+  <data name="TranslationQualityQuality" xml:space="preserve"><value>高质量（更多上下文）</value></data>
+  <data name="CheckSubtitleQuality.Text" xml:space="preserve"><value>检查字幕质量…</value></data>
+  <data name="SubtitleQualityTitle" xml:space="preserve"><value>字幕质量检查</value></data>
+  <data name="SubtitleQualityClean" xml:space="preserve"><value>未发现明显问题：时间轴、译文和行长度检查均通过。</value></data>
+  <data name="SubtitleQualitySummary" xml:space="preserve"><value>共发现 {0} 个问题：缺译文 {1}，时间轴 {2}，重叠 {3}，文本 {4}。</value></data>
+  <data name="SubtitleQualityIssueFormat" xml:space="preserve"><value>#{0} {1} · {2}（{3}）</value></data>
+  <data name="SubtitleQualityIssueEmptyOriginal" xml:space="preserve"><value>原文为空</value></data>
+  <data name="SubtitleQualityIssueMissingTranslation" xml:space="preserve"><value>缺少译文</value></data>
+  <data name="SubtitleQualityIssueInvalidTiming" xml:space="preserve"><value>时间无效</value></data>
+  <data name="SubtitleQualityIssueOverlap" xml:space="preserve"><value>与上一条重叠</value></data>
+  <data name="SubtitleQualityIssueTooFast" xml:space="preserve"><value>语速过快</value></data>
+  <data name="SubtitleQualityIssueTooLong" xml:space="preserve"><value>单行过长</value></data>
+  <data name="SubtitleQualityMore" xml:space="preserve"><value>…另有 {0} 项未显示</value></data>
+  <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>已恢复上次未完成的字幕（{0} 句），将自动继续识别</value></data>
 </root>

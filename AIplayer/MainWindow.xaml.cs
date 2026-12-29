@@ -196,6 +196,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 () => CurrentPlaybackPositionMicroseconds,
                 request => _mediaSession.OpenAsync(request.Source, request.HttpHeaders, request.MediaSource, request.PreservePlaylist),
                 LoadSubtitleFromPathAsync,
+                LoadRecoveredSubtitle,
                 PrepareForRemoteSubtitleLoadAsync,
                 ApplyDownloadedWebDavSubtitleAsync,
                 source => _mediaSession.WaitForFirstFrameAsync(source),
@@ -211,8 +212,9 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 }));
         _mediaNavigation.SubtitleDiscoveryCompleted += (_, _) =>
         {
-            if (_playback.State == PlaybackState.Playing)
-                StartCheckedAiPipeline(waitForMediaReady: true);
+            // Discovery can finish while paused; starting then lets cues be ready on play.
+            if (_playback.State is PlaybackState.Playing or PlaybackState.Paused)
+                TryStartAutomaticCaptions();
         };
         _rightPanel.SectionChanged += (_, section) =>
         {
@@ -220,6 +222,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
         };
         GenerateSubtitlesMenuItem.IsChecked = _settings.Asr.GenerateSubtitles;
         TranslateMenuItem.IsChecked = _settings.Llm.TranslateSubtitles;
+        InitializeTranslateLanguageSelector();
         _aiWorkflow.UpdateModes(GenerateSubtitlesMenuItem.IsChecked, TranslateMenuItem.IsChecked);
         _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_windowHandle));
         _chrome = new WindowChromeController(
@@ -277,7 +280,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
                 _mediaNavigation.NotifyFirstFrameReady,
                 () => _playbackController.ApplyRepeatMode(),
                 _subtitleEditor.ResetTimeline,
-                _aiWorkflow.ResetForMedia,
+                () => { _autoCaptionSource = null; _aiWorkflow.ResetForMedia(); },
                 UpdateWindowTitle,
                 FocusPlaybackSurface,
                 () => _aiWorkflow.IsSeekRestartPending,
@@ -447,6 +450,7 @@ public sealed partial class MainWindow : Window, IAiWorkflowHost
             StatusText.Text = _playback.IsAvailable ? L("StatusLibmpvReady") : L("StatusPlaybackUnavailable");
             await _mediaSession.OpenPendingAsync();
             await recentLoad;
+            _ = ShowSetupGuideIfNeededAsync();
             _chrome.ApplyTheme(_settings.General.Theme);
         }
         catch (Exception exception) { StatusText.Text = exception.Message; }

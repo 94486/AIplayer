@@ -2,7 +2,7 @@
 
 ![AIplayer](screenshot.png)
 
-**AIplayer** 是一个本地优先（local-first）的 Windows AI 影音播放器与字幕工作站：基于 WinUI 3 / .NET 11、libmpv、FFmpeg 与 CrispASR 原生运行时构建。全部语音识别、强制对齐与字幕翻译都可以在本机离线完成，不依赖任何云端 API。
+**AIplayer** 是一个本地优先（local-first）的 Windows AI 影音播放器与字幕工作站：基于 WinUI 3 / .NET 11、libmpv、FFmpeg 与 CrispASR 原生运行时构建。全部语音识别与字幕翻译都可以在本机离线完成，不依赖任何云端 API。
 
 - 开发者 / 维护者：**略懂的大龙猫**
 - 移植自：AIMediaWorker（原作者 kirinonakar，原项目 GPL-2.0-or-later）
@@ -16,10 +16,13 @@
 - SRT / WebVTT / ASS / SAMI 字幕导入、时间轴编辑、字幕样式设置与**仅显示用字幕同步偏移**（±3000 ms，不改写字幕时间戳）。
 
 ### 本地 AI 能力
-- **语音识别**：按显卡预设自动选择——≥12 GB 显存用 `Qwen3-ASR 1.7B Q4_K_M`（30 种语言 + 22 种中文方言），8 GB 显存 / CPU 用 `Qwen3-ASR 0.6B Q4_K_M`（同为 Qwen3 系列，配套 Qwen3 强制对齐模型输出词级时间戳）；可手动切换 `Parakeet TDT 0.6B v3 Q4_K_M`（25 种欧洲语言，TDT 原生词级时间戳，无需对齐模型）。
-- **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。
+- **语音识别**：提供两种可自由选择导入的完整离线方案——**Cohere Transcribe 2.0 2B + Parakeet** 或 **Qwen3-ASR 1.7B + Parakeet**。Cohere 2B（CrispASR `cohere_v2`，14 种语言，自带词级时间戳）为≥8 GB 显存 NVIDIA 显卡的默认预设；Qwen3-ASR 1.7B（30 种语言与中文方言，段级时间戳并自动切句）适合需要更广语种/中文方言的场景；两者都不需要独立对齐模型，且均内置 `Parakeet TDT 0.6B v3 Q4_K_M`（25 种欧洲语言，原生词级时间戳）作为欧洲语言回退。已停用 Qwen3-ASR 0.6B 与 Cohere Nano。
+- **翻译**：默认 `VoxNexus-MT-0.6B Q4_0` 专用离线翻译模型（33 种语言，常驻 CLI worker，按语言对复用，空闲自动回收）；也支持通过本机 llama.cpp / vLLM / SGLang 接入 Hy-MT3-1.8B Q4 等专用翻译模型，或本地通用 LLM。翻译目标语言可在设置页或播放条翻译开关旁直接切换；已有字幕（识别结果或导入字幕）支持批量翻译，切换语种后自动全量重译，也可从「转写 → 翻译现有字幕」手动触发。
 - **实时字幕与同声翻译**：Windows 实时字幕、摄像头实时字幕、播放中实时字幕；支持语音活动检测（VAD）和自适应解码节流。
 - **批量字幕 / OCR / 摘要**：批量生成并翻译字幕；VLM OCR 与字幕摘要需在设置中配置本地通用 LLM 服务（VoxNexus 为专用翻译模型，不承担这些任务）。
+- **首次引导与自动识别**：启动时预检离线资源缺失并弹出首次使用引导，可直接跳到“设置 → 语音”导入资源包；`Auto` 或已开转写开关时在字幕发现完成/开始播放时自动启动识别，暂停恢复或同一文件重开不漏触发；识别中每 2 秒写入恢复快照，异常退出后重新打开可恢复并续跑剩余片段。
+- **翻译质量与校对**：翻译质量支持 `快速 / 均衡 / 高质量`（控制上下文句数与批大小）；「字幕 → 检查字幕质量…」可汇总缺译文、时间轴异常、重叠、语速过快与超长行；双语字幕支持原文/译文/双语显示及双语 SRT/ASS 导出。
+- **脱敏诊断与评测**：诊断导出包含 `summary.json`、性能指标与路径脱敏日志，不打包设置/密钥/媒体；仓库内置 CER + 时间戳 MAE 基线样本与 `scripts/evaluate-quality.ps1`。
 - **纯本地策略**：设置页和 `LlmProviderFactory` 只接受本地 Provider（VoxNexus / Hy-MT3 / Unsloth Desktop / llama.cpp / Ollama / LM Studio），云 Provider 名称会在工厂层被直接拒绝；旧配置中的 Google / OllamaCloud / OpenCodeGo / OpenCodeZen 等云端 Provider 在加载时迁移为 VoxNexus，已移除的 Gemini Live 字段在加载时忽略、保存时丢弃。
 
 ### 硬件加速与性能
@@ -27,15 +30,16 @@
 - VoxNexus 使用 `--n-gpu-layers -1` 启用 GPU（需 CUDA 版 CLI）；当前绿色包内置 CPU 版 CLI，应用按运行时目录是否存在 `ggml-cuda*.dll` 识别 GPU 后端，随包环境预设与设置摘要如实显示 CPU，`Auto`/显式 `GPU` 启动失败都会回退 CPU。
 - `ThreadBudget` 统一协调 ASR 与翻译线程，为 mpv 解码/渲染和 UI 保留 CPU 余量。
 - `InferenceMetrics` 以 EWMA 统计 ASR 延迟、RTF（实时因子）、翻译字符/秒，并驱动自适应实时解码间隔（600 ms / 1.2 s 起步，上限 3 s）。
-- `RuntimeResourceGovernor` 在模型加载前按可用显存做预算：显存紧张时先把对齐器降到 CPU，仍不足再把 ASR 降到 CPU；对齐器默认跟随 ASR，也可在设置页单独指定 Auto / CPU / CUDA，切换模型或关闭会话时释放缓存。
-- 播放器底部的 AI 状态条实时显示当前 ASR / 对齐器 / 翻译后端、RTF 与 cps，点击可打开语音识别设置。
+- `RuntimeResourceGovernor` 在模型加载前按可用显存做预算：可用显存不足（Cohere 2B 需约 3.8 GB、Qwen3-ASR 1.7B 约 5.2 GB、Parakeet 约 1.5 GB，另加 512 MB 余量）时自动把 ASR 降到 CPU，并记录原因；各模型均自包含，不再有独立对齐器进程或模型。
+- 播放器底部的 AI 状态条实时显示当前 ASR / 翻译后端、RTF 与 cps，点击可打开语音识别设置。
 - 性能遥测异步写入 `Logs/performance.jsonl`（后台队列落盘，按 5 MiB 轮转，可在设置「诊断」层查看摘要、开关记录或导出）；模型与设备不变时可直接对照历史 RTF/延迟。
 - 实测数据（RTF、显存/内存占用、推荐配置）见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)；当前模型清单、量化格式、文件大小与分场景内存/显存估算见 [`docs/MODELS_AND_MEMORY.md`](docs/MODELS_AND_MEMORY.md)；本次绿色包的完整验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
 | 本机示例（i7-14650HX + Tesla T10 16 GB） | 结果 |
 |---|---:|
 | Parakeet Q4 / CUDA | 44 s 音频 0.40 s，RTF ≈ 0.009（≈109× 实时） |
-| Qwen3-ASR 1.7B Q8 / CUDA（旧模型参考） | 22.2 s 音频 0.68 s，RTF ≈ 0.031（≈33× 实时） |
+| Cohere Transcribe 2.0 2B Q4_K / CUDA（实测） | 29.3 s 音频 0.75 s，RTF ≈ 0.026（≈39× 实时） |
+| Qwen3-ASR 1.7B Q4_K_M / CUDA（实测） | 29.3 s 音频 1.24 s，RTF ≈ 0.042（≈24× 实时），段级时间戳 |
 | VoxNexus 0.6B Q4 / CPU（4 线程） | 普通字幕句 0.1–0.3 s/句，~100 tokens/s |
 
 ### 界面（双模式播放 / 字幕编辑）
@@ -57,11 +61,11 @@
 发布包解压即用，无需安装，不写注册表（文件关联需在设置中手动登记）。提供两种分发方式：
 
 - **完整绿色包**（`AIplayer-<版本>-portable-win-x64.zip`）：已包含 `asr-worker/`，解压即用。
-- **分包下载**：由**程序包**（`AIplayer-<版本>-portable-win-x64-lite.zip`，不含 `asr-worker`，约 135 MB）与**离线资源包**（`AIplayer-resource-pack-v<包版本>-win-x64.zip`，v1.1.0 约 4.5 GB，含全部运行时与 5 个模型）组成。
-  1. 先解压程序包，再在设置页「语音识别」→ **导入离线资源包…** 选择资源包 zip。
-  2. 在模型选择对话框中按需勾选模型（Qwen3-ASR 会自动带上并锁定配套的 Q8_0 强制对齐器，Parakeet 无需对齐器）；运行时文件始终完整安装。
-  3. 程序按 `pack.json` 与 `dependencies.json` 钉定的字节数和 SHA-256 逐文件校验，全部通过后才替换旧文件。旧 v1.0.0 资源包可继续导入，但缺少的 0.6B 会标记为未包含。
-  4. 资源包结构为 zip 根目录的 `pack.json` + `asr-worker/...`，由 `scripts/package-resource-pack.ps1` 生成。
+- **分包下载**：由**程序包**（`AIplayer-<版本>-portable-win-x64-lite.zip`，不含 `asr-worker`，约 135 MB）与**两份二选一的离线资源包**组成：`AIplayer-resource-pack-cohere-2b-v2.0.0-win-x64.zip`（CrispASR v0.8.61 CUDA 运行时、Cohere 2B、Parakeet、VoxNexus、FFmpeg）或 `AIplayer-resource-pack-qwen3-1.7b-v2.0.0-win-x64.zip`（同运行时，主 ASR 换成 Qwen3-ASR 1.7B）；每份都开箱即用，可按需任选其一导入，之后也可再导入另一份以切换/保留双主模型。
+  1. 先解压程序包，再在设置页「语音识别」→ **导入离线资源包…** 选择任一份资源包 zip。
+  2. 在模型选择对话框中确认模型（Cohere 2B / Qwen3-ASR 1.7B / Parakeet / VoxNexus）；包内没有的主模型会标为“缺失”，只勾选包内实际文件，运行时文件始终完整安装。
+  3. 程序按 `pack.json` 与 `dependencies.json` 钉定的字节数和 SHA-256 逐文件校验，全部通过后才替换旧文件。资源包 `v2.0.0` 与 3.5.x 的 CrispASR v0.8.61 配套；旧 v1.2.0（Qwen3 0.6B/1.7B 混装）资源包不适用于 3.5.x。
+  4. 资源包结构为 zip 根目录的 `pack.json` + `asr-worker/...`：两份资源包 `kind="asr-worker"` 均由 `scripts/package-resource-pack.ps1 -Variant cohere|qwen3` 生成，`pack.json` 中的 `variant` 标明主模型。
 
 完整绿色包 / 导入离线资源包后的目录结构：
 
@@ -70,14 +74,13 @@ AIplayer/
 ├─ AIplayer.exe
 ├─ Assets/                          # 图标、播放与面板 SVG、启动画面
 ├─ asr-worker/
-│  ├─ crispasr/                     # CrispASR v0.8.29 + CUDA / ggml 运行时 DLL
+│  ├─ crispasr/                     # CrispASR v0.8.61 + CUDA / ggml 运行时 DLL
 │  ├─ ffmpeg/                       # ffmpeg.exe / ffprobe.exe
 │  ├─ voxnexus/                     # voxnexus-mt-cli.exe + DLL（CPU 版）
 │  └─ models/
-│     ├─ Qwen3-ASR-1.7B-Q4_K_M.gguf              # 默认 ASR（~1.61 GB）
-│     ├─ Qwen3-ASR-0.6B-Q4_K_M.gguf              # 轻量 ASR，8 GB 显存 / CPU 预设（~669 MB）
-│     ├─ qwen3-forced-aligner-0.6b-q8_0.gguf     # Qwen3 强制对齐（~986 MB）
-│     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 可选 ASR（~418 MB）
+│     ├─ cohere-transcribe-2-q4_k.gguf           # Cohere 包主 ASR，Cohere 2B（~1.25 GB）
+│     ├─ Qwen3-ASR-1.7B-Q4_K_M.gguf              # Qwen 包主 ASR，Qwen3-ASR 1.7B（~1.61 GB），按包二选一
+│     ├─ parakeet-tdt-0.6b-v3-Q4_K_M.gguf        # 两包均内置的欧洲语言回退（~418 MB）
 │     └─ VoxNexus-MT-0.6B-Q4_0.gguf              # 默认翻译（~363 MB）
 ├─ docs/PERFORMANCE.md, docs/PACKAGE_VERIFICATION.md
 ├─ licenses/                        # 第三方许可原文与声明（VoxNexus-MT、Apache-2.0、FFmpeg、Parakeet 等）
@@ -88,14 +91,15 @@ AIplayer/
 
 使用说明：
 1. 解压到任意目录，双击 `AIplayer.exe`。首次启动按显卡自动预设 ASR 与翻译（导入资源包后启用），可在设置页「语音识别」与「翻译」中手动切换任意引擎、模型或加速设备；设置页「硬件与推荐配置」会标明当前与本机推荐一致还是自定义，手动修改重启后保留，「应用推荐配置」可恢复推荐并清除手动覆盖。
-2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。
-3. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
-4. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
-5. `asr-worker\ffmpeg` 内为 Gyan.dev FFmpeg full_build（`2024-04-04-git-478d97f303`，`--enable-gpl --enable-version3`，GPLv3 构建）；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。
+2. 用户设置保存在绿色包程序目录的 `settings.json`（若程序目录不可写则回退到 `%LOCALAPPDATA%\AIplayer\settings.json`，删除即可恢复默认）；日志在程序目录 `Logs`（不可写时回退到 `%LOCALAPPDATA%\AIplayer\Logs`）。旧版放在 `%LOCALAPPDATA%\AIplayer\settings.json` 的设置会被自动读取并在下次保存时迁移。程序目录内的运行时/模型路径以相对路径保存，`settings.json` 不含 `CrispAsrRuntimeDirectory` 等派生绝对路径；拷贝到其他目录/设备后失效绝对路径会自动回退，硬件变化自动重套预设，缺失所选模型时自动回退到已安装可用模型。
+3. 升级绿色版：先退出程序，再用新版本压缩包覆盖解压到旧目录（保留原 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`），模型与用户设置无需重新导入；`scripts/package-portable.ps1` 的便携目录覆盖升级同样保留这些数据。
+4. 若移动/改名了 `asr-worker`，在设置页指定 `asr-worker 文件夹`、`CrispASR 运行时目录`、`VoxNexus 运行目录` 即可；模型路径会自动解析到 `<asr-worker>\models`。
+5. 包内 `voxnexus` 为官方仓库源码（v0.1.3）的 Windows **CPU** 构建；需要 GPU 推理时按 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) 的 CUDA 构建命令自行编译并替换 `asr-worker\voxnexus`。
+6. `asr-worker\ffmpeg` 内为 Gyan.dev FFmpeg full_build（`2024-04-04-git-478d97f303`，`--enable-gpl --enable-version3`，GPLv3 构建）；若希望使用系统 FFmpeg，可删除 `asr-worker\ffmpeg` 并将 `ffmpeg.exe` 加入 `PATH`。
 
 ## 隐私与数据
 - 纯本地模式不会上传媒体、音频或字幕；网络访问仅发生在用户主动打开的媒体/WebDAV 地址，以及设置页「安装」按钮下载运行时与模型时。
-- VoxNexus、Qwen3-ASR、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录；应用内「开源鸣谢」页只展示其它开源模块名称与许可协议（含必需的 VoxNexus 署名与 Gemma 声明）。
+- VoxNexus、Cohere Transcribe 2.0、Qwen3-ASR 1.7B、Parakeet、CrispASR 等模型/运行时的许可与署名见 `THIRD_PARTY_NOTICES.md` 与 `licenses/` 目录；应用内「开源鸣谢」页只展示其它开源模块名称与许可协议（含必需的 VoxNexus 署名与 Gemma 声明）。
 
 ## 从源码构建
 
@@ -127,13 +131,14 @@ pwsh .\scripts\ui-smoke.ps1
 # 7. 分包发布（任选其一或同时进行；-NoRestore 可用于离线构建）
 #    7a. 程序包（不含 asr-worker，约 134 MiB）；目录同样对已有便携目录覆盖升级
 .\scripts\package-portable.ps1 -SkipWorker
-#    7b. 离线资源包（约 4.4 GiB，zip 内 pack.json + asr-worker/...，并生成 .sha256）
-.\scripts\package-resource-pack.ps1 -WorkerDirectory <asr-worker 目录> -PackVersion 1.1.0
+#    7b. 两份二选一的离线资源包（zip 内 pack.json + asr-worker/...，均含 Parakeet、VoxNexus、FFmpeg 与 CrispASR 运行时，并生成 .sha256）
+.\scripts\package-resource-pack.ps1 -WorkerDirectory <包含两个主 ASR 模型的 asr-worker 目录> -Variant cohere -PackVersion 2.0.0
+.\scripts\package-resource-pack.ps1 -WorkerDirectory <包含两个主 ASR 模型的 asr-worker 目录> -Variant qwen3 -PackVersion 2.0.0
 ```
 
 解决方案结构：`AIplayer.Core`（无 UI 业务核心与测试目标）、`AIplayer`（WinUI 3 应用）、`tests/AIplayer.Tests`（xUnit）。开发与架构指南（分层、关键运行流程、设置迁移、依赖与离线包校验、日志与异常策略、发布检查清单）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，版本变更见 [`CHANGELOG.md`](CHANGELOG.md)，当前版本验证记录见 [`docs/PACKAGE_VERIFICATION.md`](docs/PACKAGE_VERIFICATION.md)。
 
-测试覆盖：设置迁移与并发保存、纯本地 Provider Factory 边界、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Qwen3/Parakeet 设备与线程预算、VRAM 预算/降级与对齐器设备迁移、性能遥测、错误文案映射、RTF/吞吐指标、AI 工作流编排（开关状态同步、seek 重启、翻译/重译排队与原文快照校验）、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性、XAML `x:Uid` 资源匹配与未引用资源键检查等。
+测试覆盖：设置迁移与并发保存、纯本地 Provider Factory 边界、模型完整性（字节数/SHA-256）、子进程 Job 绑定、共享 HttpClient、GGUF 模型校验、Cohere/Qwen/Parakeet 设备与线程预算、VRAM 预算/降级、三种 GGUF 识别与双离线包配置迁移、性能遥测、错误文案映射、RTF/吞吐指标、AI 工作流编排（开关状态同步、seek 重启、翻译/重译排队与原文快照校验）、VoxNexus 协议/复用/异常恢复/并发池、字幕分段与同步、四语言资源键一致性、XAML `x:Uid` 资源匹配与未引用资源键检查等。
 
 ## 字体与界面
 - 默认界面字体 `Noto Sans CJK JP`（可在设置页更换）；默认字幕字体同为 `Noto Sans CJK JP`。
@@ -150,14 +155,14 @@ pwsh .\scripts\ui-smoke.ps1
 ## 致谢与许可
 - 本项目 **AIplayer** 由 **略懂的大龙猫** 开发与维护，开源地址 <https://github.com/94486/AIplayer>，采用 **MITNC-1.0**（MIT + NO CLAUDE License，source-available，非 OSI 开源许可）；完整许可文本见 [`LICENSE`](LICENSE)。
 - 上游项目：AIMediaWorker，Copyright (C) 2026 kirinonakar，GPL-2.0-or-later；衍生部分继续遵守上游许可条件，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`docs/UPSTREAM_AUDIT.md`](docs/UPSTREAM_AUDIT.md)。
-- 其它开源模块（AIMediaWorker、CrispASR、Qwen3-ASR / ForcedAligner、Parakeet TDT 0.6B v3、VoxNexus-MT、libmpv / mpv、FFmpeg、NAudio、TagLibSharp、Windows App SDK / WinUI 3 等）的名称与许可协议统一在应用内「开源鸣谢」页展示；各组件仍受其自身许可证约束，许可原文见 `licenses/`，汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+- 其它开源模块（AIMediaWorker、CrispASR、Cohere Transcribe 2.0、Qwen3-ASR 1.7B、Parakeet TDT 0.6B v3、VoxNexus-MT、libmpv / mpv、FFmpeg、NAudio、TagLibSharp、Windows App SDK / WinUI 3 等）的名称与许可协议统一在应用内「开源鸣谢」页展示；各组件仍受其自身许可证约束，许可原文见 `licenses/`，汇总见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ## 第三方 GPL / LGPL 组件说明
 随绿色版分发的 libmpv / mpv、FFmpeg 等第三方 GPL/LGPL 组件仍受其各自许可证约束；其来源、构建信息与对应源码获取方式见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 末尾「GPL / LGPL 组件的源码获取」。再分发二进制时请保留相应声明与源码获取渠道。
 
 ## 源码获取
 
-AIplayer 以 MITNC-1.0 发布并公开源码。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v3.2.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
+AIplayer 以 MITNC-1.0 发布并公开源码。若你通过绿色版 zip 或其它二进制形式获得本软件，**对应源码**指本仓库同一版本标签（例如 `v3.3.0`，版本号与 `AIplayer/Package.appxmanifest` 及发布 zip 名一致）下的完整源码，包含：
 
 - `AIplayer/`、`AIplayer.Core/`、`tests/` 全部源代码与 XAML/资源；
 - `licenses/` 第三方许可原文与声明；

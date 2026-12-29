@@ -166,9 +166,9 @@ try {
     $diagnosticsButton = Wait-ById -Root $settingsWindow -Id 'SettingsDiagnosticsButton'
     $commonButton = Wait-ById -Root $settingsWindow -Id 'SettingsCommonButton'
     $advancedButton = Wait-ById -Root $settingsWindow -Id 'SettingsAdvancedButton'
-    $alignerCombo = Wait-ById -Root $settingsWindow -Id 'AlignerDeviceCombo'
-    if ($null -eq $alignerCombo) { throw '语音设置中缺少对齐器设备选项。' }
-    $steps.Add('设置窗口在语音页打开，并包含对齐器设备选项')
+    $modelCombo = Wait-ById -Root $settingsWindow -Id 'AsrModelCombo'
+    if ($null -eq $modelCombo) { throw '语音设置中缺少语音识别模型选项。' }
+    $steps.Add('设置窗口在语音页打开，并包含语音识别模型选项')
 
     Invoke-Element -Element $diagnosticsButton -Label 'SettingsDiagnosticsButton'
     $refreshButton = Wait-ById -Root $settingsWindow -Id 'DiagnosticsRefreshButton'
@@ -186,7 +186,7 @@ try {
     Start-Sleep -Milliseconds 300
     Invoke-Element -Element $commonButton -Label 'SettingsCommonButton'
     Start-Sleep -Milliseconds 300
-    if ($null -eq (Find-ById -Root $settingsWindow -Id 'AlignerDeviceCombo')) {
+    if ($null -eq (Find-ById -Root $settingsWindow -Id 'AsrModelCombo')) {
         throw '切换设置分层后语音页控件不可见。'
     }
     $steps.Add('常用/高级/诊断分层切换正常')
@@ -198,6 +198,7 @@ try {
     # Feature toggles must be real ToggleButtons and work from the playback UI.
     $generateToggle = Wait-ById -Root $mainWindow -Id 'GenerateStatusToggle'
     $translateToggle = Wait-ById -Root $mainWindow -Id 'TranslateStatusToggle'
+    $translateLanguageCombo = Wait-ById -Root $mainWindow -Id 'TranslateLanguageCombo'
     $state = Toggle-Element -Element $generateToggle -Label 'GenerateStatusToggle'
     if ($state -ne [System.Windows.Automation.ToggleState]::On) { throw '识别开关第一次切换后未进入开启状态。' }
     $state = Toggle-Element -Element $generateToggle -Label 'GenerateStatusToggle'
@@ -206,7 +207,12 @@ try {
     if ($state -ne [System.Windows.Automation.ToggleState]::On) { throw '翻译开关第一次切换后未进入开启状态。' }
     $state = Toggle-Element -Element $translateToggle -Label 'TranslateStatusToggle'
     if ($state -ne [System.Windows.Automation.ToggleState]::Off) { throw '翻译开关第二次切换后未回到关闭状态。' }
-    $steps.Add('播放界面识别/翻译开关可切换')
+    $languageBounds = $translateLanguageCombo.Current.BoundingRectangle
+    $toggleBounds = $translateToggle.Current.BoundingRectangle
+    if ($languageBounds.IsEmpty -or $languageBounds.Left -lt ($toggleBounds.Right - 4) -or $languageBounds.Left -gt ($toggleBounds.Right + 80)) {
+        throw '翻译语种下拉框不在播放条翻译开关附近。'
+    }
+    $steps.Add('播放界面识别/翻译开关可切换，翻译语种下拉框紧邻翻译开关')
 
     Close-WindowElement -Window $mainWindow -Label 'MainWindow'
     if (-not $process.WaitForExit(10000)) {

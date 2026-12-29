@@ -7,8 +7,8 @@ namespace AIplayer.Settings;
 public enum AppTheme { System, Light, Dark }
 public enum AppLanguage { Default, English, Korean, Japanese, Chinese }
 public enum AsrDevice { Auto, Cpu, Cuda }
-// Where the Qwen3 forced aligner runs. Auto follows the effective ASR device so a
-// CPU ASR choice never silently occupies the GPU; Cpu/Cuda allow an explicit override.
+// Legacy 3.4.x setting kept for settings.json compatibility; Cohere Transcribe
+// 2.0 and Parakeet provide native word timestamps and need no forced aligner.
 public enum AsrAlignerDevice { Auto, Cpu, Cuda }
 public enum AsrPrecision { Auto, Float32, Float16, BFloat16, Int8 }
 public enum ThinkingLevel { Default, Off, Low, Medium, High, XHigh, Max }
@@ -21,6 +21,10 @@ public enum VoxNexusAcceleration { Auto, Cpu, Gpu }
 // batch, or through a dedicated translation model such as Hy-MT3 that takes one
 // segment and returns the translated text only.
 public enum TranslationEngine { Llm, TranslationModel }
+
+// Translation speed/quality preset. Fast uses less context and larger batches,
+// Quality uses more surrounding cues and smaller, more careful batches.
+public enum TranslationQualityMode { Fast, Balanced, Quality }
 
 // What happens to subtitles when playback starts: nothing automatic, or the offline
 // pipeline (ASR + optional translation) runs and reveals cues as they are produced.
@@ -37,7 +41,9 @@ public sealed class AppSettings
     // (player vs. subtitle editing) so the two layouts switch and persist as one unit.
     // Schema 15 records the forced-aligner device (Auto follows the ASR device).
     // Schema 16 adds the diagnostics performance-history toggle (default on).
-    public const int CurrentSchemaVersion = 16;
+    // Schema 17 adds the translation quality preset and first-run setup-guide dismissal.
+    // Schema 18 migrates legacy Qwen3/aligner settings to the Cohere 2B / Qwen3-ASR 1.7B / Parakeet model set.
+    public const int CurrentSchemaVersion = 18;
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
     public PlaybackSettings Playback { get; set; } = new();
     public SubtitleSettings Subtitle { get; set; } = new();
@@ -102,15 +108,19 @@ public sealed class SegmentationSettings
 public sealed class AsrSettings
 {
     public const string DefaultModelId = AsrRuntimePaths.AsrModelFileName;
-    public const string DefaultAlignerId = AsrRuntimePaths.AlignerModelFileName;
 
     // Custom asr-worker folder holding crispasr, ffmpeg, and models. Null uses
     // the default folder beside the executable.
     public string? WorkerDirectory { get; set; }
-    // Active speech recognition model: Qwen3-ASR 1.7B Q4 or Parakeet TDT 0.6B v3 Q4.
-    public AsrModelChoice Model { get; set; } = AsrModelChoice.Qwen3Asr17B;
+    // Active speech recognition model: Cohere Transcribe 2.0 2B, Qwen3-ASR 1.7B or Parakeet.
+    [JsonConverter(typeof(AsrModelChoiceJsonConverter))]
+    public AsrModelChoice Model { get; set; } = AsrModelChoice.CohereTranscribe2B;
     public string? ModelPath { get; set; } = DefaultModelId;
-    public string? AlignerPath { get; set; } = DefaultAlignerId;
+    // Legacy field from Qwen3 builds; null for all supported models.
+    public string? AlignerPath { get; set; }
+    // Derived at runtime from WorkerDirectory; never persisted because an absolute
+    // path from another machine or folder would become stale after copying the app.
+    [JsonIgnore]
     public string CrispAsrRuntimeDirectory { get; set; } = AsrRuntimePaths.CrispAsrRuntimeDirectory;
     public AsrDevice Device { get; set; } = AsrDevice.Auto;
     public AsrAlignerDevice AlignerDevice { get; set; } = AsrAlignerDevice.Auto;
@@ -188,6 +198,7 @@ public sealed class LlmSettings
     public ThinkingLevel ThinkingLevel { get; set; } = ThinkingLevel.Default;
     public string TranslationLanguage { get; set; } = DefaultTranslationLanguage;
     public TranslationEngine TranslationEngine { get; set; } = TranslationEngine.Llm;
+    public TranslationQualityMode TranslationQuality { get; set; } = TranslationQualityMode.Balanced;
     // Optional endpoint override for local providers such as llama.cpp, Ollama,
     // and LM Studio. Null uses the provider's built-in default.
     public string? BaseUrl { get; set; }
@@ -214,6 +225,9 @@ public sealed class GeneralSettings
     public int RecentMediaCount { get; set; } = 20;
     public bool ResumePlayback { get; set; } = true;
     public string? DefaultFolder { get; set; }
+    // Signature of missing offline components the user already chose to skip at
+    // startup. A different missing set shows the setup guide again.
+    public string? SetupGuideDismissedSignature { get; set; }
     public Dictionary<string, string> Shortcuts { get; set; } = ShortcutActions.CreateDefaults();
 }
 

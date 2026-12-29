@@ -232,7 +232,8 @@ internal sealed class AboutDialogService
     [
         ("AIMediaWorker", "GPL-2.0-or-later"),
         ("CrispASR / ggml", "MIT"),
-        ("Qwen3-ASR / Qwen3-ForcedAligner", "Apache-2.0"),
+        ("Cohere Transcribe 2.0", "Apache-2.0"),
+        ("Qwen3-ASR 1.7B", "Apache-2.0"),
         ("Parakeet TDT 0.6B v3", "CC-BY-4.0"),
         ("VoxNexus-MT 0.6B", "VoxNexus MT Community License 1.0"),
         ("libmpv / mpv", "GPL-2.0-or-later"),

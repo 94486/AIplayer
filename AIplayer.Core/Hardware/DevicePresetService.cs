@@ -46,14 +46,14 @@ public static class DevicePresetService
         {
             var acceleration = voxNexusGpuBackendAvailable ? VoxNexusAcceleration.Gpu : VoxNexusAcceleration.Cpu;
             return new DevicePreset(
-                AsrModelChoice.Qwen3Asr17B,
+                AsrModelChoice.CohereTranscribe2B,
                 AsrDevice.Cuda,
                 acceleration,
                 "nvidia-12gb-plus",
                 "NVIDIA 12 GB+",
                 voxNexusGpuBackendAvailable
-                    ? "Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器 + VoxNexus（GPU）可同时驻留，优先准确率。"
-                    : "Qwen3-ASR 1.7B（CUDA）+ Q8_0 对齐器可同时驻留；VoxNexus 当前运行时为 CPU 版，翻译走 CPU。",
+                    ? "Cohere Transcribe 2.0 2B（CUDA）+ VoxNexus（GPU）可同时驻留，优先准确率；词级时间戳由模型内置，无需对齐器。"
+                    : "Cohere Transcribe 2.0 2B（CUDA）可驻留；VoxNexus 当前运行时为 CPU 版，翻译走 CPU。",
                 voxNexusGpuBackendAvailable
                     ? "可选安装 Hy-MT3-1.8B Q4_K_M + llama.cpp 作为专用翻译引擎，按需分阶段加载。"
                     : "未检测到 VoxNexus 的 CUDA 后端（ggml-cuda*.dll）；需要 GPU 翻译时请换用 CUDA 版运行时，替换后可在翻译页手动切到 GPU。");
@@ -61,44 +61,44 @@ public static class DevicePresetService
         if (hasUsableNvidia && hardware.VramMegabytes >= EightGigabyteThresholdMb)
         {
             return new DevicePreset(
-                AsrModelChoice.Qwen3Asr06B,
+                AsrModelChoice.CohereTranscribe2B,
                 AsrDevice.Cuda,
                 VoxNexusAcceleration.Cpu,
                 "nvidia-8gb",
                 "NVIDIA 8 GB",
-                "Qwen3-ASR 0.6B（CUDA）+ VoxNexus（CPU），给 Q8_0 对齐器、系统与播放器预留显存。",
+                "Cohere Transcribe 2.0 2B Q4_K（CUDA）+ VoxNexus（CPU），2B 精度优先并给系统与播放器预留显存；词级时间戳由模型内置。",
                 "需要更高翻译质量时，可手动把 VoxNexus 切到 GPU；Hy-MT3 建议 CPU 或部分 offload，不建议与 ASR 常驻同一张 8 GB 显卡。");
         }
         if (hasUsableNvidia && hardware.VramMegabytes >= MinimumAsrGpuVramMb)
         {
             return new DevicePreset(
-                AsrModelChoice.Qwen3Asr06B,
+                AsrModelChoice.CohereTranscribe2B,
                 AsrDevice.Cuda,
                 VoxNexusAcceleration.Cpu,
                 "nvidia-small",
                 "NVIDIA <8 GB",
-                "Qwen3-ASR 0.6B（CUDA）+ VoxNexus（CPU），显存优先留给轻量 ASR。",
-                "建议使用 CPU 翻译，避免显存不足导致回退或卡顿。");
+                "Cohere Transcribe 2.0 2B（CUDA）+ VoxNexus（CPU）；若显存不足，资源治理器会在加载前自动降到 CPU。",
+                "欧洲语言可手动改用更轻的 Parakeet；也可导入 Qwen3-ASR 1.7B 资源包后切换主模型。");
         }
         if (hardware.Nvidia && hardware.CudaAvailable)
         {
             return new DevicePreset(
-                AsrModelChoice.Qwen3Asr06B,
+                AsrModelChoice.CohereTranscribe2B,
                 AsrDevice.Cpu,
                 VoxNexusAcceleration.Cpu,
                 "cuda-unknown-vram",
                 "CUDA（显存未识别）",
-                "未读到显存容量，默认 Qwen3-ASR 0.6B（CPU）+ VoxNexus（CPU）；可在设置中手动切到 CUDA。",
-                "建议先确认显存容量后再启用 GPU；Hy-MT3 仅在显存充足或 CPU offload 时使用。");
+                "未读到显存容量，默认 Cohere Transcribe 2.0 2B（CPU）+ VoxNexus（CPU）；可在设置中手动切到 CUDA。",
+                "建议先确认显存容量后再启用 GPU；如果只导入了 Qwen3-ASR 资源包，会自动回退到已安装的模型。");
         }
         return new DevicePreset(
-            AsrModelChoice.Qwen3Asr06B,
+            AsrModelChoice.CohereTranscribe2B,
             AsrDevice.Cpu,
             VoxNexusAcceleration.Cpu,
             "cpu",
             "CPU / 无 CUDA",
-            "Qwen3-ASR 0.6B（CPU）+ VoxNexus（CPU），以能稳定出字幕为优先。",
-            "无硬件加速时 CPU 上大模型追不上实时，建议使用轻量 0.6B 或 Parakeet；HY-MT3 不推荐在 CPU 上实时运行。");
+            "Cohere Transcribe 2.0 2B（CPU）+ VoxNexus（CPU）；如仅导入 Qwen3-ASR 资源包会自动切换到 Qwen3-ASR 1.7B。",
+            "CPU 上 2B 模型较慢，可手动改选两种资源包都内置的 Parakeet（欧洲语言）或改用有 CUDA 的设备；Hy-MT3 不推荐在 CPU 上实时运行。");
     }
 
     /// <summary>
@@ -109,18 +109,37 @@ public static class DevicePresetService
     public static AsrModelChoice EffectiveAsrModel(DevicePreset preset, Func<AsrModelChoice, bool>? isInstalled)
     {
         if (isInstalled is null || isInstalled(preset.AsrModel)) return preset.AsrModel;
-        // Small-VRAM and CPU tiers must not fall back to the 1.7B model just
-        // because it happens to be installed; prefer the lightweight Parakeet or
-        // 0.6B options first. The 12 GB+ tier keeps the higher-quality model as
-        // its preferred replacement.
-        var fallbackOrder = preset.Tier is "nvidia-8gb" or "nvidia-small" or "cuda-unknown-vram" or "cpu"
-            ? new[] { AsrModelChoice.Qwen3Asr06B, AsrModelChoice.ParakeetTdt06B, AsrModelChoice.Qwen3Asr17B }
-            : new[] { AsrModelChoice.ParakeetTdt06B, AsrModelChoice.Qwen3Asr06B, AsrModelChoice.Qwen3Asr17B };
+        // The two full offline packs ship either Cohere 2B or Qwen3 1.7B,
+        // both with Parakeet. Prefer the other multilingual main model before
+        // falling back to the European-only Parakeet.
+        var fallbackOrder = new[]
+        {
+            AsrModelChoice.Qwen3Asr17B,
+            AsrModelChoice.CohereTranscribe2B,
+            AsrModelChoice.ParakeetTdt06B
+        };
         foreach (var candidate in fallbackOrder)
         {
             if (candidate != preset.AsrModel && isInstalled(candidate)) return candidate;
         }
         return preset.AsrModel;
+    }
+
+    /// <summary>
+    /// True when saved settings were produced on a different GPU/CUDA environment.
+    /// Machine-dependent manual choices must not follow a copied settings.json onto
+    /// a machine with different VRAM (for example Cohere 2B CUDA from a 12 GB PC to an 8 GB PC).
+    /// </summary>
+    public static bool IsHardwareChanged(DevicePresetSettings saved, HardwareProfile hardware)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        ArgumentNullException.ThrowIfNull(hardware);
+        if (!saved.Applied) return false;
+        var savedGpu = string.IsNullOrWhiteSpace(saved.GpuName) ? null : saved.GpuName.Trim();
+        var currentGpu = string.IsNullOrWhiteSpace(hardware.GpuName) ? null : hardware.GpuName.Trim();
+        return !string.Equals(savedGpu, currentGpu, StringComparison.OrdinalIgnoreCase) ||
+               saved.VramMegabytes != hardware.VramMegabytes ||
+               saved.CudaAvailable != hardware.CudaAvailable;
     }
 
     /// <summary>
@@ -137,6 +156,14 @@ public static class DevicePresetService
         ArgumentNullException.ThrowIfNull(settings);
         var preset = Recommend(hardware, voxNexusGpuBackendAvailable);
         var changed = false;
+        // A copied portable folder may carry a manual choice made for different
+        // hardware. Re-evaluate against the new GPU instead of keeping an unsafe
+        // model/device combination such as Cohere 2B CUDA on a very small card.
+        if (IsHardwareChanged(settings.DevicePreset, hardware))
+        {
+            if (settings.DevicePreset.AsrManuallySet) { settings.DevicePreset.AsrManuallySet = false; changed = true; }
+            if (settings.DevicePreset.TranslationManuallySet) { settings.DevicePreset.TranslationManuallySet = false; changed = true; }
+        }
         if (force)
         {
             if (settings.DevicePreset.AsrManuallySet) { settings.DevicePreset.AsrManuallySet = false; changed = true; }

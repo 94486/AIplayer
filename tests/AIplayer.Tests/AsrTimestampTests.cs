@@ -68,6 +68,21 @@ public sealed class AsrTimestampTests
         Assert.Equal("hello world", string.Join(' ', cue.Words.Select(word => word.Text)));
     }
 
+    [Fact]
+    public void QwenStyleSegmentWithoutWordTimestampsSplitsCjkIntoCharacterTokens()
+    {
+        var source = new CrispAsrNative.NativeSegment("你好，世界。",
+            500, 700,
+            [new("你好", -1, -1, null), new("世界", -1, -1, null)]);
+
+        var cue = Assert.Single(Map(source));
+
+        Assert.Equal("你好，世界。", string.Concat(cue.Words!.Select(word => word.Text)));
+        Assert.Equal(6, cue.Words!.Count);
+        Assert.All(cue.Words!, word => Assert.True(word.EndMicroseconds > word.StartMicroseconds));
+        Assert.All(cue.Words!.Zip(cue.Words!.Skip(1)), pair => Assert.True(pair.Second.StartMicroseconds >= pair.First.StartMicroseconds));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

@@ -255,10 +255,12 @@
                         <MenuFlyoutItem x:Uid="PreviousSubtitle" x:Name="PreviousSubtitleMenuItem" Text="Previous" Click="OnPreviousSubtitleClick" /><MenuFlyoutItem x:Uid="NextSubtitle" x:Name="NextSubtitleMenuItem" Text="Next" Click="OnNextSubtitleClick" />
                         <MenuFlyoutItem x:Uid="SelectAll" Text="Select all" Click="OnSelectAllCuesClick" /><MenuFlyoutItem x:Uid="Copy" Text="Copy" Click="OnCopyCuesClick" /><MenuFlyoutItem x:Uid="Paste" Text="Paste" Click="OnPasteCuesClick" />
                         <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="Undo" x:Name="UndoMenuItem" Text="Undo" Click="OnUndoClick" /><MenuFlyoutItem x:Uid="Redo" x:Name="RedoMenuItem" Text="Redo" Click="OnRedoClick" />
+                        <MenuFlyoutSeparator /><MenuFlyoutItem x:Uid="CheckSubtitleQuality" x:Name="CheckSubtitleQualityMenuItem" Text="Check subtitle quality…" Click="OnCheckSubtitleQualityClick" />
                     </MenuBarItem>
                     <MenuBarItem x:Uid="TranscriptMenu" Title="Transcript">
                         <ToggleMenuFlyoutItem x:Uid="GenerateSubtitles" x:Name="GenerateSubtitlesMenuItem" Text="Generate subtitles" Click="OnGenerateSubtitleClick" />
                         <ToggleMenuFlyoutItem x:Uid="Translate" x:Name="TranslateMenuItem" Text="Translate subtitles" Click="OnTranslateClick" />
+                        <MenuFlyoutItem x:Uid="TranslateExistingSubtitles" x:Name="TranslateExistingSubtitlesMenuItem" Text="Translate existing subtitles" Click="OnTranslateExistingSubtitlesClick" />
                         <MenuFlyoutItem x:Uid="Summarize" Text="Summary…" Click="OnSummarizeClick" />
                         <MenuFlyoutItem x:Uid="BatchSubtitles" Text="Batch subtitles…" Click="OnBatchSubtitlesClick" />
                         <MenuFlyoutSeparator />
@@ -725,6 +727,7 @@
                                 <TextBlock x:Name="TranslateStatusStateText" Text="Off" Opacity="0.72" VerticalAlignment="Center" />
                             </StackPanel>
                         </ToggleButton>
+                        <ComboBox x:Name="TranslateLanguageCombo" MinWidth="96" MaxWidth="132" VerticalAlignment="Center" MinHeight="28" Padding="7,2,4,2" FontSize="11.5" CornerRadius="6" SelectionChanged="OnTranslateLanguageChanged" AutomationProperties.AutomationId="TranslateLanguageCombo" />
                     </StackPanel>
                     <StackPanel Grid.Column="9" Orientation="Horizontal" VerticalAlignment="Center" Spacing="0">
                         <Button x:Name="MuteButton" Style="{StaticResource PlaybackControlButtonStyle}" Click="OnMuteClick"><Image x:Name="MuteIcon" Width="17" Height="17"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/Playback/volume.svg" /></Image.Source></Image></Button>

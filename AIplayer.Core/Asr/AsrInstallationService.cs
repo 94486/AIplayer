@@ -8,18 +8,18 @@ namespace AIplayer.Asr;
 public sealed record AsrInstallationProgress(string Stage, string Message, double? Progress = null, long DownloadedBytes = 0, long TotalBytes = 0);
 
 /// <summary>
-/// Provisions the CrispASR runtime, FFmpeg and all bundled models in one pass:
-/// Qwen3-ASR 1.7B / 0.6B (Q4_K_M), Qwen3 ForcedAligner 0.6B (Q8_0),
-/// Parakeet TDT 0.6B v3 (Q4_K_M) and VoxNexus-MT 0.6B (Q4_0).
+/// Provisions the CrispASR runtime, FFmpeg and all supported models in one pass:
+/// Cohere Transcribe 2.0 2B (Q4_K), Qwen3-ASR 1.7B (Q4_K_M), Parakeet TDT
+/// 0.6B v3 (Q4_K_M) and VoxNexus-MT 0.6B (Q4_0). Offline users normally import
+/// one of the two complete resource packs instead (Cohere 2B + Parakeet or
+/// Qwen3-ASR 1.7B + Parakeet). No separate forced aligner is downloaded.
 /// </summary>
 public sealed class AsrInstallationService
 {
-    private const string AlignerModelUrl = "https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF/resolve/main/qwen3-forced-aligner-0.6b-q8_0.gguf?download=true";
-
     // Keep the native runtime version aligned with the prebuilt runtime already
-    // shipped by the application. The archive contains the complete bin folder,
-    // including the CUDA and ggml DLLs required by crispasr.dll.
-    private const string CrispAsrArchiveUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz";
+    // shipped by the application. v0.8.61 is the first pinned release with the
+    // cohere_v2 backend used by Cohere Transcribe 2.0 GGUF models.
+    private const string CrispAsrArchiveUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz";
 
     // Mismatch to resolve: this URL points to Gyan.dev's 9.0.1 essentials build,
     // whereas dependencies.json pins 2024-04-04-git-478d97f303 full_build (GPLv3).
@@ -54,15 +54,13 @@ public sealed class AsrInstallationService
         progress?.Report(new("requirements-complete", "FFmpeg", 0.24));
 
         Directory.CreateDirectory(_modelsDirectory);
-        await DownloadModelAsync("asr", AsrModels.Qwen3.DownloadUrl, AsrModels.Qwen3FileName, 0.24, 0.42, progress, cancellationToken,
-            path => ModelFileIsValid(path, AsrModelChoice.Qwen3Asr17B, AsrModels.Qwen3.MinimumFileBytes)).ConfigureAwait(false);
-        await DownloadModelAsync("asr-lite", AsrModels.Qwen3Lite.DownloadUrl, AsrModels.Qwen3LiteFileName, 0.42, 0.54, progress, cancellationToken,
-            path => ModelFileIsValid(path, AsrModelChoice.Qwen3Asr06B, AsrModels.Qwen3Lite.MinimumFileBytes)).ConfigureAwait(false);
-        await DownloadModelAsync("aligner", AlignerModelUrl, AsrRuntimePaths.AlignerModelFileName, 0.54, 0.60, progress, cancellationToken,
-            path => new FileInfo(path).Length > 500L * 1024 * 1024 && CrispAsrModelFormat.IsGgufFile(path)).ConfigureAwait(false);
-        await DownloadModelAsync("parakeet", AsrModels.Parakeet.DownloadUrl, AsrModels.ParakeetFileName, 0.60, 0.76, progress, cancellationToken,
+        await DownloadModelAsync("asr", AsrModels.Cohere2B.DownloadUrl, AsrModels.Cohere2BFileName, 0.24, 0.46, progress, cancellationToken,
+            path => ModelFileIsValid(path, AsrModelChoice.CohereTranscribe2B, AsrModels.Cohere2B.MinimumFileBytes)).ConfigureAwait(false);
+        await DownloadModelAsync("asr-qwen", AsrModels.Qwen3Asr17B.DownloadUrl, AsrModels.Qwen3Asr17BFileName, 0.46, 0.68, progress, cancellationToken,
+            path => ModelFileIsValid(path, AsrModelChoice.Qwen3Asr17B, AsrModels.Qwen3Asr17B.MinimumFileBytes)).ConfigureAwait(false);
+        await DownloadModelAsync("parakeet", AsrModels.Parakeet.DownloadUrl, AsrModels.ParakeetFileName, 0.68, 0.80, progress, cancellationToken,
             path => ModelFileIsValid(path, AsrModelChoice.ParakeetTdt06B, AsrModels.Parakeet.MinimumFileBytes)).ConfigureAwait(false);
-        await DownloadModelAsync("voxnexus", VoxNexusRuntimePaths.ModelDownloadUrl, VoxNexusRuntimePaths.ModelFileName, 0.76, 0.94, progress, cancellationToken,
+        await DownloadModelAsync("voxnexus", VoxNexusRuntimePaths.ModelDownloadUrl, VoxNexusRuntimePaths.ModelFileName, 0.80, 0.94, progress, cancellationToken,
             path => CrispAsrModelFormat.IsGgufFile(path) && new FileInfo(path).Length > 100L * 1024 * 1024).ConfigureAwait(false);
         progress?.Report(new("complete", _modelsDirectory, 1.0));
     }

@@ -8,10 +8,10 @@
       "note": "libmpv dev 构建重命名为 mpv-2.dll 放入 Libs/；无固定下载直链，需手动下载或从绿色包复制。"
     },
     "crispasr": {
-      "version": "v0.8.29",
-      "source": "https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.29",
-      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz",
-      "note": "Windows x86_64 CUDA 预编译包。"
+      "version": "v0.8.61",
+      "source": "https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.61",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz",
+      "note": "Windows x86_64 CUDA 预编译包，新增 cohere_v2 后端（Cohere Transcribe 2.0 所需）。"
     },
     "ffmpeg": {
       "version": "2024-04-04-git-478d97f303 full_build",
@@ -24,9 +24,9 @@
       "note": "由源码 MSVC 构建的 Windows x64 CPU 版 CLI，无官方预编译包；从源码构建或从绿色包复制。"
     },
     "models": {
-      "version": "2.1.0",
+      "version": "3.1.0",
       "source": "Hugging Face (cstr / voxnexusai)",
-      "note": "五个 GGUF 模型的下载 URL 见 files[].downloadUrl（含 Qwen3-ASR 0.6B）。"
+      "note": "五类 GGUF 模型分属两个互斥主 ASR 离线资源包：Cohere 2B + Parakeet（cohere）或 Qwen3-ASR 1.7B + Parakeet（qwen3）；VoxNexus 翻译模型两包共用。files[].pack 标记打包变体。已停用 Qwen3-ASR 0.6B 与 Cohere Nano，也不需要 Qwen3 强制对齐器。"
     }
   },
   "files": [
@@ -36,73 +36,6 @@
       "bytes": 123151872,
       "sha256": "514c4f764d24c5c9633b8a90300c29da00e14aa4ecf19cce54decb2c7ff5326e",
       "runtimePath": "mpv-2.dll"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/crispasr.dll",
-      "bytes": 15328768,
-      "sha256": "a1200d86bc43ee2609c4d7f95438bf9978876f190cdced86c0102fcf1578aa89",
-      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.29/libcrispasr-windows-x86_64-cuda.tar.gz"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/cublas64_12.dll",
-      "bytes": 113712640,
-      "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/cublasLt64_12.dll",
-      "bytes": 692441600,
-      "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/cudart64_12.dll",
-      "bytes": 573952,
-      "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/ggml-base.dll",
-      "bytes": 655872,
-      "sha256": "b70c0f9b6cbc469e1d26fef4ab7ed170d27b5841b5be66fb14fb8f1af0579e08"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/ggml-cpu.dll",
-      "bytes": 911360,
-      "sha256": "3fabc101924a90d9328c737e6ce23afe0fb5417a3ec9b977ee8f0906fbf8df0c"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/ggml-cuda.dll",
-      "bytes": 136841216,
-      "sha256": "125856301342667d159c987508242a3480c9a85a58da31bed0f00ba44feae467"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/ggml.dll",
-      "bytes": 67072,
-      "sha256": "2e141c542bf2d977021feaf8702d74759cbbae7695281d801adf3ab9c244c08e"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/LICENSE",
-      "bytes": 1099,
-      "sha256": "bcd8ec749126d45cb06737d0690295d73df4b6e7e194205bcf91190368f27285"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/THIRD_PARTY_NOTICES.txt",
-      "bytes": 31512,
-      "sha256": "cd1ca301f8cb3ad8010bb97b817b6e88ed1d0fc84986a8a1c9c97956d2be58e6"
-    },
-    {
-      "component": "crispasr",
-      "path": "asr-worker/crispasr/whisper.dll",
-      "bytes": 15328768,
-      "sha256": "a1200d86bc43ee2609c4d7f95438bf9978876f190cdced86c0102fcf1578aa89"
     },
     {
       "component": "ffmpeg",
@@ -115,41 +48,6 @@
       "path": "asr-worker/ffmpeg/ffprobe.exe",
       "bytes": 139928064,
       "sha256": "902a4c1c53860026d763b4787ea7f8eea3b18d0d707df5c14943a1819613f6fa"
-    },
-    {
-      "component": "models",
-      "path": "asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
-      "bytes": 417894912,
-      "sha256": "addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1",
-      "downloadUrl": "https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q4_k.gguf?download=true"
-    },
-    {
-      "component": "models",
-      "path": "asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf",
-      "bytes": 1607208832,
-      "sha256": "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626",
-      "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf?download=true"
-    },
-    {
-      "component": "models",
-      "path": "asr-worker/models/Qwen3-ASR-0.6B-Q4_K_M.gguf",
-      "bytes": 669367968,
-      "sha256": "968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91",
-      "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF/resolve/main/qwen3-asr-0.6b-q4_k.gguf?download=true"
-    },
-    {
-      "component": "models",
-      "path": "asr-worker/models/qwen3-forced-aligner-0.6b-q8_0.gguf",
-      "bytes": 985594624,
-      "sha256": "539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636",
-      "downloadUrl": "https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF/resolve/main/qwen3-forced-aligner-0.6b-q8_0.gguf?download=true"
-    },
-    {
-      "component": "models",
-      "path": "asr-worker/models/VoxNexus-MT-0.6B-Q4_0.gguf",
-      "bytes": 362850848,
-      "sha256": "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97",
-      "downloadUrl": "https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF/resolve/main/VoxNexus-MT-0.6B-Q4_0.gguf?download=true"
     },
     {
       "component": "voxnexus",
@@ -192,6 +90,113 @@
       "path": "asr-worker/voxnexus/voxnexus-mt.dll",
       "bytes": 74752,
       "sha256": "7e7a7265cc97c5076a1ea1e5fdfee5c15d11dd11648da63b5d298b4eaabfd121"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/crispasr.dll",
+      "bytes": 19378176,
+      "sha256": "de4602ee8c10617e6b918d1ff60cd0d852214d643dbcb70281491eaeab6881dd",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cublas64_12.dll",
+      "bytes": 113712640,
+      "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cublasLt64_12.dll",
+      "bytes": 692441600,
+      "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/cudart64_12.dll",
+      "bytes": 573952,
+      "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-base.dll",
+      "bytes": 709632,
+      "sha256": "0c48543be58765b530814dec044f4e259509aba87e1a466d550ed243bc814a40",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-cpu.dll",
+      "bytes": 1119232,
+      "sha256": "d038f42390154ec930ec9caf21684b75c22d9b3151e4021abc8dfd8df8451666",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml-cuda.dll",
+      "bytes": 250176000,
+      "sha256": "fdd0403ad81543483137ecec16f849a1ecfc0faa76be0b0179c0733691c0f2fd",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/ggml.dll",
+      "bytes": 61440,
+      "sha256": "150f2aca456902a412a591903810cceb197a883d2626910c34be6ef97c7ce43d",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/whisper.dll",
+      "bytes": 19378176,
+      "sha256": "de4602ee8c10617e6b918d1ff60cd0d852214d643dbcb70281491eaeab6881dd",
+      "archiveUrl": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/libcrispasr-windows-x86_64-cuda.tar.gz"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/LICENSE",
+      "bytes": 1206,
+      "sha256": "51b246c135c42131ec3bee3ed9a70284b2559f0516d76c9f617dcddb9e682869"
+    },
+    {
+      "component": "crispasr",
+      "path": "asr-worker/crispasr/THIRD_PARTY_NOTICES.txt",
+      "bytes": 54234,
+      "sha256": "7ad088611f61730ea5bcd495db8ed74f3fb77d68653238f3197b480f04b20010"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/cohere-transcribe-2-q4_k.gguf",
+      "bytes": 1251917792,
+      "sha256": "1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960",
+      "downloadUrl": "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q4_k.gguf?download=true",
+      "pack": "cohere"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf",
+      "bytes": 1607208832,
+      "sha256": "c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626",
+      "downloadUrl": "https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf?download=true",
+      "pack": "qwen3"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf",
+      "bytes": 417894912,
+      "sha256": "addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1",
+      "downloadUrl": "https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q4_k.gguf?download=true",
+      "pack": "common"
+    },
+    {
+      "component": "models",
+      "path": "asr-worker/models/VoxNexus-MT-0.6B-Q4_0.gguf",
+      "bytes": 362850848,
+      "sha256": "8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97",
+      "downloadUrl": "https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF/resolve/main/VoxNexus-MT-0.6B-Q4_0.gguf?download=true",
+      "pack": "common"
     }
   ]
 }

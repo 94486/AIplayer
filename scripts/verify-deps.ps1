@@ -16,7 +16,9 @@ param(
     [string]$RootDirectory,
     [string]$ManifestPath,
     [switch]$AllowMissing,
-    [switch]$ExcludeAsrWorker
+    [switch]$ExcludeAsrWorker,
+    [ValidateSet("cohere", "qwen3")]
+    [string]$PackVariant
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +37,10 @@ $verified = 0
 
 foreach ($entry in $manifest.files) {
     if ($ExcludeAsrWorker -and ([string]$entry.path).StartsWith("asr-worker/", [StringComparison]::OrdinalIgnoreCase)) { continue }
+    if ($PackVariant) {
+        $pack = [string]$entry.pack
+        if (-not [string]::IsNullOrWhiteSpace($pack) -and $pack -ne "common" -and $pack -ne $PackVariant) { continue }
+    }
     $candidates = @((Join-Path $RootDirectory ($entry.path -replace '/', '\')))
     if ($entry.runtimePath) { $candidates += (Join-Path $RootDirectory ($entry.runtimePath -replace '/', '\')) }
     $file = $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1

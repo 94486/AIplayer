@@ -6,12 +6,12 @@
 
 | 组件 | 实际版本 / 构建 | 许可 | 随包许可文件 | 状态 |
 |---|---|---|---|---|
-| AIplayer 源码与二进制 | 3.2.0（审查基线 3.1.0） | MITNC-1.0（source-available；上游衍生部分仍受 GPL-2.0-or-later 约束，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（MITNC-1.0 全文 + 项目与上游归属声明）、`README.md` 源码获取说明 | 已按项目决定切换；`main` 与 `v3.2.0` 标签已推送到远端 |
+| AIplayer 源码与二进制 | 3.3.1（审查基线 3.1.0） | MITNC-1.0（source-available；上游衍生部分仍受 GPL-2.0-or-later 约束，见 `docs/UPSTREAM_AUDIT.md`） | 根目录 `LICENSE`（MITNC-1.0 全文 + 项目与上游归属声明）、`README.md` 源码获取说明 | 已按项目决定切换；许可与关于/鸣谢展示自 3.2.0 起保持不变 |
 | VoxNexus-MT-0.6B 模型权重 | `VoxNexus-MT-0.6B-Q4_0.gguf` | VoxNexus MT Community License 1.0 + Gemma Terms of Use | 原包缺失 → 本次新增 `licenses/VoxNexus-MT/{LICENSE,NOTICE,GEMMA_TERMS}` | **已修复**：关于页仅展示 “Powered by VoxNexus” 署名、许可名称与 Gemma 必需声明；完整义务写入 `THIRD_PARTY_NOTICES.md` 专节与本文件 |
 | VoxNexus-MT CLI | v0.1.3（CPU 构建） | MIT | `asr-worker/voxnexus/LICENSE` | 合规 |
-| CrispASR / ggml / CUDA 运行库 | v0.8.29 CUDA 包 | MIT 等 | `asr-worker/crispasr/LICENSE`、`THIRD_PARTY_NOTICES.txt`（34 节） | 合规（CUDA DLL 受 NVIDIA 许可约束，已注明） |
+| CrispASR / ggml / CUDA 运行库 | v0.8.61 CUDA 包（3.5.0 起） | MIT 等 | `asr-worker/crispasr/LICENSE`、`THIRD_PARTY_NOTICES.txt`（34 节） | 合规（CUDA DLL 受 NVIDIA 许可约束，已注明） |
 | FFmpeg / FFprobe | **2024-04-04-git-478d97f303 full_build**（Gyan.dev，`--enable-gpl --enable-version3`） | **GPL-3.0** | 原包缺失 → 新增 `licenses/FFmpeg-BUILD-NOTICE.txt` | **已修复文档**：原 `dependencies.json`/README/声明误记为 “9.0.1 essentials / LGPL-2.1+ 或 GPLv2+”；GPLv3 与 GPL-2.0-or-later 兼容，但需提供 GPLv3 文本（待办）与源码渠道 |
-| Qwen3-ASR 1.7B / 0.6B、Qwen3-ForcedAligner 0.6B | cstr GGUF 重打包 | Apache-2.0 | 原包缺失 → 新增 `licenses/Apache-2.0.txt` | **已修复**（许可原文随包；模型 NOTICE 待确认） |
+| Cohere Transcribe 2.0 2B、Qwen3-ASR 1.7B（3.5.0 起） | cstr GGUF 量化 | Apache-2.0 | `licenses/Apache-2.0.txt` | 已登记（两个主模型分属两个二选一离线资源包；cstr GGUF 重打包）；Qwen3-ASR 0.6B、Cohere Nano 与 Qwen3 ForcedAligner 已从 3.5.0 包中移除 |
 | Parakeet TDT 0.6B v3 | cstr GGUF 量化 | CC-BY-4.0（NVIDIA） | 原包缺失 → 新增 `licenses/CC-BY-4.0-Parakeet.txt` | **已修复**（署名、来源、改动说明） |
 | libmpv / mpv | shinchiro dev build（2026-12） | GPL-2.0-or-later（以构建为准） | 根 `LICENSE`（GPLv2）+ 声明源码渠道 | 合规 |
 | NAudio 3.3.0 | NuGet | MIT | 原包缺失 → 新增 `licenses/MIT-ThirdParty.txt` | **已修复** |

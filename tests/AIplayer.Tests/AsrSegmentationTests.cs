@@ -623,6 +623,34 @@ public sealed class AsrSegmentationTests
     }
 
     [Fact]
+    public void QwenStyleCharacterTokensSplitLongChineseSegmentIntoReadableCues()
+    {
+        const string text = "今天我们来测试一个很长的中文语音识别片段，看看在没有任何词级时间戳的情况下，字幕是否仍然能够按照标点和长度自动拆分成多条容易阅读的字幕。";
+        var segment = new AsrSegment
+        {
+            StartMicroseconds = 0,
+            EndMicroseconds = 20_000_000,
+            Text = text,
+            Words = text.Select((character, index) => new AsrWord
+            {
+                Text = character.ToString(),
+                StartMicroseconds = 20_000_000 * index / text.Length,
+                EndMicroseconds = 20_000_000 * (index + 1) / text.Length
+            }).ToArray()
+        };
+
+        var cues = AsrSubtitleSegmenter.Segment([segment], new AsrSegmentationOptions(1, 6, 2, 24, 0.6, 20));
+
+        Assert.True(cues.Count >= 2, $"expected multiple cues, got {cues.Count}");
+        Assert.Equal(text, string.Concat(cues.Select(cue => cue.Text)));
+        Assert.All(cues, cue =>
+        {
+            Assert.True(cue.EndMicroseconds > cue.StartMicroseconds);
+            Assert.True(cue.EndMicroseconds - cue.StartMicroseconds <= 6_500_000);
+        });
+    }
+
+    [Fact]
     public void JapaneseSmallKanaFragmentIsMergedWithPreviousCue()
     {
         var result = AsrSubtitleSegmenter.Segment(

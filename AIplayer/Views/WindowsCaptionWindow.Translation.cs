@@ -31,8 +31,9 @@ public sealed partial class WindowsCaptionWindow
             }
             try
             {
-                _llm ??= new LlmService(new LlmProviderFactory(new WindowsCredentialService()).Create(_settings.Llm), _settings.Llm.Model, _settings.Llm.ThinkingLevel, _settings.Llm.TranslationEngine,
-                    AIplayer.Llm.TranslationGlossary.Parse(_settings.Llm.Glossary));
+                _llm ??= new LlmService(new LlmProviderFactory(new WindowsCredentialService()).Create(_settings.Llm),
+                    _settings.Llm.Model, _settings.Llm.ThinkingLevel, _settings.Llm.TranslationEngine,
+                    AIplayer.Llm.TranslationGlossary.Parse(_settings.Llm.Glossary), _settings.Llm.TranslationQuality);
             }
             catch (Exception exception)
             {

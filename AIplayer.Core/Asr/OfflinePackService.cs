@@ -8,7 +8,10 @@ namespace AIplayer.Asr;
 
 public sealed record OfflinePackFile(string Path, long Bytes, string Sha256);
 
-public sealed record OfflinePackInfo(string Kind, string Version, string? CreatedAt, long TotalBytes, IReadOnlyList<OfflinePackFile> Files);
+public sealed record OfflinePackInfo(string Kind, string Version, string? CreatedAt, long TotalBytes, IReadOnlyList<OfflinePackFile> Files)
+{
+    public bool IsModelPack => string.Equals(Kind, OfflinePackService.ModelPackKind, StringComparison.OrdinalIgnoreCase);
+}
 
 public sealed record OfflinePackProgress(string Stage, string Message, double? Progress, long ProcessedBytes, long TotalBytes);
 
@@ -26,15 +29,21 @@ public sealed class OfflinePackException : Exception
 }
 
 /// <summary>
-/// Imports a self-contained "asr-worker" offline resource pack (zip with pack.json at the root)
-/// into the configured asr-worker directory. Every selected archive entry is verified against the
-/// pinned hashes embedded from dependencies.json before any file replaces an existing installation.
-/// Runtime files are always installed; model files can be selected individually. Legacy packs that
-/// omit optional model files (for example v1.0.0 without Qwen3-ASR 0.6B) remain importable.
+/// Imports a self-contained offline pack (zip with pack.json at the root) into the configured
+/// asr-worker directory. Two pack kinds are supported:
+///  - "asr-worker": the full offline resource pack with runtime plus models. Runtime files are
+///    always installed; model files can be selected individually.
+///  - "asr-model": an optional model-only pack (for example Qwen3-ASR 1.7B) shipped separately
+///    from the main resource pack. It must contain only files under asr-worker/models/ and never
+///    touches runtime files.
+/// Every selected archive entry is verified against the pinned hashes embedded from dependencies.json
+/// before any file replaces an existing installation. Legacy packs that omit optional model files
+/// remain importable.
 /// </summary>
 public sealed class OfflinePackService
 {
     public const string PackKind = "asr-worker";
+    public const string ModelPackKind = "asr-model";
     public const string WorkerPrefix = "asr-worker/";
     private const string ModelsPrefix = WorkerPrefix + "models/";
     private const int ManifestSchemaVersion = 1;
@@ -235,7 +244,11 @@ public sealed class OfflinePackService
         if (schemaVersion != ManifestSchemaVersion)
             throw new OfflinePackException("UNSUPPORTED_PACK", $"Unsupported offline pack schemaVersion {schemaVersion}.");
         var kind = root.TryGetProperty("kind", out var kindProperty) ? kindProperty.GetString() : null;
-        if (!string.Equals(kind, PackKind, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(kind, PackKind, StringComparison.OrdinalIgnoreCase))
+            kind = PackKind;
+        else if (string.Equals(kind, ModelPackKind, StringComparison.OrdinalIgnoreCase))
+            kind = ModelPackKind;
+        else
             throw new OfflinePackException("UNSUPPORTED_PACK", $"Unsupported offline pack kind '{kind}'.");
         var version = root.TryGetProperty("version", out var versionProperty) ? versionProperty.GetString() : null;
         if (string.IsNullOrWhiteSpace(version))
@@ -263,7 +276,7 @@ public sealed class OfflinePackService
             files.Add(new OfflinePackFile(path, bytes, sha256.ToLowerInvariant()));
         }
         if (files.Count == 0) throw new OfflinePackException("INVALID_PACK", "The pack manifest lists no files.");
-        return new OfflinePackInfo(PackKind, version.Trim(), createdAt, totalBytes, files);
+        return new OfflinePackInfo(kind, version.Trim(), createdAt, totalBytes, files);
     }
 
     /// <summary>True when the pack path is one of the selectable model files under asr-worker/models/.</summary>
@@ -326,18 +339,26 @@ public sealed class OfflinePackService
     {
         var expectedByPath = _expectedWorkerFiles.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
         var byPath = info.Files.ToDictionary(file => file.Path, StringComparer.OrdinalIgnoreCase);
+        var isModelPack = info.IsModelPack;
         foreach (var actual in info.Files)
         {
             if (!expectedByPath.TryGetValue(actual.Path, out var expected))
                 throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack lists '{actual.Path}', which is not part of the pinned asr-worker manifest.");
+            if (isModelPack && !IsModelFile(actual.Path))
+                throw new OfflinePackException("INVALID_PACK", $"The model pack lists '{actual.Path}', which is not a model file under asr-worker/models/.");
             if (actual.Bytes != expected.Bytes || !string.Equals(actual.Sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack entry '{expected.Path}' does not match the pinned size or SHA-256.");
         }
 
+        // Model packs carry models only and must not be able to skip or replace runtime files.
+        if (isModelPack) return;
+
         foreach (var expected in _expectedWorkerFiles)
         {
-            // Model files are optional for backward compatibility: v1.0.0 resource packs do not
-            // include Qwen3-ASR 0.6B, while their runtime binaries still match this build.
+            // Model files remain optional for forward-compatible resource packs;
+            // runtime and support files must match every pinned byte and SHA-256.
+            // v2.0.0 is the first pack carrying the CrispASR 0.8.61 runtime and
+            // Cohere Transcribe 2.0 / Qwen3-ASR 1.7B / Parakeet models.
             if (IsModelFile(expected.Path)) continue;
             if (!byPath.ContainsKey(expected.Path))
                 throw new OfflinePackException("MANIFEST_MISMATCH", $"The pack is missing required runtime file '{expected.Path}'.");

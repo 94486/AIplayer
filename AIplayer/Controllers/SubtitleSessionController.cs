@@ -36,6 +36,14 @@ internal sealed class SubtitleSessionController
 
     public void ResetForMedia() => Bind(CreateBlankDocument());
 
+    public void BindRecovered(SubtitleDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        document.EnsureTrack();
+        Document = document;
+        _host.DocumentChanged(document);
+    }
+
     public async Task PickAndLoadAsync()
     {
         try
@@ -61,6 +69,7 @@ internal sealed class SubtitleSessionController
         try
         {
             var document = await _files.LoadAsync(path, _host.GetSettings().Subtitle.Encoding);
+            SubtitleRecoveryStore.Delete(_host.GetPlaybackSource());
             Bind(document);
             _host.DocumentLoaded(document);
             return true;
@@ -122,6 +131,7 @@ internal sealed class SubtitleSessionController
                 settings.Subtitle.Encoding);
             track.Format = result.TargetFormat;
             Document.MarkSaved(result.PrimaryPath);
+            SubtitleRecoveryStore.Delete(_host.GetPlaybackSource());
             var savedPaths = result.OriginalPath is null
                 ? result.PrimaryPath : $"{result.PrimaryPath}, {result.OriginalPath}";
             _host.SetStatus(result.HasStyleLoss ? F("StatusSavedStyleLoss", savedPaths) : F("StatusSaved", savedPaths));
@@ -154,6 +164,7 @@ internal sealed class SubtitleSessionController
                 _host.GetDisplayMode() ?? SubtitleDisplayMode.Original,
                 settings.Subtitle.FontFamily,
                 settings.Subtitle.Encoding);
+            SubtitleRecoveryStore.Delete(_host.GetPlaybackSource());
             if (normalization.Changed)
                 _ = AppLog.WriteAsync("info", "subtitle", "COMPLETE_SRT_NORMALIZED",
                     FormattableString.Invariant($"input={normalization.InputCues} output={normalization.OutputCues} removed={normalization.RemovedCues} adjusted={normalization.AdjustedCues}"));

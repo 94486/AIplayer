@@ -61,7 +61,7 @@ internal sealed partial class AiWorkflowController
                 provider ??= CreateLlmProvider();
                 disposable ??= provider as IDisposable;
                 service ??= new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine,
-                    TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
+                    TranslationGlossary.Parse(_host.Settings.Llm.Glossary), _host.Settings.Llm.TranslationQuality);
                 // Extend the realtime slice to the end of the current sentence (bounded by the
 // translation planner's MaxCues) so a sentence spanning several short ASR cues
 // is not cut in half at the batch boundary.
@@ -104,7 +104,8 @@ internal sealed partial class AiWorkflowController
             return false;
         }
         var cues = track.Cues
-            .Where(cue => string.IsNullOrWhiteSpace(cue.TranslatedText) &&
+            .Where(cue => !string.IsNullOrWhiteSpace(cue.Text) &&
+                          string.IsNullOrWhiteSpace(cue.TranslatedText) &&
                           (includeAllMissing || cue.EndMicroseconds > startMicroseconds))
             .OrderBy(cue => cue.StartMicroseconds)
             .ToArray();
@@ -126,7 +127,7 @@ internal sealed partial class AiWorkflowController
         var provider = CreateLlmProvider();
         using var disposable = provider as IDisposable;
         var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel, _host.Settings.Llm.TranslationEngine,
-            TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
+            TranslationGlossary.Parse(_host.Settings.Llm.Glossary), _host.Settings.Llm.TranslationQuality);
         var cuesById = cues.ToDictionary(cue => cue.Id);
         var sourceSnapshots = cues.ToDictionary(cue => cue.Id, cue => cue.Text);
         var translated = await service.TranslateAsync(cues, _host.Settings.Llm.TranslationLanguage,
@@ -199,6 +200,7 @@ internal sealed partial class AiWorkflowController
             {
                 _host.ExecuteSubtitleCommand(new CompositeSubtitleCommand("Translate subtitle batch", commands));
                 onApplied?.Invoke(commands.Count);
+                QueueRecoverySave(targetDocument);
             }
             _host.ScheduleSubtitleOverlaySync();
             _host.ScheduleGeneratedSubtitleUiRefresh();
@@ -216,9 +218,94 @@ internal sealed partial class AiWorkflowController
         if (added) FlushPendingRetranslations();
     }
 
+    /// <summary>
+    /// Called after the target translation language changes. Existing translations
+    /// are stale, so all cues are retranslated in one batch (also when the toggle
+    /// is off but translations already exist); never make the user edit them one by one.
+    /// </summary>
+    public void OnTranslationLanguageChanged()
+    {
+        _translationCompleted = false;
+        var track = _host.Document.ActiveTrack;
+        if (track is null || track.Cues.Count == 0) return;
+        if (!TranslateEnabled && !track.Cues.Any(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText))) return;
+        if (_operationCancellation is not null || IsSeekRestartPending || _retranslationTask is { IsCompleted: false })
+        {
+            _pendingRetranslateAll = true;
+            // A translation-only run (no ASR generation in flight) is already using
+            // the old language; cancel it so the new language starts immediately.
+            if (_operationCancellation is not null && _translationRunning && !_generationRunning)
+                _operationCancellation.Cancel();
+            return;
+        }
+        _ = StartFullRetranslationAsync();
+    }
+
+    /// <summary>
+    /// Explicit bulk action for existing subtitles (menu): fills every missing
+    /// translation, or retranslates all cues when the track is already translated.
+    /// Works for ASR output and imported subtitle files alike.
+    /// </summary>
+    public async Task TranslateAllCuesAsync()
+    {
+        var track = _host.Document.ActiveTrack;
+        if (track is null || track.Cues.Count == 0)
+        {
+            _host.SetStatus(L("LoadSubtitlesFirst"));
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_host.Settings.Llm.Model))
+        {
+            _host.SetStatus(L("LlmModelMissingMessage"));
+            return;
+        }
+        if (_operationCancellation is not null || IsSeekRestartPending || _retranslationTask is { IsCompleted: false })
+        {
+            _host.SetStatus(L("StatusAiBusy"));
+            return;
+        }
+        var cues = track.Cues
+            .Where(cue => !string.IsNullOrWhiteSpace(cue.Text))
+            .OrderBy(cue => cue.StartMicroseconds)
+            .ToArray();
+        if (cues.Length == 0) return;
+        var missing = cues.Where(cue => string.IsNullOrWhiteSpace(cue.TranslatedText)).ToArray();
+        var targets = missing.Length > 0 ? missing : cues;
+        _translationCompleted = false;
+        _host.SetSubtitleDisplayMode(SubtitleDisplayMode.Translation, refreshOverlay: false);
+        _host.EnableGeneratedSubtitleOverlay();
+        await RunRetranslationWithTrackingAsync(targets);
+    }
+
+    private Task StartFullRetranslationAsync()
+    {
+        var track = _host.Document.ActiveTrack;
+        if (track is null || track.Cues.Count == 0) return Task.CompletedTask;
+        if (!TranslateEnabled && !track.Cues.Any(cue => !string.IsNullOrWhiteSpace(cue.TranslatedText)))
+            return Task.CompletedTask;
+        _translationCompleted = false;
+        if (TranslateEnabled)
+        {
+            _host.SetSubtitleDisplayMode(SubtitleDisplayMode.Translation, refreshOverlay: false);
+            _host.EnableGeneratedSubtitleOverlay();
+        }
+        var cues = track.Cues
+            .Where(cue => !string.IsNullOrWhiteSpace(cue.Text))
+            .OrderBy(cue => cue.StartMicroseconds)
+            .ToArray();
+        return cues.Length == 0 ? Task.CompletedTask : RunRetranslationWithTrackingAsync(cues);
+    }
+
     private void FlushPendingRetranslations()
     {
-        if (_pendingRetranslationIds.Count == 0 || _operationCancellation is not null || IsSeekRestartPending) return;
+        if (_operationCancellation is not null || IsSeekRestartPending) return;
+        if (_pendingRetranslateAll)
+        {
+            _pendingRetranslateAll = false;
+            _ = StartFullRetranslationAsync();
+            return;
+        }
+        if (_pendingRetranslationIds.Count == 0) return;
         var track = _host.Document.ActiveTrack;
         var queued = _pendingRetranslationIds.ToArray();
         _pendingRetranslationIds.Clear();
@@ -294,18 +381,21 @@ internal sealed partial class AiWorkflowController
             var provider = CreateLlmProvider();
             using var disposable = provider as IDisposable;
             var service = new LlmService(provider, _host.Settings.Llm.Model, _host.Settings.Llm.ThinkingLevel,
-                _host.Settings.Llm.TranslationEngine, TranslationGlossary.Parse(_host.Settings.Llm.Glossary));
+                _host.Settings.Llm.TranslationEngine, TranslationGlossary.Parse(_host.Settings.Llm.Glossary),
+                _host.Settings.Llm.TranslationQuality);
             await service.TranslateAsync(targets, _host.Settings.Llm.TranslationLanguage,
                 batchCompleted: (batch, batchToken) => ApplyTranslationBatchAsync(targetDocument, batch, cuesById, batchToken,
                     sourceSnapshots, count => appliedCount += count),
                 contextCues: track.Cues.ToArray(),
                 cancellationToken: token);
             if (!ReferenceEquals(_host.Document, targetDocument)) return;
+            _translationCompleted = track.Cues.All(cue =>
+                string.IsNullOrWhiteSpace(cue.Text) || !string.IsNullOrWhiteSpace(cue.TranslatedText));
             _host.ScheduleSubtitleOverlaySync(force: true);
             _host.ScheduleGeneratedSubtitleUiRefresh();
             _host.SetStatus(WithInferenceSummary(F("StatusTranslated", appliedCount)));
             await AppLog.WriteAsync("info", "translation", "RETRANSLATION_COMPLETED",
-                $"Retranslated {appliedCount}/{targets.Length} manually edited cues.");
+                $"Retranslated {appliedCount}/{targets.Length} cues using target language {_host.Settings.Llm.TranslationLanguage}.");
         }
         catch (OperationCanceledException)
         {

@@ -33,7 +33,7 @@ public sealed class DiagnosticsService
             ["ASR engine"] = "WinUI3 C# P/Invoke -> CrispASR C ABI",
             ["ASR worker"] = workerState.ToString(),
             ["ASR model"] = asrModel ?? "not configured",
-            ["Aligner model"] = alignerModel ?? "not configured",
+            ["Timestamps"] = "Cohere 2.0 / Parakeet: native word timestamps; Qwen3-ASR 1.7B: segment timestamps",
             ["GPU"] = graphics.Adapters.Count == 0 ? "not detected" : string.Join("; ", graphics.Adapters.Select(adapter => $"{adapter.Name} ({adapter.DriverVersion ?? "unknown driver"})")),
             ["HDR output"] = playback.HdrOutputStatus,
             ["Dolby Vision compatibility"] = playback.DolbyVisionCompatibilityStatus,

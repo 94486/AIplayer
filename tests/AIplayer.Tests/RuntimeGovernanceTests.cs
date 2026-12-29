@@ -14,10 +14,10 @@ public sealed class RuntimeGovernanceTests
     [Fact]
     public void VramEstimatesFollowModelTier()
     {
-        Assert.Equal(RuntimeResourceGovernor.Qwen06BVramMegabytes,
-            RuntimeResourceGovernor.EstimateAsrVramMegabytes(AsrModels.Qwen3LiteFileName, AsrModelKind.Qwen3Asr));
-        Assert.Equal(RuntimeResourceGovernor.Qwen17BVramMegabytes,
-            RuntimeResourceGovernor.EstimateAsrVramMegabytes("Qwen3-ASR-1.7B-Q8_0.gguf", AsrModelKind.Qwen3Asr));
+        Assert.Equal(RuntimeResourceGovernor.Qwen3Asr17BVramMegabytes,
+            RuntimeResourceGovernor.EstimateAsrVramMegabytes(AsrModels.Qwen3Asr17BFileName, AsrModelKind.Qwen3Asr));
+        Assert.Equal(RuntimeResourceGovernor.Cohere2BVramMegabytes,
+            RuntimeResourceGovernor.EstimateAsrVramMegabytes("cohere-transcribe-2-q4_k.gguf", AsrModelKind.CohereTranscribe2));
         Assert.Equal(RuntimeResourceGovernor.ParakeetVramMegabytes,
             RuntimeResourceGovernor.EstimateAsrVramMegabytes("parakeet-tdt-0.6b-v3-Q4_K_M.gguf", AsrModelKind.Parakeet));
     }
@@ -26,73 +26,63 @@ public sealed class RuntimeGovernanceTests
     public void CpuRequestNeverUsesGpuForAsr()
     {
         var gpu = new GpuMemorySnapshot(16384, 1024, 15360, DateTimeOffset.UtcNow);
-        var plan = RuntimeResourceGovernor.PlanAsrLoad("Qwen3-ASR-0.6B-Q8_0.gguf", AsrModelKind.Qwen3Asr,
-            requestedUseGpu: false, usesForcedAligner: true, AsrAlignerDevice.Cpu, gpu);
+        var plan = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Qwen3Asr17BFileName, AsrModelKind.Qwen3Asr,
+            requestedUseGpu: false, gpu);
         Assert.False(plan.UseGpu);
-        Assert.False(plan.AlignerUseGpu);
         Assert.Equal(0, plan.EstimatedVramMegabytes);
         Assert.Null(plan.FallbackReason);
     }
 
     [Fact]
-    public void LowVramDegradesAsrAndAlignerToCpu()
+    public void LowVramDegradesCohere2BToCpu()
     {
         if (!ThreadBudget.CudaAvailable) return;
         var gpu = new GpuMemorySnapshot(8192, 6000, 2192, DateTimeOffset.UtcNow);
-        var plan = RuntimeResourceGovernor.PlanAsrLoad("Qwen3-ASR-1.7B-Q8_0.gguf", AsrModelKind.Qwen3Asr,
-            requestedUseGpu: true, usesForcedAligner: true, AsrAlignerDevice.Auto, gpu);
+        var plan = RuntimeResourceGovernor.PlanAsrLoad("cohere-transcribe-2-q4_k.gguf", AsrModelKind.CohereTranscribe2,
+            requestedUseGpu: true, gpu);
         Assert.False(plan.UseGpu);
-        Assert.False(plan.AlignerUseGpu);
         Assert.Contains("free VRAM", plan.FallbackReason);
     }
 
     [Fact]
-    public void TightVramMovesOnlyAlignerToCpu()
+    public void TightVramKeepsCohere2BOnGpuButMovesQwen17ToCpu()
     {
         if (!ThreadBudget.CudaAvailable) return;
-        var gpu = new GpuMemorySnapshot(8192, 4000, 4192, DateTimeOffset.UtcNow);
-        var plan = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Qwen3LiteFileName, AsrModelKind.Qwen3Asr,
-            requestedUseGpu: true, usesForcedAligner: true, AsrAlignerDevice.Auto, gpu);
-        Assert.True(plan.UseGpu);
-        Assert.False(plan.AlignerUseGpu);
-        Assert.Equal(RuntimeResourceGovernor.Qwen06BVramMegabytes, plan.EstimatedVramMegabytes);
-        Assert.Contains("aligner", plan.FallbackReason, StringComparison.OrdinalIgnoreCase);
+        // Free 5000 MiB: Cohere 2B (3800 + 512 margin) fits; Qwen 1.7B (5200 + 512) does not.
+        var gpu = new GpuMemorySnapshot(16384, 11384, 5000, DateTimeOffset.UtcNow);
+        var cohere = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Cohere2BFileName, AsrModelKind.CohereTranscribe2,
+            requestedUseGpu: true, gpu);
+        Assert.True(cohere.UseGpu);
+        Assert.Equal(RuntimeResourceGovernor.Cohere2BVramMegabytes, cohere.EstimatedVramMegabytes);
+        Assert.Null(cohere.FallbackReason);
+
+        var qwen = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Qwen3Asr17BFileName, AsrModelKind.Qwen3Asr,
+            requestedUseGpu: true, gpu);
+        Assert.False(qwen.UseGpu);
+        Assert.Equal(0, qwen.EstimatedVramMegabytes);
+        Assert.Contains("free VRAM", qwen.FallbackReason);
     }
 
     [Fact]
-    public void FittingVramKeepsAsrAndAlignerOnGpu()
+    public void FittingVramKeepsCohere2BOnGpu()
     {
         if (!ThreadBudget.CudaAvailable) return;
         var gpu = new GpuMemorySnapshot(16384, 1024, 15360, DateTimeOffset.UtcNow);
-        var plan = RuntimeResourceGovernor.PlanAsrLoad("Qwen3-ASR-1.7B-Q8_0.gguf", AsrModelKind.Qwen3Asr,
-            requestedUseGpu: true, usesForcedAligner: true, AsrAlignerDevice.Auto, gpu);
+        var plan = RuntimeResourceGovernor.PlanAsrLoad("cohere-transcribe-2-q4_k.gguf", AsrModelKind.CohereTranscribe2,
+            requestedUseGpu: true, gpu);
         Assert.True(plan.UseGpu);
-        Assert.True(plan.AlignerUseGpu);
-        Assert.Equal(RuntimeResourceGovernor.Qwen17BVramMegabytes + RuntimeResourceGovernor.AlignerVramMegabytes,
-            plan.EstimatedVramMegabytes);
+        Assert.Equal(RuntimeResourceGovernor.Cohere2BVramMegabytes, plan.EstimatedVramMegabytes);
         Assert.Null(plan.FallbackReason);
-    }
-
-    [Fact]
-    public void ExplicitCudaAlignerCanUseGpuWhileAsrStaysOnCpu()
-    {
-        if (!ThreadBudget.CudaAvailable) return;
-        var gpu = new GpuMemorySnapshot(8192, 4000, 4192, DateTimeOffset.UtcNow);
-        var plan = RuntimeResourceGovernor.PlanAsrLoad("Qwen3-ASR-1.7B-Q8_0.gguf", AsrModelKind.Qwen3Asr,
-            requestedUseGpu: false, usesForcedAligner: true, AsrAlignerDevice.Cuda, gpu);
-        Assert.False(plan.UseGpu);
-        Assert.True(plan.AlignerUseGpu);
-        Assert.Equal(RuntimeResourceGovernor.AlignerVramMegabytes, plan.EstimatedVramMegabytes);
     }
 
     [Fact]
     public void UnknownGpuMemoryDoesNotTriggerFalseFallback()
     {
         if (!ThreadBudget.CudaAvailable) return;
-        var plan = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Qwen3LiteFileName, AsrModelKind.Qwen3Asr,
-            requestedUseGpu: true, usesForcedAligner: true, AsrAlignerDevice.Auto, gpuOverride: null);
+        var plan = RuntimeResourceGovernor.PlanAsrLoad(AsrModels.Qwen3Asr17BFileName, AsrModelKind.Qwen3Asr,
+            requestedUseGpu: true, gpuOverride: null);
         Assert.True(plan.UseGpu);
-        Assert.True(plan.AlignerUseGpu);
+        Assert.Equal(RuntimeResourceGovernor.Qwen3Asr17BVramMegabytes, plan.EstimatedVramMegabytes);
     }
 
     [Fact]
@@ -118,19 +108,18 @@ public sealed class RuntimeGovernanceTests
         {
             RuntimeResourceStatus.ResetForTests();
             var gpu = new GpuMemorySnapshot(8192, 1200, 6992, DateTimeOffset.UtcNow);
-            RuntimeResourceStatus.ReportAsr("Qwen3-ASR-0.6B", useGpu: true, alignerOnGpu: false,
-                "Aligner moved to CPU", gpu);
+            RuntimeResourceStatus.ReportAsr("Cohere Transcribe 2.0", useGpu: true,
+                "VRAM reservation applied", gpu);
             RuntimeResourceStatus.ReportTranslation("VoxNexus", "GPU", 2);
 
             var snapshot = RuntimeResourceStatus.Snapshot();
 
-            Assert.Equal("Qwen3-ASR-0.6B", snapshot.AsrModel);
+            Assert.Equal("Cohere Transcribe 2.0", snapshot.AsrModel);
             Assert.Equal("CUDA", snapshot.AsrBackend);
-            Assert.False(snapshot.AlignerOnGpu);
             Assert.Equal("VoxNexus", snapshot.TranslationProvider);
             Assert.Equal("GPU", snapshot.TranslationBackend);
             Assert.Equal(2, snapshot.ActiveTranslationWorkers);
-            Assert.Equal("Aligner moved to CPU", snapshot.FallbackReason);
+            Assert.Equal("VRAM reservation applied", snapshot.FallbackReason);
             Assert.Equal(6992, snapshot.Gpu?.FreeMegabytes);
             Assert.True(snapshot.WorkingSetMegabytes >= 0);
         }
@@ -287,7 +276,7 @@ public sealed class RuntimeGovernanceTests
                 Success = true,
                 DurationMs = 2500,
                 MediaDurationSeconds = 6,
-                AsrModel = "Qwen3-ASR-0.6B",
+                AsrModel = "Cohere Transcribe 2.0",
                 AsrDevice = "CUDA",
                 AlignerDevice = "CPU",
                 AsrRtf = 0.2,

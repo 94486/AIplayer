@@ -22,13 +22,20 @@ public sealed class BatchSubtitleService(IAsrEngine engine, LlmService? translat
         if (translateGeneratedSubtitles && translator is null)
             throw new InvalidOperationException("Batch subtitle translation was requested without a translator.");
         progress?.Report(new(null, BatchSubtitleStage.Loading));
-        await engine.StartAsync(AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory), cancellationToken).ConfigureAwait(false);
+        var runtimeDirectory = AsrRuntimePaths.GetCrispAsrRuntimeDirectory(settings.Asr.CrispAsrRuntimeDirectory);
+        var resolvedModel = AsrModelAvailability.ResolveForSettings(settings, AsrRuntimePaths.GetWorkerDirectory(runtimeDirectory));
+        if (resolvedModel.FellBack)
+        {
+            await AIplayer.Diagnostics.AppLog.WriteAsync("warning", "asr", "ASR_MODEL_FALLBACK",
+                $"requested={AsrModels.FileNameFor(resolvedModel.Requested)} effective={resolvedModel.ModelPath} batch=true").ConfigureAwait(false);
+        }
+        await engine.StartAsync(runtimeDirectory, cancellationToken).ConfigureAwait(false);
         if (engine is AsrWorkerClient runtimeClient)
-            await runtimeClient.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
+            await runtimeClient.LoadModelAsync(resolvedModel.ModelPath, null,
                 settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), settings.Asr.AlignerDevice,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         else
-            await engine.LoadModelAsync(settings.Asr.ModelPath!, settings.Asr.AlignerPath,
+            await engine.LoadModelAsync(resolvedModel.ModelPath, null,
                 settings.Asr.Device.ToString(), settings.Asr.Precision.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
         var segmentation = settings.Subtitle.Segmentation;
         var options = new AsrSegmentationOptions(segmentation.MinimumCueSeconds, segmentation.MaximumCueSeconds,

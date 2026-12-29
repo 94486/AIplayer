@@ -2,9 +2,8 @@ namespace AIplayer.Asr;
 
 public static class AsrRuntimePaths
 {
-    public const string AsrModelFileName = AsrModels.Qwen3FileName;
+    public const string AsrModelFileName = AsrModels.Cohere2BFileName;
     public const string ParakeetModelFileName = AsrModels.ParakeetFileName;
-    public const string AlignerModelFileName = AsrModels.AlignerFileName;
     public const string WorkerFolderName = "asr-worker";
 
     private static string _workerDirectory = DefaultWorkerDirectory;
@@ -22,7 +21,6 @@ public static class AsrRuntimePaths
     public static string FfmpegPath => Path.Combine(FfmpegDirectory, "ffmpeg.exe");
     public static string AsrModelPath => Path.Combine(ModelsDirectory, AsrModelFileName);
     public static string ParakeetModelPath => Path.Combine(ModelsDirectory, ParakeetModelFileName);
-    public static string AlignerModelPath => Path.Combine(ModelsDirectory, AlignerModelFileName);
 
     public static string GetModelPath(AsrModelChoice choice) =>
         Path.Combine(ModelsDirectory, AsrModels.FileNameFor(choice));
@@ -34,7 +32,13 @@ public static class AsrRuntimePaths
     public static string ResolveWorkerDirectory(string? workerDirectory)
     {
         if (string.IsNullOrWhiteSpace(workerDirectory)) return DefaultWorkerDirectory;
-        return Path.GetFullPath(workerDirectory.Trim());
+        var trimmed = workerDirectory.Trim();
+        // Relative paths are stored in portable settings and always resolve against the
+        // executable folder, not the process working directory (which differs when the
+        // app is launched from a shortcut, file association, or another drive).
+        return Path.GetFullPath(Path.IsPathRooted(trimmed)
+            ? trimmed
+            : Path.Combine(AppContext.BaseDirectory, trimmed));
     }
 
     /// <summary>

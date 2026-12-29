@@ -18,9 +18,9 @@ public sealed class InferenceEngineTests
         // With translation on the GPU there is no CPU contention, so Parakeet may use 6.
         Assert.Equal(6, ThreadBudget.AsrThreads(8, AsrModelKind.Parakeet, asrOnGpu: false, translationActive: true, translationOnGpu: true));
         // Qwen3 gets half of an 8-core desktop CPU even next to a CPU translator.
-        Assert.Equal(4, ThreadBudget.AsrThreads(8, AsrModelKind.Qwen3Asr, asrOnGpu: false, translationActive: true, translationOnGpu: false));
-        Assert.Equal(4, ThreadBudget.AsrThreads(8, AsrModelKind.Qwen3Asr, asrOnGpu: false, translationActive: false, translationOnGpu: false));
-        Assert.Equal(2, ThreadBudget.AsrThreads(4, AsrModelKind.Qwen3Asr, asrOnGpu: false, translationActive: true, translationOnGpu: false));
+        Assert.Equal(4, ThreadBudget.AsrThreads(8, AsrModelKind.CohereTranscribe2, asrOnGpu: false, translationActive: true, translationOnGpu: false));
+        Assert.Equal(4, ThreadBudget.AsrThreads(8, AsrModelKind.CohereTranscribe2, asrOnGpu: false, translationActive: false, translationOnGpu: false));
+        Assert.Equal(2, ThreadBudget.AsrThreads(4, AsrModelKind.CohereTranscribe2, asrOnGpu: false, translationActive: true, translationOnGpu: false));
         // GPU ASR only needs host threads for plumbing.
         Assert.Equal(4, ThreadBudget.AsrThreads(12, AsrModelKind.Parakeet, asrOnGpu: true, translationActive: true, translationOnGpu: false));
         Assert.Equal(2, ThreadBudget.TranslationThreads(8, translationOnGpu: true));
@@ -35,38 +35,38 @@ public sealed class InferenceEngineTests
         InferenceMetrics.Reset();
         try
         {
-            Assert.Equal(600, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Qwen3Asr));
+            Assert.Equal(600, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.CohereTranscribe2));
             Assert.Equal(1_200, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Parakeet));
             Assert.Equal(64_000, InferenceMetrics.LiveWindowSamples(AsrModelKind.Parakeet));
-            Assert.Equal(192_000, InferenceMetrics.LiveWindowSamples(AsrModelKind.Qwen3Asr));
+            Assert.Equal(192_000, InferenceMetrics.LiveWindowSamples(AsrModelKind.CohereTranscribe2));
 
             InferenceMetrics.RecordAsr(1_000);
             InferenceMetrics.RecordAsr(2_000);
             Assert.Equal(1_250, InferenceMetrics.AsrMs);
-            Assert.Equal(2_000, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Qwen3Asr));
+            Assert.Equal(2_000, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.CohereTranscribe2));
             Assert.Equal(2_000, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Parakeet));
 
             InferenceMetrics.RecordMt(800);
             Assert.Equal(800, InferenceMetrics.MtMs);
             Assert.Equal(2_460, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.Parakeet, translationActive: true));
-            Assert.Equal(1_500, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.Qwen3Asr, translationActive: false));
-            Assert.Equal(2_460, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.Qwen3Asr, translationActive: true));
+            Assert.Equal(1_500, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.CohereTranscribe2, translationActive: false));
+            Assert.Equal(2_460, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.CohereTranscribe2, translationActive: true));
             // Extremely slow inference is capped at 3 s.
             for (var index = 0; index < 40; index++) InferenceMetrics.RecordAsr(10_000);
-            Assert.Equal(3_000, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Qwen3Asr));
+            Assert.Equal(3_000, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.CohereTranscribe2));
             Assert.Equal(3_000, InferenceMetrics.EstimatedResumeAheadMs(AsrModelKind.Parakeet, translationActive: true));
 
             // RTF: a fast decode notes its speed, and a real-time-near decode widens the live step.
             InferenceMetrics.Reset();
             InferenceMetrics.RecordAsr(500, 10_000);
             Assert.Equal(0.05, InferenceMetrics.AsrRtf, 3);
-            Assert.Equal(800, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Qwen3Asr));
+            Assert.Equal(800, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.CohereTranscribe2));
             Assert.Equal(1_200, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Parakeet));
 
             InferenceMetrics.Reset();
             InferenceMetrics.RecordAsr(900, 1_000);
             Assert.Equal(0.9, InferenceMetrics.AsrRtf, 3);
-            Assert.Equal(2_160, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.Qwen3Asr));
+            Assert.Equal(2_160, InferenceMetrics.LiveDecodeIntervalMs(AsrModelKind.CohereTranscribe2));
 
             InferenceMetrics.RecordMt(500, 100);
             Assert.Equal(200, InferenceMetrics.MtCharactersPerSecond, 3);
@@ -79,37 +79,48 @@ public sealed class InferenceEngineTests
     }
 
     [Fact]
-    public void AsrModelCatalogDefaultsToQ4Models()
+    public void AsrModelCatalogCoversCohere2BQwen17BAndParakeet()
     {
+        Assert.Equal("cohere-transcribe-2-q4_k.gguf", AsrModels.FileNameFor(AsrModelChoice.CohereTranscribe2B));
         Assert.Equal("Qwen3-ASR-1.7B-Q4_K_M.gguf", AsrModels.FileNameFor(AsrModelChoice.Qwen3Asr17B));
         Assert.Equal("parakeet-tdt-0.6b-v3-Q4_K_M.gguf", AsrModels.FileNameFor(AsrModelChoice.ParakeetTdt06B));
         Assert.Equal(AsrModelChoice.Qwen3Asr17B, AsrModels.FromFileName("Qwen3-ASR-1.7B-Q8_0.gguf"));
+        Assert.Equal(AsrModelChoice.CohereTranscribe2B, AsrModels.FromFileName("Qwen3-ASR-0.6B-Q4_K_M.gguf"));
         Assert.Equal(AsrModelChoice.ParakeetTdt06B, AsrModels.FromFileName(@"C:\models\parakeet-tdt-0.6b-v3-Q4_K_M.gguf"));
-        Assert.True(AsrModels.Qwen3.UsesForcedAligner);
-        Assert.False(AsrModels.Parakeet.UsesForcedAligner);
-        Assert.Contains("q4_k.gguf", AsrModels.Qwen3.DownloadUrl);
+        Assert.Equal(AsrModelKind.CohereTranscribe2, AsrModels.KindOf(AsrModelChoice.CohereTranscribe2B));
+        Assert.Equal(AsrModelKind.Qwen3Asr, AsrModels.KindOf(AsrModelChoice.Qwen3Asr17B));
+        Assert.Equal(AsrModelKind.Parakeet, AsrModels.KindOf(AsrModelChoice.ParakeetTdt06B));
+        Assert.EndsWith("cohere-transcribe-2-q4_k.gguf?download=true", AsrModels.Cohere2B.DownloadUrl);
+        Assert.EndsWith("qwen3-asr-1.7b-q4_k.gguf?download=true", AsrModels.Qwen3Asr17B.DownloadUrl);
         Assert.EndsWith("parakeet-tdt-0.6b-v3-q4_k.gguf?download=true", AsrModels.Parakeet.DownloadUrl);
     }
 
     [Fact]
-    public void GgufModelFormatDetectsQwen3ParakeetAndRejectsMismatches()
+    public void GgufModelFormatDetectsCohereQwenAndParakeet()
     {
         var directory = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
             var parakeet = WriteGguf(directory, "parakeet.gguf", "parakeet");
-            var qwen3 = WriteGguf(directory, "qwen3.gguf", "qwen3asr");
+            var cohere = WriteGguf(directory, "cohere.gguf", "cohere_v2");
+            var qwen = WriteGguf(directory, "qwen3.gguf", "qwen3asr");
             var unknown = WriteGguf(directory, "other.gguf", "llama");
 
             Assert.Equal(AsrModelKind.Parakeet, CrispAsrModelFormat.DetectKind(parakeet));
-            Assert.Equal(AsrModelKind.Qwen3Asr, CrispAsrModelFormat.DetectKind(qwen3));
+            Assert.Equal(AsrModelKind.CohereTranscribe2, CrispAsrModelFormat.DetectKind(cohere));
+            Assert.Equal(AsrModelKind.Qwen3Asr, CrispAsrModelFormat.DetectKind(qwen));
             Assert.Equal(AsrModelKind.Unknown, CrispAsrModelFormat.DetectKind(unknown));
+            Assert.True(CrispAsrModelFormat.IsCohereTranscribeModel(cohere));
+            Assert.True(CrispAsrModelFormat.IsModelFor(cohere, AsrModelChoice.CohereTranscribe2B));
+            Assert.True(CrispAsrModelFormat.IsModelFor(qwen, AsrModelChoice.Qwen3Asr17B));
             Assert.True(CrispAsrModelFormat.IsModelFor(parakeet, AsrModelChoice.ParakeetTdt06B));
-            Assert.False(CrispAsrModelFormat.IsModelFor(parakeet, AsrModelChoice.Qwen3Asr17B));
+            Assert.False(CrispAsrModelFormat.IsModelFor(parakeet, AsrModelChoice.CohereTranscribe2B));
 
             Assert.Equal(AsrModelKind.Parakeet, CrispAsrModelFormat.ValidateModel(parakeet, AsrModelChoice.ParakeetTdt06B));
-            Assert.Throws<InvalidOperationException>(() => CrispAsrModelFormat.ValidateModel(parakeet, AsrModelChoice.Qwen3Asr17B));
+            Assert.Equal(AsrModelKind.CohereTranscribe2, CrispAsrModelFormat.ValidateModel(cohere, AsrModelChoice.CohereTranscribe2B));
+            Assert.Equal(AsrModelKind.Qwen3Asr, CrispAsrModelFormat.ValidateModel(qwen, AsrModelChoice.Qwen3Asr17B));
+            Assert.Throws<InvalidOperationException>(() => CrispAsrModelFormat.ValidateModel(parakeet, AsrModelChoice.CohereTranscribe2B));
             Assert.Throws<InvalidOperationException>(() => CrispAsrModelFormat.ValidateModel(unknown));
             Assert.True(CrispAsrModelFormat.IsGgufFile(parakeet));
             Assert.False(CrispAsrModelFormat.IsGgufFile(Path.Combine(directory, "missing.gguf")));

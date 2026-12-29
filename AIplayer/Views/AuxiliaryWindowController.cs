@@ -156,6 +156,9 @@ internal sealed class AuxiliaryWindowController
         }
     }
 
+    public void SyncTranslationLanguage(string language)
+        => _settingsWindow?.ApplyExternalTranslationLanguage(language);
+
     public async Task CloseAsync()
     {
         if (_batchSubtitleWindow is { } batchWindow) await batchWindow.CloseAsync();

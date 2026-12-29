@@ -7,7 +7,7 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 
 | 组件 | 版本 / 来源 | 用途 | 许可与说明 |
 |---|---|---|---|
-| **CrispASR** (`crispasr/crispasr.dll`, `ggml*.dll`, CUDA runtime DLLs) | v0.8.29 Windows x86_64 CUDA 构建，<https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.29> | 进程内语音识别（Qwen3-ASR / Parakeet）与强制对齐 | CrispASR/ggml 为 MIT；其 `crispasr/LICENSE` 与 `THIRD_PARTY_NOTICES.txt` 随目录附上（含 ggml、llamafile、KleidiAI、nlohmann/json、RNNoise、libogg/libopus、OpenBLAS、OpenMP 运行时等 30 余项声明）；CUDA 运行库（`cublas64_12.dll`、`cublasLt64_12.dll`、`cudart64_12.dll`）受 NVIDIA CUDA Toolkit 许可约束。 |
+| **CrispASR** (`crispasr/crispasr.dll`, `ggml*.dll`, CUDA runtime DLLs) | v0.8.61 Windows x86_64 CUDA 构建，<https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.61> | 进程内语音识别（Cohere Transcribe 2.0 `cohere_v2` / Qwen3-ASR 1.7B `qwen3` / Parakeet） | CrispASR/ggml 为 MIT；其 `crispasr/LICENSE` 与 `THIRD_PARTY_NOTICES.txt` 随目录附上（含 ggml、llamafile、KleidiAI、nlohmann/json、RNNoise、libogg/libopus、OpenBLAS、OpenMP 运行时等 30 余项声明）；CUDA 运行库（`cublas64_12.dll`、`cublasLt64_12.dll`、`cudart64_12.dll`）受 NVIDIA CUDA Toolkit 许可约束。 |
 | **FFmpeg / FFprobe** (`ffmpeg/ffmpeg.exe`, `ffprobe.exe`) | Gyan.dev `ffmpeg version 2024-04-04-git-478d97f303-full_build-www.gyan.dev`（`--enable-gpl --enable-version3`），<https://www.gyan.dev/ffmpeg/builds/> | 音频抽取与转码 | **GPL-3.0**（`--enable-gpl --enable-version3` 构建）。见 `licenses/FFmpeg-BUILD-NOTICE.txt`、<https://ffmpeg.org/legal.html> 与下文「GPL / LGPL 组件的源码获取」。 |
 | **VoxNexus-MT CLI** (`voxnexus/voxnexus-mt-cli.exe` 及 DLL) | 由 <https://github.com/VoxNexusAI/voxnexus-mt.cpp> v0.1.3 源码以 MSVC 构建的 Windows x64 CPU 版 | 本地字幕翻译 | MIT（Copyright 2023-2026 The ggml authors, 2026 VoxNexus）；`voxnexus/LICENSE` 随附。 |
 | **libmpv / mpv** (`mpv-2.dll`) | shinchiro libmpv dev build（2026-12），<https://github.com/shinchiro/mpv-winbuild-cmake/releases> | 媒体播放核心 | GPL-2.0-or-later（以所用构建为准）；分发时须遵守其许可证。 |
@@ -20,9 +20,8 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 
 | 模型 | 随包文件 | 来源 | 大小 / SHA-256（完整性校验） | 许可 |
 |---|---|---|---|---|
-| **Qwen3-ASR 1.7B Q4_K_M**（rebaked，音频编码器保留 Q8_0） | `asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf` | <https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF>（`qwen3-asr-1.7b-q4_k.gguf`） | 1,607,208,832 B / `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` | Apache-2.0（许可原文 `licenses/Apache-2.0.txt`） |
-| **Qwen3-ASR 0.6B Q4_K_M**（rebaked，音频编码器保留 Q8_0） | `asr-worker/models/Qwen3-ASR-0.6B-Q4_K_M.gguf` | <https://huggingface.co/cstr/qwen3-asr-0.6b-GGUF>（`qwen3-asr-0.6b-q4_k.gguf`） | 669,367,968 B / `968e5695eaa8a6cafa2da1e080869072fdba8f3509c4b8dc1f489d519629bc91` | Apache-2.0（许可原文 `licenses/Apache-2.0.txt`） |
-| **Qwen3-ForcedAligner 0.6B Q8_0** | `asr-worker/models/qwen3-forced-aligner-0.6b-q8_0.gguf` | <https://huggingface.co/cstr/qwen3-forced-aligner-0.6b-GGUF> | 985,594,624 B / `539df5dd0fe1721e378ac13bfac9a26b1260dafb62d892c518c1f21244762636` | Apache-2.0（许可原文 `licenses/Apache-2.0.txt`） |
+| **Cohere Transcribe 2.0 2B Q4_K** | `asr-worker/models/cohere-transcribe-2-q4_k.gguf` | <https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF> | 1,251,917,792 B / `1d20179c4e6a1025b88be8b688e0fd3889064d81e78ba035c5dc9d1e1a722960` | Apache-2.0（Cohere 模型；cstr GGUF 量化；原文 `licenses/Apache-2.0.txt`） |
+| **Qwen3-ASR 1.7B Q4_K_M** | `asr-worker/models/Qwen3-ASR-1.7B-Q4_K_M.gguf` | <https://huggingface.co/cstr/qwen3-asr-1.7b-GGUF> | 1,607,208,832 B / `c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626` | Apache-2.0（Qwen3-ASR 模型；cstr GGUF 量化；原文 `licenses/Apache-2.0.txt`） |
 | **Parakeet TDT 0.6B v3 Q4_K_M** | `asr-worker/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf` | <https://huggingface.co/cstr/parakeet-tdt-0.6b-v3-GGUF>（`parakeet-tdt-0.6b-v3-q4_k.gguf`） | 417,894,912 B / `addef407ab841eef45739e78920fd8c00e63f78eaa823c490e600e0ab58080a1` | CC-BY-4.0（NVIDIA，署名见 `licenses/CC-BY-4.0-Parakeet.txt`） |
 | **VoxNexus-MT 0.6B Q4_0** | `asr-worker/models/VoxNexus-MT-0.6B-Q4_0.gguf` | <https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B-GGUF> | 362,850,848 B / `8e5bb02399d158d5d4ddf0f9a705115b60d8c2af4f301de43d2bcea7e2b9cd97` | VoxNexus MT Community License 1.0 + Gemma Terms of Use（原文与声明见 `licenses/VoxNexus-MT/`，要点见下节） |
 
@@ -50,7 +49,7 @@ AIplayer 由 **略懂的大龙猫** 维护，基于 kirinonakar 的 **AIMediaWor
 | 文件 | 覆盖组件 |
 |---|---|
 | `licenses/VoxNexus-MT/LICENSE`、`NOTICE`、`GEMMA_TERMS` | VoxNexus-MT-0.6B 模型权重（VoxNexus MT Community License 1.0、VoxNexus NOTICE、Gemma Terms of Use） |
-| `licenses/Apache-2.0.txt` | Qwen3-ASR 1.7B / 0.6B、Qwen3-ForcedAligner 0.6B |
+| `licenses/Apache-2.0.txt` | Cohere Transcribe 2.0 2B、Qwen3-ASR 1.7B（cstr GGUF 量化） |
 | `licenses/CC-BY-4.0-Parakeet.txt` | Parakeet TDT 0.6B v3（NVIDIA 署名） |
 | `licenses/FFmpeg-BUILD-NOTICE.txt` | 随包 FFmpeg / FFprobe 构建信息、GPLv3 说明与源码渠道 |
 | `licenses/MIT-ThirdParty.txt` | NAudio、System.Security.Cryptography.ProtectedData |
@@ -75,7 +74,7 @@ AIplayer 源码公开在 <https://github.com/94486/AIplayer>；随包分发的�
 
 | 组件 | 许可 | 对应源码获取方式 |
 |---|---|---|
-| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | MITNC-1.0（上游衍生部分另见 AIMediaWorker 行） | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.2.0`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
+| **AIplayer**（含 `AIplayer.exe`、`AIplayer.Core.dll` 及全部随包脚本与配置） | MITNC-1.0（上游衍生部分另见 AIMediaWorker 行） | 本仓库发布标签 `v<版本号>`（与 `AIplayer/Package.appxmanifest` 版本一致，如 `v3.3.0`）的完整源码；构建方法见 `README.md`「从源码构建」与 `docs/ARCHITECTURE.md`。 |
 | **libmpv / mpv**（`mpv-2.dll`） | GPL-2.0-or-later（以所用构建为准） | 所用构建来源为 shinchiro 的 libmpv Windows 构建：<https://github.com/shinchiro/mpv-winbuild-cmake/releases>（对应 release 的构建脚本与源码补丁）；mpv 上游源码：<https://github.com/mpv-player/mpv>，具体版本以 `dependencies.json` 记录的构建/版本说明为准。 |
 | **FFmpeg / FFprobe**（Gyan.dev `2024-04-04-git-478d97f303` full_build） | GPL-3.0（`--enable-gpl --enable-version3`） | FFmpeg 上游源码：<https://git.ffmpeg.org/ffmpeg.git>（提交 `478d97f303`）；Gyan.dev 构建脚本与源码包：<https://www.gyan.dev/ffmpeg/builds/>；许可说明：<https://ffmpeg.org/legal.html>，GPLv3 全文：<https://www.gnu.org/licenses/gpl-3.0.txt>。 |
 | **AIMediaWorker**（上游项目） | GPL-2.0-or-later | 上游作者 kirinonakar 的 AIMediaWorker 公开仓库（如上游仓库不可用，AIplayer 仓库历史与衍生源码已覆盖本项目全部修改）。 |

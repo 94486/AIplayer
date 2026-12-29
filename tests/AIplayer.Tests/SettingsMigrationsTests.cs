@@ -75,19 +75,51 @@ public sealed class SettingsMigrationsTests
     }
 
     [Fact]
-    public void Version10DerivesAsrModelFromLegacyFileName()
+    public void Version10And18DeriveCohereModelFromLegacyFileName()
     {
         var legacy = new AppSettings { SchemaVersion = 9 };
-        legacy.Asr.Model = AsrModelChoice.Qwen3Asr17B;
+        legacy.Asr.Model = AsrModelChoice.CohereTranscribe2B;
         legacy.Asr.ModelPath = "parakeet-tdt-0.6b-v3-Q4_K_M.gguf";
         SettingsMigrations.Migrate(legacy, legacy.SchemaVersion);
         Assert.Equal(AsrModelChoice.ParakeetTdt06B, legacy.Asr.Model);
+        Assert.Equal(AsrModels.ParakeetFileName, legacy.Asr.ModelPath);
+    }
 
-        var current = new AppSettings { SchemaVersion = 10 };
-        current.Asr.Model = AsrModelChoice.Qwen3Asr17B;
-        current.Asr.ModelPath = "parakeet-tdt-0.6b-v3-Q4_K_M.gguf";
-        SettingsMigrations.Migrate(current, current.SchemaVersion);
-        Assert.Equal(AsrModelChoice.Qwen3Asr17B, current.Asr.Model);
+    [Fact]
+    public void Version18KeepsQwen17MigratesQwen06ToCohere2BAndDropsAligner()
+    {
+        var large = new AppSettings { SchemaVersion = 17 };
+        large.Asr.Model = AsrModelChoice.Qwen3Asr17B;
+        large.Asr.ModelPath = "Qwen3-ASR-1.7B-Q4_K_M.gguf";
+        large.Asr.AlignerPath = "qwen3-forced-aligner-0.6b-q8_0.gguf";
+        large.Asr.AlignerDevice = AsrAlignerDevice.Cuda;
+        large.DevicePreset.Applied = true;
+        large.DevicePreset.AsrManuallySet = true;
+
+        SettingsMigrations.Migrate(large, large.SchemaVersion);
+
+        Assert.Equal(AsrModelChoice.Qwen3Asr17B, large.Asr.Model);
+        Assert.Equal(AsrModels.Qwen3Asr17BFileName, large.Asr.ModelPath);
+        Assert.Null(large.Asr.AlignerPath);
+        Assert.Equal(AsrAlignerDevice.Auto, large.Asr.AlignerDevice);
+        Assert.False(large.DevicePreset.Applied);
+        Assert.False(large.DevicePreset.AsrManuallySet);
+
+        var compact = new AppSettings { SchemaVersion = 17 };
+        compact.Asr.Model = AsrModelChoice.CohereTranscribe2B;
+        compact.Asr.ModelPath = "Qwen3-ASR-0.6B-Q4_K_M.gguf";
+        SettingsMigrations.Migrate(compact, compact.SchemaVersion);
+        Assert.Equal(AsrModelChoice.CohereTranscribe2B, compact.Asr.Model);
+        Assert.Equal(AsrModels.Cohere2BFileName, compact.Asr.ModelPath);
+
+        var parakeet = new AppSettings { SchemaVersion = 17 };
+        parakeet.Asr.Model = AsrModelChoice.ParakeetTdt06B;
+        parakeet.Asr.ModelPath = AsrModels.ParakeetFileName;
+        parakeet.Asr.AlignerPath = "qwen3-forced-aligner-0.6b-q8_0.gguf";
+        SettingsMigrations.Migrate(parakeet, parakeet.SchemaVersion);
+        Assert.Equal(AsrModelChoice.ParakeetTdt06B, parakeet.Asr.Model);
+        Assert.Equal(AsrModels.ParakeetFileName, parakeet.Asr.ModelPath);
+        Assert.Null(parakeet.Asr.AlignerPath);
     }
 
     [Fact]

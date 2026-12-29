@@ -289,23 +289,21 @@
                                 <TextBlock x:Uid="AsrRuntimeSelectionDescription" x:Name="AsrRuntimeSelectionDescriptionText" Style="{StaticResource SettingsCardDescriptionStyle}" />
                                 <Grid ColumnSpacing="20" RowSpacing="10">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                     <TextBlock x:Uid="AsrModelChoiceSetting" Text="Speech recognition model" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrModelCombo" Grid.Column="1" ItemsSource="{x:Bind AsrModelOptions}" SelectionChanged="OnAsrModelSelectionChanged" />
                                     <TextBlock x:Uid="DeviceSetting" Grid.Row="1" Text="Device" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AsrDeviceCombo" Grid.Row="1" Grid.Column="1" ItemsSource="{x:Bind AsrDevices}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" SelectionChanged="OnAsrDeviceSelectionChanged" />
-                                    <TextBlock x:Uid="AlignerDeviceSetting" Grid.Row="2" Text="Forced aligner device" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="AlignerDeviceCombo" Grid.Row="2" Grid.Column="1" ItemsSource="{x:Bind AsrAlignerDevices}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" SelectionChanged="OnAlignerDeviceSelectionChanged" AutomationProperties.AutomationId="AlignerDeviceCombo" />
-                                    <TextBlock x:Uid="LanguageSetting" Grid.Row="3" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrLanguageBox" Grid.Row="3" Grid.Column="1" PlaceholderText="auto" />
-                                    <TextBlock x:Uid="ChunkDurationSetting" Grid.Row="4" Text="Chunk duration (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="4" Grid.Column="1" Minimum="5" Maximum="30" />
-                                    <CheckBox x:Uid="VadSetting" x:Name="VadCheck" Grid.Row="5" Grid.Column="1" Content="Use Silero VAD" VerticalAlignment="Center" />
-                                    <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="6" Text="Captions during playback" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="6" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
-                                    <TextBlock x:Name="AsrAccelerationSummaryText" Grid.Row="7" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,2,0,0" />
-                                    <Expander x:Uid="SettingsAdvancedModelRuntime" Tag="Advanced" Grid.Row="8" Grid.ColumnSpan="2" Header="Model files and runtime" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
+                                    <TextBlock x:Uid="LanguageSetting" Grid.Row="2" Text="Language" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrLanguageBox" Grid.Row="2" Grid.Column="1" PlaceholderText="auto" />
+                                    <TextBlock x:Uid="ChunkDurationSetting" Grid.Row="3" Text="Chunk duration (seconds)" Style="{StaticResource SettingsRowLabelStyle}" /><NumberBox x:Name="ChunkDurationBox" Grid.Row="3" Grid.Column="1" Minimum="5" Maximum="30" />
+                                    <CheckBox x:Uid="VadSetting" x:Name="VadCheck" Grid.Row="4" Grid.Column="1" Content="Use Silero VAD" VerticalAlignment="Center" />
+                                    <TextBlock x:Uid="PlaybackCaptionModeSetting" Grid.Row="5" Text="Captions during playback" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PlaybackCaptionModeCombo" Grid.Row="5" Grid.Column="1" ItemsSource="{x:Bind PlaybackCaptionModes}" />
+                                    <TextBlock x:Name="AsrAccelerationSummaryText" Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource SettingsSectionNoteStyle}" Margin="0,2,0,0" />
+                                    <Expander x:Uid="SettingsAdvancedModelRuntime" Tag="Advanced" Grid.Row="7" Grid.ColumnSpan="2" Header="Model files and runtime" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
                                         <Grid ColumnSpacing="20" RowSpacing="10" Margin="0,4,0,4">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                             <TextBlock x:Uid="AsrModelSetting" Text="Model file" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AsrModelBox" Grid.Column="1" IsReadOnly="True" />
-                                            <TextBlock x:Uid="AlignerSetting" Grid.Row="1" Text="ForcedAligner model" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="AlignerBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" />
-                                            <TextBlock x:Uid="CrispAsrRuntimeSetting" Grid.Row="2" Text="CrispASR runtime" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="CrispAsrRuntimeBox" Grid.Row="2" Grid.Column="1" IsReadOnly="True" />
-                                            <TextBlock x:Uid="PrecisionSetting" Grid.Row="3" Text="Precision" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PrecisionCombo" Grid.Row="3" Grid.Column="1" IsEnabled="False" ItemsSource="{x:Bind Precisions}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
+                                            <TextBlock x:Uid="CrispAsrRuntimeSetting" Grid.Row="1" Text="CrispASR runtime" Style="{StaticResource SettingsRowLabelStyle}" /><TextBox x:Name="CrispAsrRuntimeBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" />
+                                            <TextBlock x:Uid="PrecisionSetting" Grid.Row="2" Text="Precision" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="PrecisionCombo" Grid.Row="2" Grid.Column="1" IsEnabled="False" ItemsSource="{x:Bind Precisions}" ItemTemplate="{StaticResource LocalizedOptionTemplate}" />
                                         </Grid>
                                     </Expander>
                                 </Grid>
@@ -315,7 +313,7 @@
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <StackPanel Spacing="10">
                                 <TextBlock x:Uid="AsrInstallationHeading" Text="ASR installation" Style="{StaticResource SettingsCardTitleStyle}" />
-                                <TextBlock x:Uid="AsrInstallationDescription" Text="Installs the CrispASR native runtime and the Qwen3 GGUF models into the asr-worker folder below. FFmpeg is installed into the same folder unless it is already available on PATH, which takes priority. Existing components are skipped." Style="{StaticResource SettingsCardDescriptionStyle}" />
+                                <TextBlock x:Uid="AsrInstallationDescription" Text="Installs the CrispASR native runtime, Cohere Transcribe 2.0 2B, Qwen3-ASR 1.7B, Parakeet and VoxNexus models into the asr-worker folder below. FFmpeg is installed into the same folder unless it is already available on PATH, which takes priority. Existing components are skipped." Style="{StaticResource SettingsCardDescriptionStyle}" />
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <Button x:Uid="InstallAsrButton" x:Name="InstallAsrButton" Content="Install" Style="{StaticResource AccentButtonStyle}" Click="OnInstallAsrClick" />
                                     <Button x:Uid="ImportOfflinePackButton" x:Name="ImportOfflinePackButton" Content="Import offline pack…" Click="OnImportOfflinePackClick" />
@@ -346,10 +344,11 @@
                                 <TextBlock x:Uid="SettingsTranslationDescription" Text="VoxNexus translates complete sentences with context; terms are restored after translation. Hy-MT3 and llama.cpp remain optional local engines." Style="{StaticResource SettingsCardDescriptionStyle}" />
                                 <Grid ColumnSpacing="20" RowSpacing="10">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                     <TextBlock x:Uid="ProviderSetting" Text="Provider" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="ProviderCombo" Grid.Column="1" ItemsSource="{x:Bind Providers}" SelectionChanged="OnProviderChanged" />
                                     <TextBlock x:Uid="TranslationLanguageSetting" Grid.Row="1" Text="Translation language" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="TranslationLanguageCombo" Grid.Row="1" Grid.Column="1" IsEditable="True" MinWidth="220" MaxWidth="320" HorizontalAlignment="Left" ItemsSource="{x:Bind TranslationLanguageChoices}" SelectionChanged="OnTranslationLanguageChanged" />
-                                    <StackPanel x:Name="VoxNexusPanel" Grid.Row="2" Grid.ColumnSpan="2">
+                                    <TextBlock x:Uid="TranslationQualitySetting" Grid.Row="2" Text="Translation quality" Style="{StaticResource SettingsRowLabelStyle}" /><ComboBox x:Name="TranslationQualityCombo" Grid.Row="2" Grid.Column="1" MinWidth="220" MaxWidth="320" HorizontalAlignment="Left" ItemsSource="{x:Bind TranslationQualities}" />
+                                    <StackPanel x:Name="VoxNexusPanel" Grid.Row="3" Grid.ColumnSpan="2">
                                         <Grid ColumnSpacing="20" RowSpacing="10">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -364,7 +363,7 @@
                                             </Expander>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel x:Name="ExternalProviderPanel" Grid.Row="2" Grid.ColumnSpan="2">
+                                    <StackPanel x:Name="ExternalProviderPanel" Grid.Row="3" Grid.ColumnSpan="2">
                                         <Grid ColumnSpacing="20" RowSpacing="10">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -375,7 +374,7 @@
                                             <TextBlock x:Uid="ApiKeySetting" Grid.Row="4" Text="API key" Style="{StaticResource SettingsRowLabelStyle}" /><Grid Grid.Row="4" Grid.Column="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><PasswordBox x:Uid="ApiKeyInput" x:Name="ApiKeyBox" PlaceholderText="Stored in Windows Credential Manager" /><Button x:Uid="ClearApiKeyButton" Grid.Column="1" Content="Clear stored key" Click="OnClearApiKeyClick" /></Grid>
                                         </Grid>
                                     </StackPanel>
-                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0" Tag="Advanced">
+                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="2" Spacing="6" Margin="0,4,0,0" Tag="Advanced">
                                         <TextBlock x:Uid="SettingsGlossaryTitle" Text="Glossary (optional)" Style="{StaticResource SettingsRowLabelStyle}" />
                                         <TextBlock x:Uid="SettingsGlossaryDescription" Text="One 原文=译文 pair per line. Terms are shielded before translation and restored afterwards; lines starting with # are ignored." Style="{StaticResource SettingsSectionNoteStyle}" />
                                         <TextBox x:Uid="SettingsGlossaryBox" x:Name="GlossaryBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="104" MaxHeight="200" MaxWidth="2000" />

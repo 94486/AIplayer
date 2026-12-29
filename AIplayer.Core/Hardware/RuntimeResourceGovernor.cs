@@ -12,7 +12,6 @@ public sealed record GpuMemorySnapshot(long TotalMegabytes, long UsedMegabytes, 
 /// <summary>Resolved runtime plan for one ASR session load.</summary>
 public sealed record AsrRuntimePlan(
     bool UseGpu,
-    bool AlignerUseGpu,
     long EstimatedVramMegabytes,
     string? FallbackReason,
     GpuMemorySnapshot? Gpu);
@@ -21,7 +20,6 @@ public sealed record AsrRuntimePlan(
 public sealed record RuntimeResourceSnapshot(
     string? AsrModel,
     string? AsrBackend,
-    bool? AlignerOnGpu,
     string? FallbackReason,
     string? TranslationProvider,
     string? TranslationBackend,
@@ -45,7 +43,6 @@ public static class RuntimeResourceStatus
     private static int _generation;
     private static string? _asrModel;
     private static string? _asrBackend;
-    private static bool? _alignerOnGpu;
     private static string? _fallbackReason;
     private static string? _translationProvider;
     private static string? _translationBackend;
@@ -53,13 +50,12 @@ public static class RuntimeResourceStatus
     private static GpuMemorySnapshot? _gpu;
     private static DateTimeOffset _updatedAt = DateTimeOffset.UtcNow;
 
-    public static void ReportAsr(string model, bool useGpu, bool alignerOnGpu, string? fallbackReason, GpuMemorySnapshot? gpu)
+    public static void ReportAsr(string model, bool useGpu, string? fallbackReason, GpuMemorySnapshot? gpu)
     {
         lock (Gate)
         {
             _asrModel = model;
             _asrBackend = useGpu ? "CUDA" : "CPU";
-            _alignerOnGpu = alignerOnGpu;
             if (!string.IsNullOrWhiteSpace(fallbackReason)) _fallbackReason = fallbackReason;
             if (gpu is not null) _gpu = gpu;
             _updatedAt = DateTimeOffset.UtcNow;
@@ -157,7 +153,7 @@ public static class RuntimeResourceStatus
         lock (Gate)
         {
             return new RuntimeResourceSnapshot(
-                _asrModel, _asrBackend, _alignerOnGpu, _fallbackReason,
+                _asrModel, _asrBackend, _fallbackReason,
                 _translationProvider, _translationBackend, _activeTranslationWorkers,
                 workingSetMb, privateMb, gpu ?? _gpu, _updatedAt);
         }
@@ -202,7 +198,7 @@ public static class RuntimeResourceStatus
             _generation++;
             _gpuRefreshInFlight = 0;
             _lastGpuRefreshAttemptTick = 0;
-            _asrModel = null; _asrBackend = null; _alignerOnGpu = null; _fallbackReason = null;
+            _asrModel = null; _asrBackend = null; _fallbackReason = null;
             _translationProvider = null; _translationBackend = null; _activeTranslationWorkers = 0;
             _gpu = null; _updatedAt = DateTimeOffset.UtcNow;
         }
@@ -210,15 +206,17 @@ public static class RuntimeResourceStatus
 }
 
 /// <summary>
-/// Evaluates whether a requested CUDA load fits in currently free VRAM and degrades
-/// to CPU (or moves the forced aligner to CPU) before CUDA initialization can OOM.
+/// Evaluates whether a requested CUDA load fits in currently free VRAM and falls
+/// back to CPU before CUDA initialization can fail with an out-of-memory error.
 /// </summary>
 public static class RuntimeResourceGovernor
 {
-    public const long AlignerVramMegabytes = 2400;
     public const long CudaHeadroomMegabytes = 512;
-    public const long Qwen17BVramMegabytes = 5000;
-    public const long Qwen06BVramMegabytes = 1800;
+    // Cohere Transcribe 2.0 Q4_K: 2B model plus audio encoder / KV cache.
+    public const long Cohere2BVramMegabytes = 3800;
+    // Qwen3-ASR 1.7B Q4_K_M: roughly 5 GiB in the old measurements; keep a
+    // conservative estimate for the audio encoder / KV cache.
+    public const long Qwen3Asr17BVramMegabytes = 5200;
     public const long ParakeetVramMegabytes = 1500;
 
     private static readonly object GpuQueryGate = new();
@@ -231,69 +229,38 @@ public static class RuntimeResourceGovernor
     public static long EstimateAsrVramMegabytes(string modelPath, AsrModelKind kind)
     {
         if (kind == AsrModelKind.Parakeet) return ParakeetVramMegabytes;
+        if (kind == AsrModelKind.Qwen3Asr) return Qwen3Asr17BVramMegabytes;
         var fileName = Path.GetFileName(modelPath);
-        return fileName.Equals(AsrModels.Qwen3LiteFileName, StringComparison.OrdinalIgnoreCase)
-            ? Qwen06BVramMegabytes
-            : Qwen17BVramMegabytes;
+        return fileName.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+            ? Qwen3Asr17BVramMegabytes
+            : Cohere2BVramMegabytes;
     }
 
     /// <summary>
-    /// Builds the effective ASR + aligner device plan. When free VRAM is unknown the
-    /// requested device is kept (no false fallback); once queried, low VRAM moves the
-    /// aligner to CPU first and then the ASR session itself.
+    /// Builds the effective ASR device plan. When free VRAM is unknown the requested
+    /// device is kept (no false fallback); once queried, insufficient free VRAM moves
+    /// the ASR session to CPU instead of letting CUDA initialization fail.
     /// </summary>
     public static AsrRuntimePlan PlanAsrLoad(string modelPath, AsrModelKind kind, bool requestedUseGpu,
-        bool usesForcedAligner, AsrAlignerDevice alignerDevice, GpuMemorySnapshot? gpuOverride = null)
+        GpuMemorySnapshot? gpuOverride = null)
     {
         var gpu = gpuOverride;
         var asrVram = EstimateAsrVramMegabytes(modelPath, kind);
-        var wantsAlignerGpu = usesForcedAligner && alignerDevice switch
-        {
-            AsrAlignerDevice.Cpu => false,
-            AsrAlignerDevice.Cuda => true,
-            _ => requestedUseGpu
-        };
 
         if (!requestedUseGpu)
-        {
-            // ASR is CPU. An explicitly CUDA aligner may still use the GPU if it fits.
-            var alignerGpu = wantsAlignerGpu && ThreadBudget.CudaAvailable && Fits(gpu, AlignerVramMegabytes);
-            var reason = wantsAlignerGpu && alignerDevice == AsrAlignerDevice.Cuda && !alignerGpu
-                ? $"Aligner CUDA unavailable or insufficient free VRAM ({FormatGpu(gpu)}); using CPU."
-                : null;
-            return new AsrRuntimePlan(false, alignerGpu, alignerGpu ? AlignerVramMegabytes : 0, reason, gpu);
-        }
+            return new AsrRuntimePlan(false, 0, null, gpu);
 
         if (!ThreadBudget.CudaAvailable)
-            return new AsrRuntimePlan(false, false, 0, "CUDA is unavailable; using CPU.", gpu);
+            return new AsrRuntimePlan(false, 0, "CUDA is unavailable; using CPU.", gpu);
 
-        var reasons = new List<string>(2);
         if (gpu is not null && gpu.FreeMegabytes < asrVram + CudaHeadroomMegabytes)
         {
-            reasons.Add($"Only {gpu.FreeMegabytes} MiB free VRAM (need about {asrVram + CudaHeadroomMegabytes} MiB for ASR); using CPU.");
-            return new AsrRuntimePlan(false, false, 0, string.Join(" ", reasons), gpu);
+            var reason = $"Only {gpu.FreeMegabytes} MiB free VRAM (need about {asrVram + CudaHeadroomMegabytes} MiB for ASR); using CPU.";
+            return new AsrRuntimePlan(false, 0, reason, gpu);
         }
 
-        long estimated = asrVram;
-        var resolvedAlignerGpu = wantsAlignerGpu;
-        if (resolvedAlignerGpu)
-        {
-            if (gpu is not null && gpu.FreeMegabytes < asrVram + AlignerVramMegabytes + CudaHeadroomMegabytes)
-            {
-                resolvedAlignerGpu = false;
-                reasons.Add($"Free VRAM {gpu.FreeMegabytes} MiB is below the ASR + aligner budget; aligner moved to CPU.");
-            }
-            else
-            {
-                estimated += AlignerVramMegabytes;
-            }
-        }
-
-        return new AsrRuntimePlan(true, resolvedAlignerGpu, estimated, reasons.Count == 0 ? null : string.Join(" ", reasons), gpu);
+        return new AsrRuntimePlan(true, asrVram, null, gpu);
     }
-
-    private static bool Fits(GpuMemorySnapshot? gpu, long requiredMegabytes) =>
-        gpu is null || gpu.FreeMegabytes >= requiredMegabytes + CudaHeadroomMegabytes;
 
     private static string FormatGpu(GpuMemorySnapshot? gpu) =>
         gpu is null ? "VRAM unknown" : $"{gpu.FreeMegabytes} MiB free";

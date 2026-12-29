@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AIplayer.Asr;
+using AIplayer.Diagnostics;
 using AIplayer.Playback;
 
 namespace AIplayer.Settings;
@@ -236,17 +237,17 @@ public sealed class SettingsService
         settings.Asr.Precision = AsrPrecision.Auto;
         settings.Asr.ChunkDurationSeconds = double.IsFinite(settings.Asr.ChunkDurationSeconds)
             ? Math.Clamp(settings.Asr.ChunkDurationSeconds, 5, 30) : 30;
-        if (!Enum.IsDefined(settings.Asr.Model)) settings.Asr.Model = AsrModelChoice.Qwen3Asr17B;
+        if (!Enum.IsDefined(settings.Asr.Model))
+            settings.Asr.Model = AsrModels.FromFileName(settings.Asr.ModelPath);
         settings.Asr.ModelPath = AsrModels.FileNameFor(settings.Asr.Model);
-        settings.Asr.AlignerPath = AsrSettings.DefaultAlignerId;
-        settings.Asr.WorkerDirectory = string.IsNullOrWhiteSpace(settings.Asr.WorkerDirectory) ? null : settings.Asr.WorkerDirectory.Trim();
-        var workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
-        try { workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory); }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.Security.SecurityException or IOException)
-        {
-            settings.Asr.WorkerDirectory = null;
-            workerDirectory = AsrRuntimePaths.DefaultWorkerDirectory;
-        }
+        settings.Asr.AlignerPath = null;
+        settings.Asr.AlignerDevice = AsrAlignerDevice.Auto;
+        // A copied portable directory may still carry absolute runtime paths from the
+        // previous machine or folder. Keeping them would send model/runtime lookups to
+        // a directory that no longer exists, so drop stale paths and let the runtime
+        // fall back to the asr-worker folder beside the executable.
+        settings.Asr.WorkerDirectory = NormalizeExistingDirectory(settings.Asr.WorkerDirectory, nameof(AsrSettings.WorkerDirectory), portableRelative: true);
+        var workerDirectory = AsrRuntimePaths.ResolveWorkerDirectory(settings.Asr.WorkerDirectory);
         settings.Asr.CrispAsrRuntimeDirectory = Path.Combine(workerDirectory, "crispasr");
         if (!Enum.IsDefined(settings.Asr.PlaybackCaptions)) settings.Asr.PlaybackCaptions = PlaybackCaptionMode.Manual;
         settings.Asr.Language = string.IsNullOrWhiteSpace(settings.Asr.Language) ? "auto" : settings.Asr.Language.Trim();
@@ -257,7 +258,7 @@ public sealed class SettingsService
         settings.Capture.WindowsCaptionFontSize = ClampFinite(settings.Capture.WindowsCaptionFontSize, 16, 72, 20);
         settings.Capture.WindowsCaptionPreviousSentenceCount = Math.Clamp(settings.Capture.WindowsCaptionPreviousSentenceCount, 1, 2);
         settings.Capture.CaptionMaximumLines = Math.Clamp(settings.Capture.CaptionMaximumLines, 1, 6);
-        settings.Capture.CaptureFolder = string.IsNullOrWhiteSpace(settings.Capture.CaptureFolder) ? null : settings.Capture.CaptureFolder.Trim();
+        settings.Capture.CaptureFolder = NormalizeExistingUserFolder(settings.Capture.CaptureFolder, nameof(CaptureSettings.CaptureFolder));
         // Pure local build: legacy cloud providers are no longer selectable.
         // Existing cloud settings migrate to VoxNexus.
         var wasCloudProvider = IsCloudProvider(settings.Llm.Provider);
@@ -270,15 +271,12 @@ public sealed class SettingsService
         if (settings.Llm.Provider.Equals(LlmSettings.DefaultLocalProvider, StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
             settings.Llm.Model = LlmSettings.DefaultVoxNexusModel;
-        settings.Llm.VoxNexusRuntimeDirectory = string.IsNullOrWhiteSpace(settings.Llm.VoxNexusRuntimeDirectory)
-            ? null
-            : settings.Llm.VoxNexusRuntimeDirectory.Trim();
-        settings.Llm.VoxNexusModelPath = string.IsNullOrWhiteSpace(settings.Llm.VoxNexusModelPath)
-            ? null
-            : settings.Llm.VoxNexusModelPath.Trim();
+        settings.Llm.VoxNexusRuntimeDirectory = NormalizeExistingDirectory(settings.Llm.VoxNexusRuntimeDirectory, nameof(LlmSettings.VoxNexusRuntimeDirectory), portableRelative: true);
+        settings.Llm.VoxNexusModelPath = NormalizeExistingModelFile(settings.Llm.VoxNexusModelPath);
         if (!Enum.IsDefined(settings.Llm.VoxNexusAcceleration)) settings.Llm.VoxNexusAcceleration = VoxNexusAcceleration.Auto;
         if (!Enum.IsDefined(settings.Llm.ThinkingLevel)) settings.Llm.ThinkingLevel = ThinkingLevel.Default;
         if (!Enum.IsDefined(settings.Llm.TranslationEngine)) settings.Llm.TranslationEngine = TranslationEngine.Llm;
+        if (!Enum.IsDefined(settings.Llm.TranslationQuality)) settings.Llm.TranslationQuality = TranslationQualityMode.Balanced;
         settings.Llm.Glossary = (settings.Llm.Glossary ?? string.Empty).Trim();
         if (string.Equals(settings.Llm.Provider, "VoxNexus", StringComparison.OrdinalIgnoreCase) &&
             string.IsNullOrWhiteSpace(settings.Llm.Model))
@@ -288,7 +286,9 @@ public sealed class SettingsService
         settings.General.UiFontFamily = string.IsNullOrWhiteSpace(settings.General.UiFontFamily)
             ? GeneralSettings.DefaultUiFontFamily
             : settings.General.UiFontFamily.Trim();
-        settings.General.DefaultFolder = string.IsNullOrWhiteSpace(settings.General.DefaultFolder) ? null : settings.General.DefaultFolder.Trim();
+        settings.General.DefaultFolder = NormalizeExistingUserFolder(settings.General.DefaultFolder, nameof(GeneralSettings.DefaultFolder));
+        settings.General.SetupGuideDismissedSignature = string.IsNullOrWhiteSpace(settings.General.SetupGuideDismissedSignature)
+            ? null : settings.General.SetupGuideDismissedSignature.Trim();
         foreach (var item in ShortcutActions.CreateDefaults()) settings.General.Shortcuts.TryAdd(item.Key, item.Value);
         settings.General.RecentMediaCount = Math.Clamp(settings.General.RecentMediaCount, 1, 20);
         settings.Network.TimeoutSeconds = Math.Clamp(settings.Network.TimeoutSeconds, 5, 300);
@@ -304,4 +304,86 @@ public sealed class SettingsService
 
     private static double ClampFinite(double value, double minimum, double maximum, double fallback) =>
         double.IsFinite(value) ? Math.Clamp(value, minimum, maximum) : fallback;
+
+    private static readonly string PortableBaseDirectory =
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
+
+    private static bool TryGetFullPath(string value, out string fullPath)
+    {
+        try
+        {
+            fullPath = Path.GetFullPath(value);
+            return true;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.Security.SecurityException or IOException)
+        {
+            fullPath = string.Empty;
+            return false;
+        }
+    }
+
+    private static string ResolveStoredPath(string value) =>
+        Path.GetFullPath(Path.IsPathRooted(value) ? value : Path.Combine(PortableBaseDirectory, value));
+
+    /// <summary>
+    /// Paths inside the application folder are stored relative to the executable so a
+    /// copied portable folder keeps working on another drive or machine. External
+    /// absolute paths are preserved only when the user explicitly points outside the app.
+    /// </summary>
+    private static string ToPortableStoredPath(string fullPath)
+    {
+        var normalized = Path.TrimEndingDirectorySeparator(fullPath);
+        if (normalized.Equals(PortableBaseDirectory, StringComparison.OrdinalIgnoreCase)) return ".";
+        if (normalized.StartsWith(PortableBaseDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            return Path.GetRelativePath(PortableBaseDirectory, normalized);
+        return normalized;
+    }
+
+    private static string? NormalizeExistingDirectory(string? value, string field, bool portableRelative)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        if (!TryGetFullPath(ResolveStoredPathSafe(trimmed), out var fullPath)) return ResetStaleDirectory(field, trimmed);
+        if (Directory.Exists(fullPath))
+            return portableRelative ? ToPortableStoredPath(fullPath) : fullPath;
+        return ResetStaleDirectory(field, trimmed);
+    }
+
+    private static string ResolveStoredPathSafe(string value)
+    {
+        try { return ResolveStoredPath(value); }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or System.Security.SecurityException or IOException)
+        {
+            return value;
+        }
+    }
+
+    private static string? ResetStaleDirectory(string field, string original)
+    {
+        _ = AppLog.WriteAsync("warning", "settings", "SETTINGS_STALE_DIRECTORY_FALLBACK",
+            $"{field} does not exist and was reset to the portable default: {original}");
+        return null;
+    }
+
+    private static string? NormalizeExistingUserFolder(string? value, string field) =>
+        NormalizeExistingDirectory(value, field, portableRelative: false);
+
+    private static string? NormalizeExistingModelFile(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        // Bare file names are resolved against the portable models directory by
+        // VoxNexusRuntimePaths; only paths that can go stale across machines are checked.
+        if (!Path.IsPathRooted(trimmed) && string.IsNullOrEmpty(Path.GetDirectoryName(trimmed))) return trimmed;
+        if (!TryGetFullPath(ResolveStoredPathSafe(trimmed), out var fullPath)) return ResetStaleModel(trimmed);
+        if (File.Exists(fullPath)) return ToPortableStoredPath(fullPath);
+        return ResetStaleModel(trimmed);
+    }
+
+    private static string? ResetStaleModel(string original)
+    {
+        _ = AppLog.WriteAsync("warning", "settings", "SETTINGS_STALE_MODEL_FALLBACK",
+            $"VoxNexusModelPath does not exist and was reset to the portable default: {original}");
+        return null;
+    }
 }

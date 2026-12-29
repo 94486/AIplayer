@@ -12,6 +12,7 @@ public sealed class SettingsServiceTests
         var worker = Path.Combine(root, "custom-asr");
         var path = Path.Combine(root, "settings.json");
         Directory.CreateDirectory(root);
+        Directory.CreateDirectory(worker);
         await File.WriteAllTextAsync(path, $"{{\"SchemaVersion\":7,\"Asr\":{{\"WorkerDirectory\":{JsonSerializer.Serialize(worker)}}}}}");
         try
         {
@@ -28,7 +29,71 @@ public sealed class SettingsServiceTests
 
 
     [Fact]
-    public async Task LoadMigratesLegacyQwen8BitModelToQwenQ4Choice()
+    public async Task LoadFallsBackToPortableDirectoryWhenSavedRuntimePathsAreMissing()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "settings.json");
+        Directory.CreateDirectory(root);
+        var missingWorker = Path.Combine(root, "old-machine", "asr-worker");
+        var missingVoxRuntime = Path.Combine(root, "old-machine", "voxnexus");
+        var missingVoxModel = Path.Combine(root, "old-machine", "models", "VoxNexus-MT-0.6B-Q4_0.gguf");
+        await File.WriteAllTextAsync(path, $$"""
+            {
+              "SchemaVersion": 16,
+              "Asr": { "WorkerDirectory": {{JsonSerializer.Serialize(missingWorker)}} },
+              "Llm": {
+                "VoxNexusRuntimeDirectory": {{JsonSerializer.Serialize(missingVoxRuntime)}},
+                "VoxNexusModelPath": {{JsonSerializer.Serialize(missingVoxModel)}}
+              }
+            }
+            """);
+        try
+        {
+            var settings = await new SettingsService(path).LoadAsync();
+            Assert.Null(settings.Asr.WorkerDirectory);
+            var defaultWorker = AIplayer.Asr.AsrRuntimePaths.DefaultWorkerDirectory;
+            Assert.Equal(Path.Combine(defaultWorker, "crispasr"), settings.Asr.CrispAsrRuntimeDirectory);
+            Assert.Null(settings.Llm.VoxNexusRuntimeDirectory);
+            Assert.Null(settings.Llm.VoxNexusModelPath);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task LoadKeepsExistingCustomVoxNexusPaths()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(root, "settings.json");
+        var voxRuntime = Path.Combine(root, "vox-runtime");
+        var voxModel = Path.Combine(root, "custom-vox.gguf");
+        Directory.CreateDirectory(voxRuntime);
+        await File.WriteAllTextAsync(voxModel, "stub");
+        await File.WriteAllTextAsync(path, $$"""
+            {
+              "SchemaVersion": 16,
+              "Llm": {
+                "VoxNexusRuntimeDirectory": {{JsonSerializer.Serialize(voxRuntime)}},
+                "VoxNexusModelPath": {{JsonSerializer.Serialize(voxModel)}}
+              }
+            }
+            """);
+        try
+        {
+            var settings = await new SettingsService(path).LoadAsync();
+            Assert.Equal(voxRuntime, settings.Llm.VoxNexusRuntimeDirectory);
+            Assert.Equal(voxModel, settings.Llm.VoxNexusModelPath);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task LoadMigratesLegacyQwen8BitModelToCohere2BChoice()
     {
         var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
         var path = Path.Combine(root, "settings.json");
@@ -38,11 +103,45 @@ public sealed class SettingsServiceTests
         {
             var settings = await new SettingsService(path).LoadAsync();
             Assert.Equal(AIplayer.Asr.AsrModelChoice.Qwen3Asr17B, settings.Asr.Model);
-            Assert.Equal(AIplayer.Asr.AsrModels.Qwen3FileName, settings.Asr.ModelPath);
-            Assert.Equal(AIplayer.Asr.AsrModels.AlignerFileName, settings.Asr.AlignerPath);
+            Assert.Equal(AIplayer.Asr.AsrModels.Qwen3Asr17BFileName, settings.Asr.ModelPath);
+            Assert.Null(settings.Asr.AlignerPath);
             Assert.Equal(AIplayer.Settings.AsrDevice.Cpu, settings.Asr.Device);
             Assert.Equal(AIplayer.Settings.VoxNexusAcceleration.Auto, settings.Llm.VoxNexusAcceleration);
             Assert.Equal(AIplayer.Settings.AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task LoadAcceptsLegacyQwenEnumNamesAndNumbersAndMigratesToDualPackModels()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "AIplayer.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var cases = new (string ModelJson, string ModelPath, AIplayer.Asr.AsrModelChoice Expected, string ExpectedPath)[]
+            {
+                ("\"Qwen3Asr17B\"", "Qwen3-ASR-1.7B-Q4_K_M.gguf", AIplayer.Asr.AsrModelChoice.Qwen3Asr17B, AIplayer.Asr.AsrModels.Qwen3Asr17BFileName),
+                ("\"Qwen3Asr06B\"", "Qwen3-ASR-0.6B-Q4_K_M.gguf", AIplayer.Asr.AsrModelChoice.CohereTranscribe2B, AIplayer.Asr.AsrModels.Cohere2BFileName),
+                ("0", "Qwen3-ASR-1.7B-Q4_K_M.gguf", AIplayer.Asr.AsrModelChoice.Qwen3Asr17B, AIplayer.Asr.AsrModels.Qwen3Asr17BFileName),
+                ("2", "Qwen3-ASR-0.6B-Q4_K_M.gguf", AIplayer.Asr.AsrModelChoice.CohereTranscribe2B, AIplayer.Asr.AsrModels.Cohere2BFileName),
+                ("1", "parakeet-tdt-0.6b-v3-Q4_K_M.gguf", AIplayer.Asr.AsrModelChoice.ParakeetTdt06B, AIplayer.Asr.AsrModels.ParakeetFileName)
+            };
+            var index = 0;
+            foreach (var item in cases)
+            {
+                var path = Path.Combine(root, $"settings-{index++}.json");
+                await File.WriteAllTextAsync(path,
+                    "{\"SchemaVersion\":17,\"Asr\":{\"Model\":" + item.ModelJson +
+                    ",\"ModelPath\":\"" + item.ModelPath + "\",\"AlignerPath\":\"qwen3-forced-aligner-0.6b-q8_0.gguf\"}}");
+                var settings = await new SettingsService(path).LoadAsync();
+                Assert.Equal(item.Expected, settings.Asr.Model);
+                Assert.Equal(item.ExpectedPath, settings.Asr.ModelPath);
+                Assert.Null(settings.Asr.AlignerPath);
+            }
         }
         finally
         {
@@ -164,7 +263,7 @@ public sealed class SettingsServiceTests
             var settings = await new SettingsService(path).LoadAsync();
             Assert.Equal("VoxNexus", settings.Llm.Provider);
             Assert.Equal(AIplayer.Settings.LlmSettings.DefaultVoxNexusModel, settings.Llm.Model);
-            Assert.Equal(AIplayer.Asr.AsrModelChoice.Qwen3Asr17B, settings.Asr.Model);
+            Assert.Equal(AIplayer.Asr.AsrModelChoice.CohereTranscribe2B, settings.Asr.Model);
         }
         finally
         {
