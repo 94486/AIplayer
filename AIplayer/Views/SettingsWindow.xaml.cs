@@ -486,7 +486,10 @@ public sealed partial class SettingsWindow : Window
         {
             var installed = IsAsrModelInstalled(choice);
             var status = installed ? "模型已就绪" : "未找到模型文件，请安装或导入离线资源包";
-            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {AsrModelDescription(descriptor)} · {status}";
+            var warning = choice == AsrModelChoice.ParakeetTdt06B
+                ? Environment.NewLine + L("AsrModelParakeetLanguageWarning")
+                : string.Empty;
+            AsrRuntimeSelectionDescriptionText.Text = $"{descriptor.DisplayName} · {AsrModelDescription(descriptor)} · {status}{warning}";
         }
     }
 

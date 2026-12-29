@@ -508,4 +508,5 @@ Open Settings → Speech → Import offline pack and keep the target folder at a
   <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>Recovered {0} subtitles from the interrupted run; recognition will continue automatically</value></data>
   <data name="AiRuntimeTimestampsNative"><value>Native word timestamps</value></data>
   <data name="AiRuntimeTimestampsSegment"><value>Native segment timestamps</value></data>
+  <data name="AsrModelParakeetLanguageWarning" xml:space="preserve"><value>Parakeet supports European languages only; use Cohere 2B or Qwen3-ASR 1.7B for Chinese, Japanese, or Korean.</value></data>
 </root>

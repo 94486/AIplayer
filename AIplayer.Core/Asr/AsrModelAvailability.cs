@@ -74,6 +74,21 @@ public static class AsrModelAvailability
         var modelsDirectory = Path.Combine(workerDirectory, "models");
         var requested = settings.Asr.Model;
         var effective = ResolveUsableChoice(requested, modelsDirectory, PreferCompactModel(settings));
+        if (!AsrLanguageSupport.SupportsLanguage(effective, settings.Asr.Language))
+        {
+            // Parakeet is English/European-only; when the user asks for Chinese,
+            // Japanese or Korean, prefer an installed multilingual main model instead
+            // of feeding CJK audio to Parakeet and returning garbage captions.
+            foreach (var candidate in FallbackOrder(PreferCompactModel(settings)))
+            {
+                if (candidate == AsrModelChoice.ParakeetTdt06B || candidate == effective) continue;
+                if (IsInstalled(candidate, modelsDirectory))
+                {
+                    effective = candidate;
+                    break;
+                }
+            }
+        }
         return new ResolvedAsrModel(requested, effective, AsrModels.FileNameFor(effective));
     }
 }

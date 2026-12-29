@@ -410,10 +410,15 @@ public sealed class AsrWorkerClient : IAsrEngine
                     chunkSamples, firstChunkSamples, audioStreamIndex, token, endMicroseconds).ConfigureAwait(false))
                 {
                     token.ThrowIfCancellationRequested();
-                    var segments = chunk.HasSpeech
+                    var chunkStart = startMicroseconds + SamplesToMicroseconds(chunk.StartSample);
+                    var rawSegments = chunk.HasSpeech
                         ? await TranscribeChunkAsync(chunk.Samples, 0,
-                            startMicroseconds + SamplesToMicroseconds(chunk.StartSample), language, token).ConfigureAwait(false)
+                            chunkStart, language, token).ConfigureAwait(false)
                         : [];
+                    var segments = AsrHallucinationFilter.Filter(rawSegments, chunk.Samples, chunkStart);
+                    if (segments.Count < rawSegments.Count)
+                        _ = AIplayer.Diagnostics.AppLog.WriteAsync("info", "asr", "ASR_HALLUCINATION_FILTERED",
+                            $"Dropped {rawSegments.Count - segments.Count} low-energy segment(s) at {chunkStart}us.");
                     foreach (var segment in segmenter.Append(segments))
                     {
                         token.ThrowIfCancellationRequested();
@@ -439,7 +444,12 @@ public sealed class AsrWorkerClient : IAsrEngine
                     chunkSamples, firstChunkSamples, audioStreamIndex, token, endMicroseconds).ConfigureAwait(false))
                 {
                     token.ThrowIfCancellationRequested();
-                    var segments = await TranscribeChunkAsync(chunk, processedSamples, startMicroseconds, language, token).ConfigureAwait(false);
+                    var chunkStart = startMicroseconds + SamplesToMicroseconds(processedSamples);
+                    var rawSegments = await TranscribeChunkAsync(chunk, processedSamples, startMicroseconds, language, token).ConfigureAwait(false);
+                    var segments = AsrHallucinationFilter.Filter(rawSegments, chunk, chunkStart);
+                    if (segments.Count < rawSegments.Count)
+                        _ = AIplayer.Diagnostics.AppLog.WriteAsync("info", "asr", "ASR_HALLUCINATION_FILTERED",
+                            $"Dropped {rawSegments.Count - segments.Count} low-energy segment(s) at {chunkStart}us.");
                     foreach (var segment in segmenter.Append(segments))
                     {
                         token.ThrowIfCancellationRequested();

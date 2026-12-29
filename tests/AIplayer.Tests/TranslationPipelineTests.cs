@@ -17,14 +17,15 @@ public sealed class TranslationPipelineTests
 
         var units = SubtitleTranslationUnitPlanner.BuildUnits([first, second, third, fourth, fifth]);
 
-        Assert.Equal(2, units.Count);
-        Assert.Equal("Hello world, this is fine. Next sentence.", units[0].SourceText);
-        Assert.Equal(4, units[0].Cues.Count);
-        Assert.Equal("Third sentence.", units[1].SourceText);
+        Assert.Equal(3, units.Count);
+        Assert.Equal("Hello world, this is fine.", units[0].SourceText);
+        Assert.Equal(3, units[0].Cues.Count);
+        Assert.Equal("Next sentence.", units[1].SourceText);
+        Assert.Equal("Third sentence.", units[2].SourceText);
     }
 
     [Fact]
-    public void PlannerKeepsTwoSentencesAsContextThenSplits()
+    public void PlannerStopsAtSentenceBoundaryByDefault()
     {
         var cues = new[]
         {
@@ -38,10 +39,33 @@ public sealed class TranslationPipelineTests
 
         var units = SubtitleTranslationUnitPlanner.BuildUnits(cues);
 
-        Assert.Equal(2, units.Count);
-        Assert.Equal("First sentence. Second sentence.", units[0].SourceText);
-        Assert.Equal(4, units[0].Cues.Count);
-        Assert.Equal("Third sentence.", units[1].SourceText);
+        Assert.Equal(3, units.Count);
+        Assert.Equal("First sentence.", units[0].SourceText);
+        Assert.Equal(2, units[0].Cues.Count);
+        Assert.Equal("Second sentence.", units[1].SourceText);
+        Assert.Equal("Third sentence.", units[2].SourceText);
+    }
+
+    [Fact]
+    public async Task CompleteSentenceCuesTranslateIndependentlyWhenTargetReordersClauses()
+    {
+        var first = Cue(0, 1, "But it is consistent with these being deep holes in the bedrock.");
+        var second = Cue(1, 2, "Said Glenn Cushing of the USGS, these holes are in fact deep in the ground.");
+        var expected = new Dictionary<string, string>
+        {
+            [first.Text] = "但这些洞穴确实位于基岩深处。",
+            [second.Text] = "美国地质调查局的格伦·库欣表示，这些洞穴确实位于地面深处。"
+        };
+        var calls = new List<(string Text, string Target)>();
+        var provider = new VoxNexusProvider(new FakeVoxTranslator(text => expected[text], calls));
+        var service = new LlmService(provider, LlmSettings.DefaultVoxNexusModel);
+
+        var result = await service.TranslateAsync([first, second], "Chinese");
+
+        Assert.Equal(2, calls.Count);
+        Assert.Equal(expected[first.Text], result[first.Id]);
+        Assert.Equal(expected[second.Text], result[second.Id]);
+        Assert.NotEqual(result[first.Id], result[second.Id]);
     }
 
     [Fact]

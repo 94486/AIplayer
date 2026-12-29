@@ -2,6 +2,21 @@
 
 记录当前版本的发布物与验证结果；历史版本验证细节见 `CHANGELOG.md` 与对应 Git 标签。
 
+## 3.5.2（2026-12-29）
+
+- **程序包（lite）**：`dist/AIplayer-3.5.2-portable-win-x64-lite.zip`（140,394,256 字节，约 133.89 MiB）
+  - SHA-256：`0fe7a626945accfd43396a2b1b9b567ea6b4f267409305a1bcc319843a9b5b6e`（与 `.sha256` 文件一致）
+  - 打包后 `AIplayer.exe` `ProductVersion = 3.5.2.0+166a736cd057e36288b0f8abb3fb56da66ffdbdf`、`FileVersion = 3.5.2.0`；369 个条目，含 `licenses/` 下 9 个文件，包内无 `asr-worker/`、`settings.json`、`recent.json`、`Logs/`、`Cache/`、`*.aiplayer.partial.json`（用户数据命中 0 条）
+- **本机便携目录（覆盖升级）**：由 `AIplayer-3.5.1-portable-win-x64-lite` 原地升级为 `dist/AIplayer-3.5.2-portable-win-x64-lite/`，仅覆盖程序/文档，保留 `asr-worker/`（24 个文件：CrispASR v0.8.61 运行时、FFmpeg、Cohere 2B、Qwen3-ASR 1.7B、Parakeet、VoxNexus 及许可证）、`settings.json`、`recent.json`、`Logs/` 与 `Cache/`；`settings.json` 保持 schema 18、`Model=CohereTranscribe2B`、`AlignerPath=null`；`verify-deps.ps1` 全量 25 / 25 通过（`-ExcludeAsrWorker` 1 / 1 通过）
+- **离线资源包**：沿用 v2.0.0 两份二选一包，worker 内容未变：Cohere 2B 包 SHA-256 `2c126241532cf5a2176f2dd982bb5a27d3528702d6f753d430d4a041ba2dc096`、Qwen3-ASR 1.7B 包 SHA-256 `297172beca52e7dd841db68d3342f29b566362f6527490bb3c6c24510550285c`（与各自 `.sha256` 一致）
+- **3.5.2 修复内容**：翻译单元默认在每个完整句末切分（同一句 ASR 碎片仍合并后按原 cue 回填），修复英译中等语序重排场景下相邻完整句译文串位；新增 `AsrHallucinationFilter`，在 VAD 与非 VAD 转写路径过滤静音切片上的已知幻觉短句（如 `Thank you.`）及极短近静音片段，并记录 `ASR_HALLUCINATION_FILTERED`；新增 Parakeet CJK 语言保护，显式中文/日文/韩文且已安装 Cohere 2B / Qwen3-ASR 1.7B 时自动回退并记录 `ASR_MODEL_FALLBACK`，设置页显示四语言提示；新增相关回归测试。
+
+### 构建与自动化检查
+
+- Debug `dotnet build AIplayer.slnx -c Debug -p:Platform=x64 -warnaserror -p:NuGetAudit=false --no-restore`：0 警告 / 0 错误；`pwsh scripts/test.ps1 -Runner inprocess`：484 / 484 通过（0 跳过，约 3.9 秒）。
+- Release `dotnet build AIplayer.slnx -c Release -p:Platform=x64 -warnaserror -p:NuGetAudit=false --no-restore`：0 警告 / 0 错误；`pwsh scripts/test.ps1 -Runner inprocess -Configuration Release`：484 / 484 通过（0 跳过，约 3.5 秒）；`pwsh scripts/evaluate-quality.ps1`：`Quality evaluation baseline passed.`。
+- `pwsh scripts/ui-smoke.ps1 -ExePath dist/AIplayer-3.5.2-portable-win-x64-lite/AIplayer.exe`：`UI_SMOKE=PASS`，状态条 `空闲 · Cohere 2.0 2B Q4 · 词级时间戳内置 · VoxNexus`，主程序退出码 0。
+
 ## 3.5.1（2026-12-28）
 
 - **程序包（lite）**：`dist/AIplayer-3.5.1-portable-win-x64-lite.zip`（140,388,805 字节，约 133.89 MiB）

@@ -139,7 +139,7 @@ internal sealed record TranslationUnitOptions(
     int MaxCharacters = 280,
     int MaxCues = 12,
     double MaxGapSeconds = 2.5,
-    int MaxSentencesPerUnit = 2)
+    int MaxSentencesPerUnit = 1)
 {
     public static TranslationUnitOptions Default { get; } = new();
 
@@ -149,10 +149,10 @@ internal sealed record TranslationUnitOptions(
 internal sealed record SubtitleTranslationUnit(IReadOnlyList<SubtitleCue> Cues, string SourceText);
 
 /// <summary>
-/// Groups short ASR cue fragments into complete sentences (up to two consecutive
-/// sentences for context) and maps the translated sentence back onto the original
-/// cue timestamps. This keeps subtitle timing untouched while giving translation
-/// engines grammatical sentences instead of isolated fragments.
+/// Groups short ASR cue fragments into one complete sentence (or a bounded slice)
+/// and maps the translated sentence back onto the original cue timestamps. Keeping
+/// each full sentence in its own unit avoids clause-order swaps when the target
+/// language reorders reporting clauses (e.g. English "Said X, ..." to Chinese).
 /// </summary>
 internal static class SubtitleTranslationUnitPlanner
 {

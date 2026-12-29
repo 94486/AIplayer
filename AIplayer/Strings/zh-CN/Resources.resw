@@ -791,4 +791,5 @@ SHA-256：{3}
   <data name="SubtitleQualityIssueTooLong" xml:space="preserve"><value>单行过长</value></data>
   <data name="SubtitleQualityMore" xml:space="preserve"><value>…另有 {0} 项未显示</value></data>
   <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>已恢复上次未完成的字幕（{0} 句），将自动继续识别</value></data>
+  <data name="AsrModelParakeetLanguageWarning" xml:space="preserve"><value>Parakeet 仅支持欧洲语言；中文、日文、韩文请改用 Cohere 2B 或 Qwen3-ASR 1.7B。</value></data>
 </root>

@@ -508,4 +508,5 @@ SHA-256: {3}
   <data name="StatusRecoveredSubtitles" xml:space="preserve"><value>前回中断した字幕を復元しました（{0} 件）。認識を自動で続行します</value></data>
   <data name="AiRuntimeTimestampsNative"><value>単語タイムスタンプ内蔵</value></data>
   <data name="AiRuntimeTimestampsSegment"><value>セグメントタイムスタンプ内蔵</value></data>
+  <data name="AsrModelParakeetLanguageWarning" xml:space="preserve"><value>Parakeet はヨーロッパの言語のみ対応しています。中国語・日本語・韓国語には Cohere 2B または Qwen3-ASR 1.7B を使用してください。</value></data>
 </root>
